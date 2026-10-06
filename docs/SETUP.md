@@ -156,13 +156,11 @@ Ese ejemplo solo corresponde a quien tenga instalado ese ejecutable. OS-A regist
 
 ## 7. Qué falta instalar o fijar para el arranque
 
-Estas decisiones se completan en A1 y con el equipo del bootloader, antes de proporcionar instrucciones de generación de imágenes:
+A1 fija GCC, Limine y la ejecución con OVMF en [A1_RUNBOOK.md](boot/A1_RUNBOOK.md). Para el loader propio quedan las siguientes decisiones:
 
-- Distribución y revisión de protocolo Limine compatibles con Entry Point, cuatro niveles y las garantías HHDM del contrato. Registrar versión, origen y licencia; el repositorio todavía no contiene esa dependencia.
-- Compilador/enlazador y flags del kernel ELF64 freestanding. G++ local basta para las comprobaciones actuales, pero aprobarlas no prueba que genere el kernel acordado.
 - Método de compilación de la aplicación UEFI propia y producción de PE/COFF. Registrar el toolchain elegido; no adivinar que un ELF del kernel sea una aplicación UEFI.
 - Herramientas de empaquetado FAT/ISO según la ruta implementada. Añadirlas cuando el script real las use, con un comando de instalación probado.
-- Archivos y versiones OVMF, parámetros QEMU y conexión GDB usados en las pruebas.
+- Reproducción en las máquinas del equipo; la conexión interactiva GDB sigue sin verificarse.
 
 No instalar un compilador cruzado, NASM o un SDK UEFI arbitrarios solo por aparecer en otra guía. Primero acordar el método del proyecto y documentarlo aquí. A1 fija GCC/ELF y Limine 12.9.3; el método de compilación del loader propio y el empaquetado final siguen pendientes. Consultar [A1_RUNBOOK.md](boot/A1_RUNBOOK.md).
 

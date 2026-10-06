@@ -6,7 +6,7 @@ Leer, en orden, los siguientes archivos desde la raíz del repositorio: `README.
 
 ## Arquitectura y fase
 
-MiniOS es un kernel educativo original x86-64, monolítico modular, en C++ y Assembly, previsto para QEMU. No copiar código xv6. La fase 0 establece estructura y contratos con declaraciones. No hay subsistemas, loader, entrada ejecutable, programas de usuario ni métricas de ejecución implementados. El estado y las comprobaciones verificadas están en `docs/CURRENT_STATE.md`.
+MiniOS es un kernel educativo original x86-64, monolítico modular, en C++ y Assembly, previsto para QEMU. No copiar código xv6. A1 implementa entrada ELF, adaptador Limine, validación BootInfo, COM1 y excepciones fatales tempranas. Los demás subsistemas, loader propio, programas de usuario y métricas de ejecución siguen pendientes. El estado y las comprobaciones verificadas están en `docs/CURRENT_STATE.md`.
 
 ## APIs públicas
 
@@ -36,13 +36,13 @@ Mantener instrucciones de CPU y registros en `kernel/arch/x86_64`. Procesos pose
 
 Toda la documentación Markdown, actual y futura, y todos los mensajes de commit se escriben en español. Los identificadores, APIs y rutas permanecen en inglés. Los comentarios, docstrings y documentación de APIs se escriben en español. Los asuntos de commit usan área de módulo o directorio y acción imperativa en español; consultar CONTRIBUTING.md para cuerpo y trazabilidad.
 
-Usar `snake_case` para archivos, funciones y variables; `PascalCase` para tipos; `kPascalCase` para constantes y `_` final en miembros privados. Headers públicos en `include/minios`, implementación privada en `src`. El C++17 explícito corresponde a las comprobaciones locales; el compilador de producción sigue pendiente. Respetar `.clang-format`, `.clang-tidy` y los hooks.
+Usar `snake_case` para archivos, funciones y variables; `PascalCase` para tipos; `kPascalCase` para constantes y `_` final en miembros privados. Headers públicos en `include/minios`, implementación privada en `src`. El kernel usa C++17 y GCC freestanding; consultar ADR-005. Respetar `.clang-format`, `.clang-tidy` y los hooks.
 
-La falta de recursos y las solicitudes inválidas necesitan errores explícitos. Los fallos de inicialización necesitan diagnósticos controlados; reservar pánico para estados que no puedan continuar o invariantes rotas. Pánico y registro solo tienen declaraciones. Documentar bloqueos y su orden, interrupciones, obligaciones del llamador, esperas y propiedad antes de introducir estado mutable compartido. Un arranque de una CPU no demuestra seguridad SMP.
+La falta de recursos y las solicitudes inválidas necesitan errores explícitos. Los fallos de inicialización necesitan diagnósticos controlados; reservar pánico para estados que no puedan continuar o invariantes rotas. Pánico y registro ya tienen implementación temprana. Documentar bloqueos y su orden, interrupciones, obligaciones del llamador, esperas y propiedad antes de introducir estado mutable compartido. Un arranque de una CPU no demuestra seguridad SMP.
 
 ## Compilación y pruebas
 
-Ejecutar desde la raíz `make format`, `make format-check`, `make check` y `make lint`. Requisitos: Make, CMake, equipo x86-64 con GCC/Clang y headers C++17, Python 3, clang-format, clang-tidy y Ruff. Se compilan headers por separado en modo freestanding y se comprueban offsets y tamaños de arranque. Las pruebas están en `tests/contracts`; los demás directorios de pruebas y benchmarks son estructuras iniciales. No hay pruebas de ejecución del OS. Los comandos de QEMU e imágenes fallan intencionalmente y `linker.ld` no se usa.
+Ejecutar desde la raíz `make format`, `make format-check`, `make check` y `make lint`. Requisitos: Make, CMake, equipo x86-64 con GCC/Clang y headers C++17, Python 3, clang-format, clang-tidy y Ruff. Se compilan headers por separado en modo freestanding y se comprueban offsets y tamaños de arranque. Las pruebas están en `tests/contracts`; los demás directorios de pruebas y benchmarks son estructuras iniciales. `make test` comprueba contratos, validación, ELF y cuatro arranques QEMU. `linker.ld` fija el layout ejecutable; consultar A1_RUNBOOK.md.
 
 El usuario inicializó Git en `main` y registró la base inicial. Instaló el hook local `.git/hooks/pre-commit`, cuya existencia y permiso de ejecución se verificaron. Esta sesión monta `.git` en solo lectura: reinstalar con `make hooks` desde una terminal local con escritura. Ambos hooks pasaron con `prek run --files` sobre los archivos C++/Python, CMakeLists.txt y Makefile, usando `PREK_HOME=/tmp/minios-prek` para la caché. `--all-files` solo comprueba archivos registrados; las guías nuevas necesitan commit para entrar en esa comprobación.
 
@@ -50,11 +50,11 @@ El usuario inicializó Git en `main` y registró la base inicial. Instaló el ho
 
 `boot/custom` y el adaptador Limine de arquitectura pueden avanzar por separado usando BootInfo v1 y el perfil de ADR-004. La entrada común es `_start`; Limine usa su solicitud Entry Point para entrar al adaptador `limine_entry`, que normaliza el contrato antes de saltar a `_start`. Los subsistemas genéricos pueden preparar diseños acotados y pruebas de lógica pura contra contratos documentados; ningún módulo inventa estructuras de otro responsable. Acordar archivos antes de editar en paralelo. Las funciones superiores requieren mecanismos inferiores; no implementar planificación completa antes del cambio de contexto.
 
-Pendiente: versión, adquisición y licencias de Limine/OVMF; implementación del toolchain y linker del ELF64 fijo; implementación de COM1 y excepciones tempranas; eventos entre procesos y planificador; bloqueos e IRQ; coherencia de métricas; ABI de usuario; relojes de experimentos y cambio de políticas. Registrar decisiones en ADRs, no ocultarlas en código. Actualizar CURRENT_STATE.md después de cada hito relevante.
+Pendiente: reproducción por otro integrante, loader propio, temporizador, eventos entre procesos y planificador; bloqueos e IRQ; coherencia de métricas; ABI de usuario; relojes de experimentos y cambio de políticas. Registrar decisiones en ADRs, no ocultarlas en código. Actualizar CURRENT_STATE.md después de cada hito relevante.
 
 ## Perfil de arranque aceptado
 
-UEFI x86-64 en QEMU q35, una CPU, ELF64 ET_EXEC desde `0xffffffff80000000`, reserva física contigua elegida por el loader y HHDM con offset variable comunicado. Base de páginas 4 KiB; cuatro niveles. `_start` recibe RDI virtual y RSP alineado a 16 al saltar; llama a C++ con System V. El kernel construye asignador, pila y tablas propios antes de recuperar datos del loader. Leer ambos contratos y ADR-004; las versiones de dependencias y el entorno de compilación quedan por materializar, no el modelo de carga. No añadir campos de procesos o filesystem a BootInfo.
+UEFI x86-64 en QEMU q35, una CPU, ELF64 ET_EXEC desde `0xffffffff80000000`, reserva física contigua elegida por el loader y HHDM con offset variable comunicado. Base de páginas 4 KiB; cuatro niveles. `_start` recibe RDI virtual y RSP alineado a 16 al saltar; llama a C++ con System V. El kernel construye asignador, pila y tablas propios antes de recuperar datos del loader. Leer ambos contratos y ADR-004; ADR-005 y A1_RUNBOOK.md registran las dependencias y el entorno de compilación. No añadir campos de procesos o filesystem a BootInfo.
 
 ## Plan de trabajo del equipo
 
@@ -62,11 +62,11 @@ La entrega es en la segunda semana de diciembre de 2026. Leer docs/COURSE_REQUIR
 
 ## Instalación en máquinas del equipo
 
-La guía docs/SETUP.md indica instalación y primera comprobación por integrante, con rutas Ubuntu, Arch y Windows/WSL2. Las herramientas de arranque que aún no se han fijado se completan en A1; no presentar sus comandos como una imagen ya generada.
+La guía docs/SETUP.md indica instalación y primera comprobación por integrante, con rutas Ubuntu, Arch y Windows/WSL2. A1_RUNBOOK.md detalla la generación de imagen y las pruebas reales de A1.
 
 ## Continuar desde GitHub
 
-Consultar docs/TASK_WORKFLOW.md y el issue elegido del Project mini-os-kanban. A es sandra-aliaga y B KarlaBedregal; C0 es #1, A1 #2 y B1 #3. El resto está enlazado en TASKS_INDEX.md. Obtener el cuerpo con gh issue view, revisar prerrequisitos y actualizar estados con evidencia; no cargar los 21 cuerpos en cada sesión. La guía del Project ya permite seguir ese flujo aunque las nuevas guías locales todavía no se hayan subido.
+Consultar docs/TASK_WORKFLOW.md y el issue elegido del Project mini-os-kanban. A es sandra-aliaga y B KarlaBedregal; C0 es #1, A1 #2 y B1 #3. El resto está enlazado en TASKS_INDEX.md. Obtener el cuerpo con gh issue view, revisar prerrequisitos y actualizar estados con evidencia; no cargar los 21 cuerpos en cada sesión. La guía del Project permite seguir ese flujo con tareas y dependencias explícitas.
 
 ## Continuar después de A1
 

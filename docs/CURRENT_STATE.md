@@ -2,7 +2,7 @@
 
 ## Fase actual
 
-Fase 1, A1 implementado y verificado localmente en feature/kernel-entry. El kernel entra mediante Limine/UEFI, valida BootInfo y se detiene tras el diagnóstico. Issue #2 en In review; pendiente publicar la rama, revisión e integración. No se declara el OS completo.
+Fase 1, A1 implementado y verificado localmente en feature/kernel-entry. El kernel entra mediante Limine/UEFI, valida BootInfo y se detiene tras el diagnóstico. Issue #2 en In review; rama publicada; pendientes revisión de compañera e integración. No se declara el OS completo.
 
 ## Qué compila
 
@@ -29,13 +29,13 @@ Layout compartido BootInfo; identificadores, estados y métricas de procesos; po
 
 ## Ramas y áreas de trabajo
 
-Git está en `main` con la base inicial registrada (commit observado: `63fb99f`). Los roles del OS son A = sandra-aliaga y B = KarlaBedregal; los roles del bootloader siguen pendientes de vincular a cuentas. Ser responsable no da exclusividad de edición; acordar archivos antes de trabajar.
+A1 se desarrolla en `feature/kernel-entry`, publicada sobre `main`. Los roles del OS son A = sandra-aliaga y B = KarlaBedregal; los roles del bootloader siguen pendientes de vincular a cuentas. Ser responsable no da exclusividad de edición; acordar archivos antes de trabajar.
 
 ## Próximas tareas recomendadas
 
 1. Leer el contrato v1 y ADR-004 en ambos equipos; coordinar archivos y tareas.
-2. Materializar el layout ELF y las entradas acordadas; fijar toolchain, versiones y adquisición de Limine y OVMF.
-3. Implementar la ruta mínima de fase 1 con salida COM1 y una prueba real en QEMU. Validar después el mismo ELF mediante el loader propio.
+2. Revisar e integrar A1; reproducir los comandos de A1_RUNBOOK.md en otra máquina.
+3. Continuar A2 (interrupciones y temporizador) y B1 (asignador físico). El equipo del loader debe validar el mismo ELF mediante su ruta propia.
 
 ## Interfaces que deben preservarse
 
