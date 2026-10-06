@@ -1,6 +1,6 @@
 # Registro y depuración
 
-Fase 0: solo existe la base del repositorio. No hay implementación ejecutable.
+A1: logger mínimo implementado, con destino reemplazable y sin heap.
 
 ## Propósito
 
@@ -16,7 +16,7 @@ Consultas del monitor educativo, control del planificador, implementación de te
 
 ## API pública
 
-`include/minios/debug/log.hpp` declara niveles e interfaz de registro. No existe implementación ni destino de salida.
+`include/minios/debug/log.hpp` declara niveles e interfaz de registro. set_sink instala una función de salida; core conecta COM1 durante el arranque.
 
 ## Dependencias
 
@@ -24,7 +24,7 @@ Futuras interfaces públicas de controladores o arquitectura para la salida. El 
 
 ## Estado bajo su responsabilidad
 
-Futura configuración de destinos y estado de salida acotado, privados de este módulo.
+Puntero de destino privado; inicialización lo cambia antes de emitir logs. El mensaje se presta durante la llamada.
 
 ## Invariantes
 
@@ -32,7 +32,7 @@ Los registros son diagnósticos; no otorgan propiedad sobre el estado de otros s
 
 ## Modelo de concurrencia
 
-Definir serialización, recursión, seguridad ante interrupciones, bloqueos del llamador y posibilidad de espera antes de implementar.
+Solo una CPU e IF=0 en A1. No hay serialización SMP ni garantía para interrupciones anidadas; definirlas antes de ampliar el uso.
 
 ## Métricas expuestas
 

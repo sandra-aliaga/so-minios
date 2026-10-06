@@ -8,8 +8,8 @@ repos:
         pass_filenames: false
         types_or: [c++, c, python]
       - id: minios-contracts
-        name: Contratos públicos de MiniOS
-        entry: make check
+        name: Contratos y ELF de MiniOS
+        entry: make check kernel
         language: system
         pass_filenames: false
-        files: '(\.(hpp|cpp)$|CMakeLists\.txt$|Makefile$)'
+        files: '(\.(hpp|cpp|S|ld)$|CMakeLists\.txt$|Makefile$)'

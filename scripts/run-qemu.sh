@@ -1,5 +1,4 @@
 #!/bin/sh
 set -eu
-# TODO: Iniciar QEMU con la imagen generada por build-image.sh durante la fase 1.
-echo 'MiniOS: no se puede iniciar QEMU en la fase 0; falta implementar el arranque del kernel.' >&2
-exit 1
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+exec python3 "$script_dir/qemu.py" "$@"

@@ -1,6 +1,6 @@
 # Controladores
 
-Fase 0: solo existe la base del repositorio. No hay implementación ejecutable.
+A1: salida serie COM1 implementada; teclado, entrada de consola y timer siguen pendientes.
 
 ## Propósito
 
@@ -16,7 +16,7 @@ Algoritmos de planificación, comandos de shell y detalles de hardware innecesar
 
 ## API pública
 
-Todavía no existe una API pública. Añadir interfaces acotadas por dispositivo cuando hagan falta.
+terminal/include/minios/drivers/serial.hpp publica inicialización, escritura y números. COM1 usa sondeo acotado y no asigna memoria; futuros dispositivos tendrán sus propias interfaces.
 
 ## Dependencias
 

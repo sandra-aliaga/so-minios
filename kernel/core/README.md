@@ -1,6 +1,6 @@
 # Núcleo e inicialización del kernel
 
-Fase 0: solo existe la base del repositorio. No hay implementación ejecutable.
+A1 implementado: entrada validada, diagnóstico y pánico; todavía no se inicializan los subsistemas del OS.
 
 ## Propósito
 
@@ -16,7 +16,7 @@ Código de registros de hardware, algoritmos del planificador, estructuras priva
 
 ## API pública
 
-`include/minios/core/panic.hpp` declara pánico y comprobación de invariantes; `config.hpp` contiene valores iniciales de configuración. No forman un kernel arrancable.
+`include/minios/core/panic.hpp` declara pánico y comprobación de invariantes; `config.hpp` contiene valores iniciales de configuración. boot.hpp y boot_validation.hpp delimitan inicialización temprana y validación; kernel_entry se ejecuta en el primer arranque.
 
 ## Dependencias
 
@@ -40,7 +40,7 @@ Ninguna todavía. Más adelante podrá observarse el progreso de inicialización
 
 ## Comportamiento ante errores
 
-Las solicitudes recuperables devuelven errores documentados. Los fallos de inicialización y las invariantes rotas pueden provocar pánico; su implementación aún no existe.
+Las solicitudes recuperables devuelven errores documentados. Los fallos de inicialización y las invariantes rotas pueden provocar pánico; panic registra y detiene la CPU; no retorna.
 
 ## Cómo ampliar el módulo
 
@@ -48,4 +48,8 @@ Añadir solo fundamentos necesarios para varios módulos, con responsable y orde
 
 ## Trabajo futuro
 
-Entrada de arranque, inicialización ordenada, salida de diagnóstico para pánico y validación de configuración.
+Inicialización de memoria/procesos y posteriores capas, sin convertir core en un módulo de algoritmos de B.
+
+## Reproducir A1
+
+Ver [el runbook](../../docs/boot/A1_RUNBOOK.md). Los datos se validan antes de asignaciones del OS; runtime.cpp solo aporta memcpy/memset para el compilador freestanding. La CPU se detiene después del marcador de arranque.

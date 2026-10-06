@@ -1,6 +1,6 @@
 # Soporte de arquitectura
 
-Fase 0: solo existe la base del repositorio. No hay implementación ejecutable.
+A1: entradas Assembly, adaptación Limine, puertos, parada y diagnóstico fatal mínimo de excepciones implementados. IRQ, timer, contexto de procesos y tablas propias siguen pendientes.
 
 ## Propósito
 
@@ -16,7 +16,7 @@ Políticas genéricas de planificación, propiedad de los procesos, semántica d
 
 ## API pública
 
-El contrato define la entrada Assembly `_start` y el puente System V a `kernel_entry`; todavía no hay implementación ni una API general de arquitectura. Añadir declaraciones acotadas en `include/minios/arch/x86_64` cuando la fase 1 las necesite.
+El contrato define la entrada Assembly `_start` y el puente System V a `kernel_entry`; io.hpp, cpu.hpp y early_exceptions.hpp ofrecen las operaciones usadas por A1. Añadir declaraciones acotadas en `include/minios/arch/x86_64` cuando la fase 1 las necesite.
 
 ## Dependencias
 
@@ -49,3 +49,7 @@ Ubicar los detalles de hardware en `cpu`, `gdt`, `interrupts`, `paging` o `boot`
 ## Trabajo futuro
 
 Transición de entrada al kernel, inicialización de CPU, interrupciones, integración del temporizador y cambio de contexto.
+
+## Arranque y frontera del adaptador
+
+El adaptador de boot actúa como orquestador de entrada: traduce Limine y llama a inicialización/validación públicas de core. Las operaciones generales de CPU e IDT no importan core ni drivers; reciben un callback de diagnóstico. La GDT y las tablas siguen siendo del loader y deben conservarse. El [runbook A1](../../../docs/boot/A1_RUNBOOK.md) explica entrada, pila y límites de handlers sin TSS/IST.

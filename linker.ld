@@ -1,6 +1,30 @@
-/* Pendiente: todavía no hay un ejecutable ELF que use este archivo.
- * Implementar ADR-004: ELF64 ET_EXEC en 0xffffffff80000000, ENTRY(_start),
- * segmentos PT_LOAD alineados a página y sin solapamiento, __kernel_image_start
- * y __kernel_image_end.
- * Este archivo pendiente no es un script de enlace funcional.
- */
+OUTPUT_FORMAT(elf64-x86-64)
+OUTPUT_ARCH(i386:x86-64)
+ENTRY(_start)
+
+PHDRS {
+    text PT_LOAD FLAGS(5);
+    rodata PT_LOAD FLAGS(4);
+    data PT_LOAD FLAGS(6);
+}
+
+SECTIONS {
+    . = 0xffffffff80000000;
+    __kernel_image_start = .;
+    .text ALIGN(4096) : { *(.text .text.*) } :text
+    .rodata ALIGN(4096) : { *(.rodata .rodata.*) } :rodata
+    .data ALIGN(4096) : {
+        KEEP(*(.limine_requests_start))
+        KEEP(*(.limine_requests))
+        KEEP(*(.limine_requests_end))
+        *(.data .data.*)
+    } :data
+    .bss ALIGN(16) (NOLOAD) : {
+        __bss_start = .;
+        *(.bss .bss.* COMMON)
+        __bss_end = .;
+    } :data
+    . = ALIGN(4096);
+    __kernel_image_end = .;
+    /DISCARD/ : { *(.eh_frame*) *(.comment) *(.note*) }
+}

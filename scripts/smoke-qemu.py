@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""Prueba entrada real y rechazo controlado del contrato en QEMU/UEFI."""
+
+import argparse
+import subprocess
+import time
+from pathlib import Path
+
+from prepare_image import prepare_image
+from qemu import ROOT, qemu_command, qemu_environment
+
+CASES = {
+    "normal": ("MINIOS_BSS_ZERO", "BootInfo version=1 bytes=128", "MINIOS_BOOT_OK"),
+    "bad_magic": ("MINIOS_BOOT_REJECTED", "Identificación o versión de BootInfo inválida"),
+    "bad_map": ("MINIOS_BOOT_REJECTED", "Mapa sin reserva BootloaderReclaimable"),
+    "exception": ("MINIOS_EXCEPTION vector=6", "Excepción temprana irrecuperable"),
+}
+
+
+def run_case(build_dir: Path, mode: str, timeout: float):
+    case_dir = build_dir / "smoke" / mode
+    esp = prepare_image(build_dir / f"kernel-{mode}.elf", build_dir, case_dir / "esp")
+    command = qemu_command(build_dir, esp, case_dir / "OVMF_VARS.fd")
+    log = case_dir / "serial.log"
+    with log.open("wb") as output:
+        process = subprocess.Popen(
+            command, stdout=output, stderr=subprocess.STDOUT, env=qemu_environment(build_dir)
+        )
+        deadline = time.monotonic() + timeout
+        passed = False
+        try:
+            while time.monotonic() < deadline:
+                text = log.read_text(errors="replace")
+                if all(marker in text for marker in CASES[mode]):
+                    if mode != "normal" and "MINIOS_BOOT_OK" in text:
+                        raise RuntimeError("El kernel aceptó datos que debía rechazar")
+                    passed = True
+                    break
+                if process.poll() is not None:
+                    break
+                time.sleep(0.05)
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                try:
+                    process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait(timeout=5)
+    if not passed:
+        raise RuntimeError(f"Falló {mode}; consultar {log}\n{log.read_text(errors='replace')}")
+    print(f"QEMU {mode}: correcto; log={log}", flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--build-dir", type=Path, default=ROOT / "build")
+    parser.add_argument("--timeout", type=float, default=30)
+    args = parser.parse_args()
+    for mode in CASES:
+        run_case(args.build_dir, mode, args.timeout)
+
+
+if __name__ == "__main__":
+    main()
