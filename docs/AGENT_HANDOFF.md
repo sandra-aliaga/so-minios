@@ -1,0 +1,61 @@
+# Traspaso entre agentes
+
+## Primeros pasos
+
+Leer, en orden, los siguientes archivos desde la raíz del repositorio: `README.md`, `docs/CURRENT_STATE.md`, `docs/architecture/overview.md`, `docs/architecture/dependencies.md`, `docs/decisions/`, `CONTRIBUTING.md`, `AGENTS.md` y el README del módulo afectado. Para arranque, leer además ambos documentos de `docs/boot/`. Para planificación, leer ADR-003.
+
+## Arquitectura y fase
+
+MiniOS es un kernel educativo original x86-64, monolítico modular, en C++ y Assembly, previsto para QEMU. No copiar código xv6. La fase 0 establece estructura y contratos con declaraciones. No hay subsistemas, loader, entrada ejecutable, programas de usuario ni métricas de ejecución implementados. El estado y las comprobaciones verificadas están en `docs/CURRENT_STATE.md`.
+
+## APIs públicas
+
+| Header desde la raíz | Frontera declarada |
+|---|---|
+| shared/include/minios/boot/boot_info.hpp | ABI v1 aceptado de 128 bytes: campos físicos, argumento HHDM, offset y reserva de imagen |
+| kernel/process/include/minios/process/process.hpp | ProcessId, ProcessState, ProcessMetrics, get_metrics |
+| kernel/scheduler/include/minios/scheduler/scheduler_policy.hpp | PolicyId, candidatos inmutables y callback de selección |
+| kernel/scheduler/include/minios/scheduler/scheduler.hpp | Solicitud y resultado de control de política |
+| kernel/scheduler/include/minios/scheduler/metrics.hpp | Observación SchedulerMetrics |
+| kernel/memory/include/minios/memory/metrics.hpp | Observación MemoryMetrics |
+| kernel/sync/include/minios/sync/metrics.hpp | Observación SyncMetrics |
+| kernel/syscall/include/minios/syscall/metrics.hpp | Observación SyscallMetrics |
+| kernel/core/include/minios/core/panic.hpp | Declaraciones centrales de pánico e invariantes |
+| kernel/core/include/minios/core/config.hpp | Valores educativos provisionales de compilación |
+| kernel/debug/include/minios/debug/log.hpp | Severidad y registro independiente del dispositivo |
+
+Estas APIs C++ son internas del kernel, no una ABI de llamadas de usuario. Las métricas son instantáneas por valor sin referencias privadas. Todos los contadores son uint64; acordar unidades, desbordamiento, coherencia, bloqueos y precondiciones de inicialización antes de implementar. Los conteos representan eventos u objetos según su nombre. El quantum se configura en ticks del temporizador, cuya duración está pendiente.
+
+Los callbacks de políticas toman prestados los candidatos durante la selección, devuelven un ID elegible o cero y no pueden esperar, asignar memoria, acceder a hardware ni modificar procesos. Esta propuesta usa selectores sin estado: el mecanismo aporta orden y el llamador aporta aleatoriedad. Acordar actualización de `ready_sequence` para FCFS/RR y validación de tickets antes de implementar. El callback no realiza cambio de contexto.
+
+## Invariantes importantes
+
+Mantener instrucciones de CPU y registros en `kernel/arch/x86_64`. Procesos posee el ciclo de vida; el planificador selecciona, sin modificar PCB directamente. Las tareas bloqueadas no permanecen en colas ejecutables. Las páginas libres y asignadas son conjuntos disjuntos. No recuperar datos reservados de transferencia mientras sigan vivos. Los controles pasan por APIs responsables y la observación no escribe estado privado. El usuario emplea la futura frontera de llamadas, no headers del kernel.
+
+## Convenciones y errores
+
+Toda la documentación Markdown, actual y futura, y todos los mensajes de commit se escriben en español. Los identificadores, APIs y rutas permanecen en inglés. Los comentarios, docstrings y documentación de APIs se escriben en español. Los asuntos de commit usan área de módulo o directorio y acción imperativa en español; consultar CONTRIBUTING.md para cuerpo y trazabilidad.
+
+Usar `snake_case` para archivos, funciones y variables; `PascalCase` para tipos; `kPascalCase` para constantes y `_` final en miembros privados. Headers públicos en `include/minios`, implementación privada en `src`. El C++17 explícito corresponde a las comprobaciones locales; el compilador de producción sigue pendiente. Respetar `.clang-format`, `.clang-tidy` y los hooks.
+
+La falta de recursos y las solicitudes inválidas necesitan errores explícitos. Los fallos de inicialización necesitan diagnósticos controlados; reservar pánico para estados que no puedan continuar o invariantes rotas. Pánico y registro solo tienen declaraciones. Documentar bloqueos y su orden, interrupciones, obligaciones del llamador, esperas y propiedad antes de introducir estado mutable compartido. Un arranque de una CPU no demuestra seguridad SMP.
+
+## Compilación y pruebas
+
+Ejecutar desde la raíz `make format`, `make format-check`, `make check` y `make lint`. Requisitos: Make, CMake, equipo x86-64 con GCC/Clang y headers C++17, Python 3, clang-format, clang-tidy y Ruff. Se compilan headers por separado en modo freestanding y se comprueban offsets y tamaños de arranque. Las pruebas están en `tests/contracts`; los demás directorios de pruebas y benchmarks son estructuras iniciales. No hay pruebas de ejecución del OS. Los comandos de QEMU e imágenes fallan intencionalmente y `linker.ld` no se usa.
+
+El usuario inicializó Git en `main`; todavía no hay archivos registrados ni commits. Instaló el hook local `.git/hooks/pre-commit`, cuya existencia y permiso de ejecución se verificaron. Esta sesión monta `.git` en solo lectura: reinstalar con `make hooks` desde una terminal local con escritura. Ambos hooks pasaron con `prek run --files` sobre los archivos C++/Python, CMakeLists.txt y Makefile, usando `PREK_HOME=/tmp/minios-prek` para la caché. `--all-files` solo comprueba archivos registrados y omite actualmente la base sin registrar.
+
+## Trabajo independiente y decisiones pendientes
+
+`boot/custom` y el adaptador Limine de arquitectura pueden avanzar por separado usando BootInfo v1 y el perfil de ADR-004. La entrada común es `_start`; Limine usa su solicitud Entry Point para entrar al adaptador `limine_entry`, que normaliza el contrato antes de saltar a `_start`. Los subsistemas genéricos pueden preparar diseños acotados y pruebas de lógica pura contra contratos documentados; ningún módulo inventa estructuras de otro responsable. Acordar archivos antes de editar en paralelo. Las funciones superiores requieren mecanismos inferiores; no implementar planificación completa antes del cambio de contexto.
+
+Pendiente: versión, adquisición y licencias de Limine/OVMF; implementación del toolchain y linker del ELF64 fijo; implementación de COM1 y excepciones tempranas; eventos entre procesos y planificador; bloqueos e IRQ; coherencia de métricas; ABI de usuario; relojes de experimentos y cambio de políticas. Registrar decisiones en ADRs, no ocultarlas en código. Actualizar CURRENT_STATE.md después de cada hito relevante.
+
+## Perfil de arranque aceptado
+
+UEFI x86-64 en QEMU q35, una CPU, ELF64 ET_EXEC desde `0xffffffff80000000`, reserva física contigua elegida por el loader y HHDM con offset variable comunicado. Base de páginas 4 KiB; cuatro niveles. `_start` recibe RDI virtual y RSP alineado a 16 al saltar; llama a C++ con System V. El kernel construye asignador, pila y tablas propios antes de recuperar datos del loader. Leer ambos contratos y ADR-004; las versiones de dependencias y el entorno de compilación quedan por materializar, no el modelo de carga. No añadir campos de procesos o filesystem a BootInfo.
+
+## Plan de trabajo del equipo
+
+La entrega es en la segunda semana de diciembre de 2026. Leer docs/COURSE_REQUIREMENTS.md y docs/OS_WORK_PLAN.md desde la raíz para elegir un paquete; el plan usa OS-A para plataforma y OS-B para memoria y ejecución y cambia deliberadamente el reparto posterior. No asumir que la meta interna de adelantar trabajo esta semana equivale a terminar todos los módulos. Los nueve requisitos, incluidos threads, sincronización y deadlocks, tienen hitos posteriores. Los diagramas de docs/architecture/diagrams.md son comportamiento esperado. Las APIs nuevas de threads, timer, procesos y mapeos se acuerdan antes de implementarlas; las figuras no cambian los headers actuales.

@@ -1,0 +1,51 @@
+# Soporte de arquitectura
+
+Fase 0: solo existe la base del repositorio. No hay implementación ejecutable.
+
+## Propósito
+
+Soporte de x86-64 para el kernel monolítico modular de MiniOS.
+
+## Responsabilidades
+
+Configuración de CPU, GDT/IDT, rutinas de entrada de interrupciones, instrucciones de paginación, E/S por puertos, transición de arranque y cambio de contexto.
+
+## Fuera de su alcance
+
+Políticas genéricas de planificación, propiedad de los procesos, semántica del sistema de archivos y comandos del monitor.
+
+## API pública
+
+El contrato define la entrada Assembly `_start` y el puente System V a `kernel_entry`; todavía no hay implementación ni una API general de arquitectura. Añadir declaraciones acotadas en `include/minios/arch/x86_64` cuando la fase 1 las necesite.
+
+## Dependencias
+
+Contrato compartido `BootInfo` en la frontera de arranque. Los módulos superiores consumen los servicios de arquitectura mediante interfaces públicas.
+
+## Estado bajo su responsabilidad
+
+Futuras tablas de descriptores, estado por CPU, encaminamiento de interrupciones y estructuras de paginación específicas de la arquitectura.
+
+## Invariantes
+
+Todas las instrucciones x86-64 y los detalles de registros de hardware permanecen aquí. Los módulos genéricos no pueden asumir un controlador de interrupciones concreto.
+
+## Modelo de concurrencia
+
+Las futuras APIs deben distinguir estado por CPU y compartido, enmascaramiento de interrupciones, bloqueos exigidos al llamador y restricciones de espera antes de usarse.
+
+## Métricas expuestas
+
+Ninguna todavía. Los futuros contadores de CPU e interrupciones deben exportarse mediante instantáneas.
+
+## Comportamiento ante errores
+
+El estado de arranque inválido y las excepciones irrecuperables deben usar el mecanismo central de pánico cuando exista. Las excepciones recuperables necesitan resultados explícitos.
+
+## Cómo ampliar el módulo
+
+Ubicar los detalles de hardware en `cpu`, `gdt`, `interrupts`, `paging` o `boot`; documentar las precondiciones de cada interfaz pública.
+
+## Trabajo futuro
+
+Transición de entrada al kernel, inicialización de CPU, interrupciones, integración del temporizador y cambio de contexto.

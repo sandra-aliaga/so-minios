@@ -1,0 +1,106 @@
+# MiniOS
+
+MiniOS es un proyecto universitario de sistemas operativos para **x86-64**, desarrollado en **C++ y Assembly**, con **QEMU** como entorno principal de ejecución. Busca que los mecanismos de un sistema operativo sean comprensibles, observables y aptos para experimentos reproducibles.
+
+Su filosofía educativa sigue a xv6: subsistemas pequeños, fronteras explícitas entre kernel y usuario, y código que los estudiantes puedan explicar en una defensa oral. MiniOS es una implementación independiente, no un fork de xv6; **está prohibido copiar código fuente de xv6**.
+
+## Estado actual
+
+**Fase 0: base del repositorio.** Hay documentación de arquitectura, estructuras de módulos, contratos públicos mínimos con declaraciones y comprobaciones de interfaces en el equipo de desarrollo. Todavía no hay un sistema operativo arrancable, planificador, shell ni bootloader funcional. Consulta el [estado actual](docs/CURRENT_STATE.md) para conocer las capacidades verificadas y las limitaciones.
+
+## Arquitectura
+
+El kernel es monolítico modular: los subsistemas compartirán el espacio de direcciones del kernel, pero se comunicarán mediante APIs públicas acotadas. Esto mantiene una implementación accesible, con responsabilidades claras y sin ocultar los conceptos del sistema operativo detrás de un framework.
+
+```text
+Limine -> adaptador --+                     Futura shell / demos de usuario
+                     |                                  |
+UEFI propio ---------+-> BootInfo -> kernel      llamadas al sistema
+                                  |                     |
+                         arquitectura / controladores  monitor
+                                  |                     |
+                        memoria / procesos / sincronización / planificador
+                                  |
+                              IPC / VFS
+```
+
+El diagrama muestra relaciones durante la ejecución. Las [reglas de dependencias](docs/architecture/dependencies.md) definen qué dependencias de código están permitidas.
+
+El kernel consume un contrato compartido `BootInfo`, no las estructuras de un loader concreto. Limine puede usarse como ruta temporal de desarrollo o respaldo; dos integrantes pueden desarrollar la ruta UEFI propia en paralelo. Ambas deben cumplir el mismo [contrato de arranque](docs/boot/bootloader_kernel_contract.md). El [perfil académico aceptado](docs/decisions/ADR-004-academic-boot-profile.md) fija UEFI/QEMU con una CPU, ELF64 estático en direcciones virtuales altas, HHDM y páginas de 4 KiB como base. BootInfo v1 ocupa 128 bytes y registra offset HHDM y reserva física de la imagen. El kernel construirá su asignador y tablas propios; el diagnóstico inicial será por COM1.
+
+Las áreas principales del kernel son:
+
+| Área | Responsabilidad |
+|---|---|
+| `arch/x86_64` | Operaciones de CPU, interrupciones, paginación de bajo nivel y cambio de contexto |
+| `core`, `debug` | Entrada e inicialización, pánico e invariantes, interfaz de registro |
+| `memory` | Asignación física, memoria virtual, heap y experimentos de reemplazo |
+| `process`, `scheduler` | Estado y estadísticas de procesos; mecanismo de despacho y políticas |
+| `sync`, `ipc` | Primitivas de sincronización y comunicación entre procesos |
+| `syscall` | Frontera de usuario, validación, despacho, trazas y estadísticas |
+| `fs`, `drivers` | VFS/RAMFS; terminal, teclado y temporizador |
+| `deadlock`, `monitor` | Relaciones entre recursos; observación educativa y controles |
+
+El mecanismo de planificación está separado de las futuras políticas FCFS, Round Robin y Lottery. El reemplazo de páginas podrá comparar FIFO y CLOCK. Son experimentos previstos, no algoritmos implementados. El monitor educativo consultará instantáneas de solo lectura y solicitará cambios mediante APIs de control separadas; nunca modificará colas o tablas privadas. La shell pertenecerá al espacio de usuario y accederá al kernel mediante llamadas al sistema.
+
+## Organización del repositorio
+
+```text
+boot/          Rutas de UEFI propio e integración con Limine
+shared/        Contratos compartidos de arranque
+kernel/        Arquitectura y fronteras públicas/privadas de subsistemas
+user/          Futura shell y demostraciones educativas
+tests/         Comprobaciones de contratos y futuras pruebas de integración
+benchmarks/    Futuras cargas reproducibles y resultados
+docs/          Arquitectura, arranque, ADRs, equipo y notas de traspaso
+scripts/       Formato, comprobaciones y scripts pendientes de QEMU e imágenes
+third_party/   Futuras dependencias externas documentadas
+```
+
+El [árbol completo del repositorio](docs/REPOSITORY_TREE.md) incluye los archivos fuente y los marcadores de directorios vacíos.
+
+## Comprobaciones locales y futura ejecución
+
+La validación inicial usa CMake, Make y un compilador C++17 local para compilar cada header público por separado en modo freestanding y comprobar propiedades del ABI de arranque. Es una comprobación de contratos en el equipo de desarrollo: no enlaza un kernel ni define el toolchain de destino. Requiere un equipo x86-64 con GCC o Clang. El formato y el análisis también requieren `clang-format`, `clang-tidy` y `ruff` para los dos scripts de Python; estos necesitan Python 3.
+
+```sh
+make check
+make format
+make format-check
+make lint
+```
+
+`make format` modifica el formato de los archivos fuente. `make format-check` comprueba sin modificarlos. `make check` incluye las aserciones de compilación de `tests/contracts/boot_contract.cpp`; todavía no hay pruebas de ejecución del sistema operativo. `make lint` analiza los scripts y las unidades de la base de compilación.
+
+```sh
+make image
+make run
+make debug
+```
+
+Estos tres últimos comandos fallan con una explicación explícita porque la creación de imágenes y la ejecución con QEMU aún no están implementadas. La validación local no demuestra que el sistema arranque. Para la fase 1 falta implementar el layout y las entradas acordados y fijar el toolchain, las versiones y la adquisición de Limine y OVMF. La ABI de usuario se definirá para las fases de procesos y llamadas al sistema. Consulta la [planificación](docs/planning.md).
+
+## Organización del trabajo
+
+La consigna exige nueve áreas funcionales y la entrega vence en la segunda semana de diciembre. El [plan paralelo para los dos integrantes del OS](docs/OS_WORK_PLAN.md) divide plataforma e integración para OS-A y memoria y ejecución para OS-B, con paquetes, puntos de integración, una primera semana y calendario hasta diciembre. La [tabla del equipo](docs/TEAM.md) reparte también el trabajo posterior y del bootloader.
+
+Los [diagramas de comportamiento](docs/architecture/diagrams.md) muestran arranque, estados, planificación, memoria, monitor, PCB/threads, VFS y deadlocks. Se muestran como diagramas Mermaid en GitHub y describen funciones futuras, no implementaciones existentes. Consultar los [requisitos y evidencia de entrega](docs/COURSE_REQUIREMENTS.md).
+
+## Contribución y primeros pasos
+
+Realiza cambios pequeños, centrados en un módulo y revisados por compañeros. Lee [CONTRIBUTING.md](CONTRIBUTING.md), la [lista de revisión](docs/CODE_REVIEW_CHECKLIST.md) y la [asignación de responsabilidades](docs/TEAM.md). Las decisiones de arquitectura están en [docs/decisions](docs/decisions/README.md).
+
+Toda la documentación Markdown, actual y futura, y los mensajes de commit se escriben en español. Los commits siguen el formato `área: acción breve en español`, por ejemplo `scheduler: agrega la interfaz de políticas`; la convención completa está en [CONTRIBUTING.md](CONTRIBUTING.md#mensajes-de-commit). Los identificadores, APIs y rutas permanecen en inglés. Los comentarios, docstrings y documentación de APIs se escriben en español.
+
+Un estudiante o agente nuevo debe leer, en este orden:
+
+1. Este README.
+2. [docs/CURRENT_STATE.md](docs/CURRENT_STATE.md).
+3. La [visión de arquitectura](docs/architecture/overview.md).
+4. Las [reglas de dependencias](docs/architecture/dependencies.md).
+5. Los [ADRs](docs/decisions/README.md).
+6. [CONTRIBUTING.md](CONTRIBUTING.md).
+7. [AGENTS.md](AGENTS.md).
+8. El README del módulo correspondiente.
+
+Para trabajar en el bootloader, lee además ambos documentos de [docs/boot](docs/boot). Para el planificador, lee [ADR-003](docs/decisions/ADR-003-policy-mechanism-separation.md). El [documento de traspaso](docs/AGENT_HANDOFF.md) registra qué trabajo puede hacerse en paralelo y qué decisiones están pendientes.

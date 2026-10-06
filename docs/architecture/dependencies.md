@@ -1,0 +1,40 @@
+# Dirección de dependencias
+
+En el diagrama, `A -> B` significa que **A puede usar la API pública de B**. Por ejemplo, `scheduler -> process` permite que el planificador llame a funciones públicas del gestor de procesos. La flecha `->` indica esa dependencia; no representa el orden de ejecución ni permite incluir headers privados. Estas son dependencias previstas, todavía no implementadas.
+
+```text
+boot/custom o adaptador Limine -> BootInfo compartido
+arch/x86_64                   -> BootInfo compartido
+inicialización de core        -> arch, drivers, debug, APIs públicas de inicialización
+mecanismo de scheduler        -> políticas, process, contexto de arch, temporizador
+políticas de scheduler        -> tipos públicos de política y candidatos
+process                       -> memory, metadatos de contexto de arch
+sync / IPC                    -> APIs públicas de bloqueo y estado de process
+memoria virtual               -> memoria física, paginación de arch
+heap                          -> APIs de asignación de memoria
+políticas de reemplazo        -> tipos públicos de candidatos de memory
+RAMFS                         -> contrato público VFS, memory
+syscall                       -> APIs públicas de process, IPC, VFS, sync, monitor
+monitor                       -> APIs de observación y control de subsistemas
+shell / demos de usuario      -> futura ABI de llamadas al sistema
+```
+
+El código de inicialización coordina los módulos. Los módulos inicializados no deben depender del código que los inicializa. Pueden consumir declaraciones mínimas de pánico e invariantes sin arrastrar dependencias de coordinación. El registro de depuración evita depender de subsistemas superiores; la inicialización conecta destinos de salida mediante interfaces acotadas.
+
+## Evitar ciclos entre procesos y planificador
+
+El gestor de procesos posee transiciones de estado y publica identificadores y metadatos estables. El mecanismo del planificador coordina el despacho y llama a la API de procesos. Las llamadas que bloquean, operaciones de sincronización y manejadores de interrupciones llegan al planificador mediante una entrada explícita de coordinación; `process` no importa su implementación. Los eventos pueden devolverse al coordinador o entregarse mediante un callback acordado. El protocolo concreto está pendiente y debe documentarse antes de implementar.
+
+Las políticas reciben candidatos elegibles y devuelven una selección. No leen la tabla de procesos, no llaman al monitor y no realizan cambios de contexto. La coordinación de bloqueo y despertar debe preservar atómicamente las invariantes de estados y colas según el contrato de concurrencia futuro.
+
+## Dependencias prohibidas
+
+Planificador, memoria, procesos, VFS y sincronización no dependen del monitor ni de la shell. El monitor no accede a estado privado. El código de usuario no incluye headers privados ni invoca directamente APIs C++ del kernel. Los headers de un loader concreto no entran en módulos genéricos. Las operaciones de puertos y registros permanecen en arquitectura.
+
+Las métricas son instantáneas por valor o copias acotadas documentadas, no objetos internos mutables compartidos. El control valida cambios mediante el módulo responsable; cambiar política no puede eludir la propiedad del estado ejecutable.
+
+## Futura frontera de ABI
+
+La ABI de usuario está pendiente y es distinta de las declaraciones C++ internas. Exponer el monitor requiere autorización, validación y reglas de copia de instantáneas mediante llamadas al sistema. La fase 6 puede preparar el monitor, pero una shell de usuario necesita los fundamentos de llamadas y ejecución previstos para la fase 7. No introducir una shell dentro del kernel como atajo sin documentar.
+
+Revisar nuevas dependencias con la [lista de revisión](../CODE_REVIEW_CHECKLIST.md). Registrar cambios importantes en ADRs y actualizar los README afectados.

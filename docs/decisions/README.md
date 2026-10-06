@@ -1,0 +1,12 @@
+# Registros de decisiones de arquitectura
+
+Los ADRs registran decisiones relevantes para que estudiantes y agentes no dependan del historial del chat. Mantener cada decisión concisa y actualizar referencias al sustituirla. Una decisión aceptada no implica que su implementación exista.
+
+| Registro | Estado | Decisión |
+|---|---|---|
+| [ADR-001](ADR-001-kernel-architecture.md) | Aceptado | Kernel independiente x86-64 monolítico modular |
+| [ADR-002](ADR-002-boot-protocol.md) | Aceptado | Frontera compartida BootInfo independiente del loader |
+| [ADR-003](ADR-003-policy-mechanism-separation.md) | Aceptado | Separar mecanismo y política intercambiable |
+| [ADR-004](ADR-004-academic-boot-profile.md) | Aceptado | Perfil académico UEFI, ELF64 estático, HHDM y una CPU |
+
+Usar [ADR-template.md](ADR-template.md) para nuevas decisiones relevantes. Marcar propuestas pendientes como `Propuesto`, no `Aceptado`. El toolchain de producción, modelo de concurrencia y ABI de llamadas al sistema siguen pendientes; consulta la [planificación](../planning.md). Los ADRs, las plantillas y toda la documentación se escriben en español.
