@@ -59,6 +59,10 @@ third_party/   Futuras dependencias externas documentadas
 
 El [árbol completo del repositorio](docs/REPOSITORY_TREE.md) incluye los archivos fuente y los marcadores de directorios vacíos.
 
+## Instalación del entorno
+
+Cada integrante prepara sus herramientas siguiendo [docs/SETUP.md](docs/SETUP.md): Ubuntu, Arch Linux o Windows mediante WSL2, instalación de herramientas, activación de hooks y primera comprobación del clon. La guía distingue las comprobaciones actuales de las dependencias de arranque pendientes.
+
 ## Comprobaciones locales y futura ejecución
 
 La validación inicial usa CMake, Make y un compilador C++17 local para compilar cada header público por separado en modo freestanding y comprobar propiedades del ABI de arranque. Es una comprobación de contratos en el equipo de desarrollo: no enlaza un kernel ni define el toolchain de destino. Requiere un equipo x86-64 con GCC o Clang. El formato y el análisis también requieren `clang-format`, `clang-tidy` y `ruff` para los dos scripts de Python; estos necesitan Python 3.

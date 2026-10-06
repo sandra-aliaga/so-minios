@@ -46,6 +46,10 @@ Escribir C++ explícito y legible, con funciones pequeñas, propiedad clara, `en
 
 Las comprobaciones locales usan C++17 como decisión provisional, no como toolchain definitivo del kernel. Los scripts Python siguen `.ruff.toml` mediante `ruff format` y `ruff check`; Make invoca ambos con la configuración explícita. `.clang-format` es la referencia de C/C++: cuatro espacios, sin tabuladores y anchura objetivo de 100 columnas. Los comentarios y docstrings se escriben en español natural con UTF-8, explican decisiones no evidentes y son concisos. Mantener en inglés los identificadores técnicos citados.
 
+## Preparar el entorno
+
+Seguir [SETUP.md](docs/SETUP.md) en cada máquina y activar los hooks en cada clon antes de contribuir. Registrar herramientas adicionales cuando la implementación las necesite.
+
 ## Flujo de validación
 
 Revisar formatter, linter, estándar del lenguaje y hooks antes de editar. Después de modificar código:

@@ -59,3 +59,7 @@ UEFI x86-64 en QEMU q35, una CPU, ELF64 ET_EXEC desde `0xffffffff80000000`, rese
 ## Plan de trabajo del equipo
 
 La entrega es en la segunda semana de diciembre de 2026. Leer docs/COURSE_REQUIREMENTS.md y docs/OS_WORK_PLAN.md desde la raíz para elegir un paquete; el plan usa OS-A para plataforma y OS-B para memoria y ejecución y cambia deliberadamente el reparto posterior. No asumir que la meta interna de adelantar trabajo esta semana equivale a terminar todos los módulos. Los nueve requisitos, incluidos threads, sincronización y deadlocks, tienen hitos posteriores. Los diagramas de docs/architecture/diagrams.md son comportamiento esperado. Las APIs nuevas de threads, timer, procesos y mapeos se acuerdan antes de implementarlas; las figuras no cambian los headers actuales.
+
+## Instalación en máquinas del equipo
+
+La guía docs/SETUP.md indica instalación y primera comprobación por integrante, con rutas Ubuntu, Arch y Windows/WSL2. Las herramientas de arranque que aún no se han fijado se completan en A1; no presentar sus comandos como una imagen ya generada.

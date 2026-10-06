@@ -47,6 +47,7 @@ MiniOS/
 │   ├── CURRENT_STATE.md
 │   ├── OS_WORK_PLAN.md
 │   ├── REPOSITORY_TREE.md
+│   ├── SETUP.md
 │   ├── TEAM.md
 │   └── planning.md
 ├── kernel/

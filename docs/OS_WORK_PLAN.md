@@ -33,6 +33,10 @@ OS-A mantiene `kernel/arch/x86_64/`, `kernel/core/`, `kernel/debug/`, `kernel/dr
 
 Los dos integrantes del bootloader mantienen `boot/custom/`. OS-A se encarga del adaptador de desarrollo para que el OS no espere al loader propio. `shared/include/minios/boot/` se modifica solo coordinando ambos equipos. La división puede cambiar por experiencia personal, pero debe quedar explícita antes de editar.
 
+## Preparación del entorno de cada integrante
+
+Seguir [SETUP.md](SETUP.md) para instalación en Ubuntu, Arch o Windows/WSL2, herramientas de desarrollo, QEMU/OVMF y hooks. Cada integrante debe poder ejecutar las comprobaciones de su clon. A1 concreta las dependencias de arranque todavía pendientes y actualiza esa guía con versiones y pasos realmente probados.
+
 ## 3. Primer acuerdo conjunto: 45 a 60 minutos
 
 Leer ambos contratos de arranque y ADR-004. Acordar las interfaces siguientes antes de generar implementaciones dependientes. Excepto BootInfo y las declaraciones ya existentes, esta tabla describe **requisitos pendientes**, no APIs nuevas aprobadas ni implementadas.
