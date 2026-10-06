@@ -1,6 +1,6 @@
 # Responsabilidades del equipo
 
-Dos integrantes desarrollan el OS y otros dos el bootloader. Los nombres reales siguen pendientes de asignar; este reparto usa **OS-A**, **OS-B**, **Boot-A** y **Boot-B** como roles. Son los responsables propuestos por el [plan paralelo](OS_WORK_PLAN.md), no personas adicionales. Ser responsable significa entender el área, realizar la primera revisión y mantener su documentación, no tener exclusividad de edición.
+Dos integrantes desarrollan el OS y otros dos el bootloader. Los roles del OS están confirmados: **OS-A = sandra-aliaga** y **OS-B = KarlaBedregal**. **Boot-A** y **Boot-B** siguen como roles pendientes de vincular a cuentas. Son los responsables propuestos por el [plan paralelo](OS_WORK_PLAN.md), no personas adicionales. Ser responsable significa entender el área, realizar la primera revisión y mantener su documentación, no tener exclusividad de edición.
 
 | Área | Responsable principal | Revisor | Momento de trabajo |
 |---|---|---|---|
@@ -23,3 +23,7 @@ Dos integrantes desarrollan el OS y otros dos el bootloader. Los nombres reales 
 Durante la primera semana, OS-A concentra plataforma y OS-B memoria y ejecución. Más adelante OS-A toma shell y VFS mientras OS-B continúa con sincronización y deadlocks; avisar antes de cambiar responsables de archivos. IPC adicional y políticas opcionales no desplazan los nueve requisitos de la [consigna](COURSE_REQUIREMENTS.md).
 
 Antes de editar en paralelo, acordar archivos, interfaces y pruebas de integración. La compilación y la inicialización central las coordina OS-A; los módulos de OS-B entregan interfaces públicas para conectarse. No esperar al último día para juntar ramas.
+
+## Seguimiento en GitHub
+
+Los paquetes se publicaron como issues asignados y añadidos a [mini-os-kanban](https://github.com/users/sandra-aliaga/projects/4). Las tareas conjuntas tienen ambas personas. Consultar [el índice](TASKS_INDEX.md) y [el flujo para agentes](TASK_WORKFLOW.md); los estados vivos se consultan en GitHub, no en esta tabla.

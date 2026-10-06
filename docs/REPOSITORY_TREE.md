@@ -48,6 +48,8 @@ MiniOS/
 │   ├── OS_WORK_PLAN.md
 │   ├── REPOSITORY_TREE.md
 │   ├── SETUP.md
+│   ├── TASKS_INDEX.md
+│   ├── TASK_WORKFLOW.md
 │   ├── TEAM.md
 │   └── planning.md
 ├── kernel/
@@ -217,6 +219,7 @@ MiniOS/
 ├── .pre-commit-config.yaml
 ├── .ruff.toml
 ├── AGENTS.md
+├── CLAUDE.md
 ├── CMakeLists.txt
 ├── CONTRIBUTING.md
 ├── Makefile

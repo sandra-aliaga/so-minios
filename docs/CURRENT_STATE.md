@@ -22,14 +22,14 @@ Layout compartido BootInfo; identificadores, estados y métricas de procesos; po
 
 ## Problemas conocidos
 
-- Git y el hook ejecutable están inicializados; el usuario instaló el hook localmente. Esta sesión monta `.git` en solo lectura, así que las reinstalaciones requieren una terminal con escritura. Ambos hooks pasaron sobre archivos explícitos. Los archivos todavía no están registrados: `prek run --all-files` los omitiría.
+- Git y el hook ejecutable están inicializados; el usuario instaló el hook localmente. Esta sesión monta `.git` en solo lectura, así que las reinstalaciones requieren una terminal con escritura. Ambos hooks pasaron sobre archivos explícitos. La base ya está registrada en Git; `prek run --all-files` comprueba los archivos versionados. Las guías nuevas deben incluirse en el siguiente commit.
 - El contrato BootInfo v1 y el perfil de arranque están aceptados, pero no implementados. Las aserciones comprueban 128 bytes y offsets; todavía no hay prueba real de mapeos, carga ni transferencia.
 - `linker.ld` y los scripts QEMU e imágenes son elementos pendientes explícitos.
 - Sincronización, coherencia de instantáneas, eventos de procesos y ABI de usuario siguen abiertos; no pueden validarse mediante declaraciones.
 
 ## Ramas y áreas de trabajo
 
-Git está en `main`, sin archivos registrados ni commits todavía. Los roles y revisores están asignados en TEAM.md y OS_WORK_PLAN.md; faltan los nombres reales. Ser responsable no da exclusividad de edición; acordar archivos antes de trabajar.
+Git está en `main` con la base inicial registrada (commit observado: `63fb99f`). Los roles del OS son A = sandra-aliaga y B = KarlaBedregal; los roles del bootloader siguen pendientes de vincular a cuentas. Ser responsable no da exclusividad de edición; acordar archivos antes de trabajar.
 
 ## Próximas tareas recomendadas
 
@@ -72,3 +72,7 @@ Se registró la consigna de nueve requisitos y la entrega en la segunda semana d
 ## Guía de instalación del entorno
 
 SETUP.md documenta herramientas, instalación para Ubuntu/Arch/Windows con WSL2, preparación de cada clon y hooks. Incluye versiones del entorno de comprobación actual y fuentes oficiales. Las recetas de otros sistemas y el arranque QEMU no se han ejecutado aquí; Limine, toolchain UEFI y empaquetado siguen por concretar en A1. No se instalaron paquetes ni cambió código.
+
+## Tareas publicadas para A y B
+
+El 2026-10-06 se crearon y verificaron 21 issues en sandra-aliaga/so-minios y se añadieron al Project mini-os-kanban. Hay 7 paquetes solo A, 9 solo B y 5 conjuntos; asignaciones, Persona, Priority y dependencias coinciden con el plan. Al crear el tablero se dejaron C0/A1/B1 Ready y los demás Backlog; consultar GitHub para estados posteriores. TASKS_INDEX.md enlaza los paquetes; TASK_WORKFLOW.md y CLAUDE.md facilitan contexto y actualización con gh. No se implementó código ni se marcaron tareas Done.

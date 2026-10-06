@@ -90,6 +90,10 @@ La consigna exige nueve áreas funcionales y la entrega vence en la segunda sema
 
 Los [diagramas de comportamiento](docs/architecture/diagrams.md) muestran arranque, estados, planificación, memoria, monitor, PCB/threads, VFS y deadlocks. Se muestran como diagramas Mermaid en GitHub y describen funciones futuras, no implementaciones existentes. Consultar los [requisitos y evidencia de entrega](docs/COURSE_REQUIREMENTS.md).
 
+## Tareas y agentes
+
+Las tareas están en [mini-os-kanban](https://github.com/users/sandra-aliaga/projects/4), como issues de este repositorio. A corresponde a `sandra-aliaga` y B a `KarlaBedregal`. Consultar [el índice](docs/TASKS_INDEX.md) y [el flujo de trabajo con gh](docs/TASK_WORKFLOW.md). El puente breve [CLAUDE.md](CLAUDE.md) remite a las reglas comunes sin duplicarlas.
+
 ## Contribución y primeros pasos
 
 Realiza cambios pequeños, centrados en un módulo y revisados por compañeros. Lee [CONTRIBUTING.md](CONTRIBUTING.md), la [lista de revisión](docs/CODE_REVIEW_CHECKLIST.md) y la [asignación de responsabilidades](docs/TEAM.md). Las decisiones de arquitectura están en [docs/decisions](docs/decisions/README.md).

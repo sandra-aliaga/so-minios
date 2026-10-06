@@ -44,7 +44,7 @@ La falta de recursos y las solicitudes inválidas necesitan errores explícitos.
 
 Ejecutar desde la raíz `make format`, `make format-check`, `make check` y `make lint`. Requisitos: Make, CMake, equipo x86-64 con GCC/Clang y headers C++17, Python 3, clang-format, clang-tidy y Ruff. Se compilan headers por separado en modo freestanding y se comprueban offsets y tamaños de arranque. Las pruebas están en `tests/contracts`; los demás directorios de pruebas y benchmarks son estructuras iniciales. No hay pruebas de ejecución del OS. Los comandos de QEMU e imágenes fallan intencionalmente y `linker.ld` no se usa.
 
-El usuario inicializó Git en `main`; todavía no hay archivos registrados ni commits. Instaló el hook local `.git/hooks/pre-commit`, cuya existencia y permiso de ejecución se verificaron. Esta sesión monta `.git` en solo lectura: reinstalar con `make hooks` desde una terminal local con escritura. Ambos hooks pasaron con `prek run --files` sobre los archivos C++/Python, CMakeLists.txt y Makefile, usando `PREK_HOME=/tmp/minios-prek` para la caché. `--all-files` solo comprueba archivos registrados y omite actualmente la base sin registrar.
+El usuario inicializó Git en `main` y registró la base inicial. Instaló el hook local `.git/hooks/pre-commit`, cuya existencia y permiso de ejecución se verificaron. Esta sesión monta `.git` en solo lectura: reinstalar con `make hooks` desde una terminal local con escritura. Ambos hooks pasaron con `prek run --files` sobre los archivos C++/Python, CMakeLists.txt y Makefile, usando `PREK_HOME=/tmp/minios-prek` para la caché. `--all-files` solo comprueba archivos registrados; las guías nuevas necesitan commit para entrar en esa comprobación.
 
 ## Trabajo independiente y decisiones pendientes
 
@@ -63,3 +63,7 @@ La entrega es en la segunda semana de diciembre de 2026. Leer docs/COURSE_REQUIR
 ## Instalación en máquinas del equipo
 
 La guía docs/SETUP.md indica instalación y primera comprobación por integrante, con rutas Ubuntu, Arch y Windows/WSL2. Las herramientas de arranque que aún no se han fijado se completan en A1; no presentar sus comandos como una imagen ya generada.
+
+## Continuar desde GitHub
+
+Consultar docs/TASK_WORKFLOW.md y el issue elegido del Project mini-os-kanban. A es sandra-aliaga y B KarlaBedregal; C0 es #1, A1 #2 y B1 #3. El resto está enlazado en TASKS_INDEX.md. Obtener el cuerpo con gh issue view, revisar prerrequisitos y actualizar estados con evidencia; no cargar los 21 cuerpos en cada sesión. La guía del Project ya permite seguir ese flujo aunque las nuevas guías locales todavía no se hayan subido.
