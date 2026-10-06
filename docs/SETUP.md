@@ -1,8 +1,8 @@
 # Instalación del entorno de desarrollo
 
-Esta guía indica qué instala **cada integrante en su propia máquina**. No instala el miniOS ni genera una imagen arrancable: hoy solo funcionan las comprobaciones de contratos. El [estado actual](CURRENT_STATE.md) distingue lo implementado de lo pendiente.
+Esta guía indica qué instala **cada integrante en su propia máquina**. No instala el miniOS ni genera una imagen arrancable: A1 ya ofrece comprobaciones, kernel ELF y primer arranque serie; consultar A1_RUNBOOK.md. El [estado actual](CURRENT_STATE.md) distingue lo implementado de lo pendiente.
 
-El entorno de comprobación actual requiere x86-64. Para Windows, la ruta propuesta es WSL2 con Ubuntu, usando las herramientas Linux dentro de WSL. El proyecto no tiene todavía un flujo de compilación nativo con MSVC ni una ejecución del OS verificada en Windows.
+El entorno de comprobación actual requiere x86-64. Para Windows, la ruta propuesta es WSL2 con Ubuntu, usando las herramientas Linux dentro de WSL. La ruta verificada de A1 es GCC nativo x86-64 en Linux, freestanding y sin librerías del host enlazadas. Windows/WSL todavía necesita reproducción por el equipo; no hay flujo nativo MSVC.
 
 ## 1. Qué necesita cada integrante
 
@@ -140,7 +140,7 @@ make lint
 prek run --all-files
 ```
 
-`make format-check` no modifica fuentes. `make format` se usa después de editar y sí las modifica. `make check` compila headers y aserciones; no crea un kernel. Los hooks no sustituyen pruebas de comportamiento que se añadan más adelante.
+`make format-check` no modifica fuentes. `make format` se usa después de editar y sí las modifica. `make check` compila headers y ejecuta tests host; `make kernel` genera el ELF y `make test` añade QEMU. Los hooks no sustituyen pruebas de comportamiento que se añadan más adelante.
 
 ## 6. Versiones y reproducibilidad
 
@@ -164,7 +164,7 @@ Estas decisiones se completan en A1 y con el equipo del bootloader, antes de pro
 - Herramientas de empaquetado FAT/ISO según la ruta implementada. Añadirlas cuando el script real las use, con un comando de instalación probado.
 - Archivos y versiones OVMF, parámetros QEMU y conexión GDB usados en las pruebas.
 
-No instalar un compilador cruzado, NASM o un SDK UEFI arbitrarios solo por aparecer en otra guía. Primero acordar el método del proyecto y documentarlo aquí. El contrato de ABI ya está fijado; estas son elecciones de herramientas e implementación.
+No instalar un compilador cruzado, NASM o un SDK UEFI arbitrarios solo por aparecer en otra guía. Primero acordar el método del proyecto y documentarlo aquí. A1 fija GCC/ELF y Limine 12.9.3; el método de compilación del loader propio y el empaquetado final siguen pendientes. Consultar [A1_RUNBOOK.md](boot/A1_RUNBOOK.md).
 
 ## 8. Problemas frecuentes
 
@@ -175,7 +175,7 @@ No instalar un compilador cruzado, NASM o un SDK UEFI arbitrarios solo por apare
 | `make check` rechaza la arquitectura | Las comprobaciones actuales requieren host x86-64; registrar el caso antes de cambiar CMake |
 | Git rechaza instalar el hook | Verificar que sea un clon real y que su `.git` sea escribible |
 | `--all-files` omite comprobaciones | Solo toma archivos registrados en Git; para archivos nuevos sin registrar usar `prek run --files <rutas>` |
-| `make image`, `make run` o `make debug` fallan en fase 0 | Es el estado esperado: faltan la implementación de arranque y los scripts funcionales |
+| No arranca `make run` | Verificar QEMU/OVMF y consultar el log y el runbook A1; hoy debe alcanzar MINIOS_BOOT_OK |
 
 ## 9. Primer trabajo de cada integrante
 

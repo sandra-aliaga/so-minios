@@ -2,7 +2,7 @@
 
 ## Empezar por el contexto del repositorio
 
-Antes de realizar cambios importantes, leer `README.md`, `CONTRIBUTING.md`, `docs/CURRENT_STATE.md`, los documentos de arquitectura y ADRs relevantes y el README del módulo afectado. Leer `docs/AGENT_HANDOFF.md` al continuar otra sesión. El alcance inicial es la fase 0: los contratos con declaraciones no son subsistemas funcionales.
+Antes de realizar cambios importantes, leer `README.md`, `CONTRIBUTING.md`, `docs/CURRENT_STATE.md`, los documentos de arquitectura y ADRs relevantes y el README del módulo afectado. Leer `docs/AGENT_HANDOFF.md` al continuar otra sesión. El estado vigente está en docs/CURRENT_STATE.md: A1 añade un primer arranque; los contratos con declaraciones de los demás subsistemas no son implementaciones funcionales.
 
 ## Arquitectura y colaboración
 

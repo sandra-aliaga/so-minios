@@ -15,9 +15,14 @@ def main():
     root = Path(__file__).resolve().parent.parent
     build_dir = (root / args.build_dir).resolve()
     entries = json.loads((build_dir / "compile_commands.json").read_text())
-    for entry in entries:
+    sources = sorted(
+        {entry["file"] for entry in entries if Path(entry["file"]).suffix in (".cpp", ".c")}
+    )
+    # clang-tidy analiza todas las variantes del archivo; no repetirlo por cada target.
+    # Assembly se verifica al ensamblar y mediante las pruebas de arranque.
+    for source in sources:
         result = subprocess.run(
-            [args.linter, "-p", str(build_dir), "--warnings-as-errors=*", entry["file"]],
+            [args.linter, "-p", str(build_dir), "--warnings-as-errors=*", source],
             cwd=root,
             check=False,
         )

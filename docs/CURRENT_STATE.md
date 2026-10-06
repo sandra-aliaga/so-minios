@@ -2,29 +2,29 @@
 
 ## Fase actual
 
-Base de la fase 0 creada el 2026-10-05. Toda la documentación Markdown y los mensajes de commit deben estar en español. El siguiente hito ejecutable es arrancar hasta la entrada del kernel.
+Fase 1, A1 implementado y verificado localmente en feature/kernel-entry. El kernel entra mediante Limine/UEFI, valida BootInfo y se detiene tras el diagnóstico. Issue #2 en In review; pendiente publicar la rama, revisión e integración. No se declara el OS completo.
 
 ## Qué compila
 
-`make check` configura CMake y compila 11 unidades independientes de headers públicos y las comprobaciones de ABI de arranque. Usa GCC/Clang local en x86-64, C++17, modo freestanding, sin excepciones, RTTI ni red zone. No hay kernel enlazado ni toolchain de producción. Estas comprobaciones solo compilan; no verifican el enlace ni la ausencia de dependencias de la biblioteca estándar. `make format-check` y `make lint` comprueban estilo y análisis estático; pasaron en este entorno con GCC 16.2.1.
+`make check` compila todas las cabeceras públicas y ejecuta tests host del validador; `make kernel` produce ELF64 ET_EXEC original desde 0xffffffff80000000 y verifica su layout. GCC 16.2.1, C++17 freestanding, sin libc/libstdc++ enlazadas, excepciones, RTTI, red zone, PIE ni SIMD. clang-tidy analiza C/C++ y sus variantes; Assembly se verifica al ensamblar y ejecutar.
 
 ## Qué se ejecuta
 
-Solo comprobaciones de desarrollo. No se ejecutan OS, loader, programas, shell ni imagen QEMU. `make image`, `make run` y `make debug` fallan expresamente con mensajes de fase 0.
+`make run` muestra salida COM1 real en QEMU q35/TCG, una CPU, 256 MiB y OVMF. `make smoke` pasó normal, magic inválido, mapa sin reserva y excepción UD2. `make image` prepara carpeta EFI, no ISO. `make debug` configura QEMU pausado para GDB; no se afirma una sesión interactiva GDB probada.
 
 ## Subsistemas implementados
 
-Ninguno durante la ejecución. Se completaron directorios, documentos de módulos, arquitectura y ADRs, colaboración y traspaso, contrato académico de arranque aceptado, configuración de formato y análisis, valores de configuración de compilación, scripts de comprobación y hooks versionados.
+Entrada/adaptador Limine, diagnóstico IDT fatal mínimo, COM1, logger con sink reemplazable, pánico/invariantes, validador puro y runtime mínimo memcpy/memset. Las tablas/GDT y datos temporales del loader siguen vivos. El asignador de B, tablas propias, timer, procesos, scheduler y shell aún no están implementados.
 
 ## Subsistemas con declaraciones iniciales
 
-Layout compartido BootInfo; identificadores, estados y métricas de procesos; políticas, control y métricas del planificador; métricas de memoria, sincronización y llamadas; pánico, invariantes y registro. Todas las funciones carecen de implementación. Las demás APIs están pendientes. Una declaración no es un servicio del kernel utilizable.
+Layout compartido BootInfo; identificadores, estados y métricas de procesos; políticas, control y métricas del planificador; métricas de memoria, sincronización y llamadas; pánico, invariantes y registro. Las APIs de B y demás subsistemas futuros carecen de implementación; no incluye las funciones de arranque/diagnóstico ya descritas. Las demás APIs están pendientes. Una declaración no es un servicio del kernel utilizable.
 
 ## Problemas conocidos
 
 - Git y el hook ejecutable están inicializados; el usuario instaló el hook localmente. Esta sesión monta `.git` en solo lectura, así que las reinstalaciones requieren una terminal con escritura. Ambos hooks pasaron sobre archivos explícitos. La base ya está registrada en Git; `prek run --all-files` comprueba los archivos versionados. Las guías nuevas deben incluirse en el siguiente commit.
-- El contrato BootInfo v1 y el perfil de arranque están aceptados, pero no implementados. Las aserciones comprueban 128 bytes y offsets; todavía no hay prueba real de mapeos, carga ni transferencia.
-- `linker.ld` y los scripts QEMU e imágenes son elementos pendientes explícitos.
+- El contrato v1 se probó mediante Limine; el loader UEFI propio y pruebas entre ambas rutas siguen pendientes. El consumidor actual limita a 512 regiones y deja los opcionales sin publicar.
+- La carpeta FAT/QEMU es un artefacto de desarrollo; empaquetado portable y reproducción Windows/WSL siguen pendientes.
 - Sincronización, coherencia de instantáneas, eventos de procesos y ABI de usuario siguen abiertos; no pueden validarse mediante declaraciones.
 
 ## Ramas y áreas de trabajo
@@ -76,3 +76,7 @@ SETUP.md documenta herramientas, instalación para Ubuntu/Arch/Windows con WSL2,
 ## Tareas publicadas para A y B
 
 El 2026-10-06 se crearon y verificaron 21 issues en sandra-aliaga/so-minios y se añadieron al Project mini-os-kanban. Hay 7 paquetes solo A, 9 solo B y 5 conjuntos; asignaciones, Persona, Priority y dependencias coinciden con el plan. Al crear el tablero se dejaron C0/A1/B1 Ready y los demás Backlog; consultar GitHub para estados posteriores. TASKS_INDEX.md enlaza los paquetes; TASK_WORKFLOW.md y CLAUDE.md facilitan contexto y actualización con gh. No se implementó código ni se marcaron tareas Done.
+
+## Hito A1 real
+
+Pasaron ELF, validador host, las cuatro pruebas QEMU y análisis estático. Los logs reales están en build/smoke; A1_RUNBOOK.md explica el código y límites. La reserva temporal de 32 KiB pertenece al adaptador y no implementa el asignador del OS. A1 debe revisarse antes de pasar a Done.

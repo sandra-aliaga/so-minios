@@ -94,3 +94,7 @@ Los datos siguen válidos hasta que el kernel los copie y deje de usar pila, des
 Antes de consumir referencias, comprobar magic, versión exacta, byte_size exacto, flags reservados, alineaciones, cantidad de regiones y multiplicaciones, rangos sin desbordamiento, offset HHDM, bases de imagen y reservas. Validar primero los escalares de BootInfo; el loader garantiza que el puntero inicial sea legible. Acotar cadenas a 256 bytes. La cantidad de regiones es un dato no confiable, no una solicitud de asignación. Rechazar campos obligatorios inválidos con diagnóstico; desactivar opcionales no soportados. Validar checksums y límites ACPI antes de usar sus datos.
 
 Las aserciones de ABI comprueban formato, no mapeos reales ni comportamiento del loader. El siguiente paso es implementar y probar en QEMU el contrato ya acordado. Faltan elegir y fijar versiones de dependencias y crear los artefactos de compilación; no faltan decisiones de formato ELF, base virtual, HHDM ni punto de entrada.
+
+## Implementación inicial A1
+
+El consumidor y el adaptador Limine ya se probaron en QEMU; ver A1_RUNBOOK.md. Límite actual: 512 regiones normalizadas. Los campos opcionales se entregan a cero y los datos/pila se reservan BootloaderReclaimable. No se recupera todavía memoria del loader. El contrato y offsets siguen siendo v1/128 bytes.

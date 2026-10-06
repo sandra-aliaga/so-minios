@@ -67,3 +67,7 @@ La guía docs/SETUP.md indica instalación y primera comprobación por integrant
 ## Continuar desde GitHub
 
 Consultar docs/TASK_WORKFLOW.md y el issue elegido del Project mini-os-kanban. A es sandra-aliaga y B KarlaBedregal; C0 es #1, A1 #2 y B1 #3. El resto está enlazado en TASKS_INDEX.md. Obtener el cuerpo con gh issue view, revisar prerrequisitos y actualizar estados con evidencia; no cargar los 21 cuerpos en cada sesión. La guía del Project ya permite seguir ese flujo aunque las nuevas guías locales todavía no se hayan subido.
+
+## Continuar después de A1
+
+Leer docs/boot/A1_RUNBOOK.md y CURRENT_STATE antes de usar las afirmaciones históricas de fase 0 de este documento. A1 ya genera ELF y entra por Limine con COM1; make check/kernel/smoke reproducen validación. La API BootInfo no cambió. B puede empezar su asignador sobre el mapa normalizado, manteniendo todas las reservas temporales hasta reemplazar referencias. No hay timer, procesos ni planificación implementados.

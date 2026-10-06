@@ -1,6 +1,6 @@
 # Transferencia del bootloader al kernel
 
-Contrato v1 aceptado para el arranque académico de MiniOS. Ambas rutas entregan el mismo BootInfo y estado de máquina al kernel genérico. Leer `boot_protocol.md`, el header compartido y ADR-004. No existe todavía código ejecutable de arranque.
+Contrato v1 aceptado para el arranque académico de MiniOS. Ambas rutas entregan el mismo BootInfo y estado de máquina al kernel genérico. Leer `boot_protocol.md`, el header compartido y ADR-004. A1 implementa la ruta Limine y entrada común; la ruta UEFI propia sigue pendiente. Ver [A1_RUNBOOK.md](A1_RUNBOOK.md).
 
 ## Decisiones acordadas
 
@@ -29,7 +29,7 @@ El loader reserva un único bloque físico alineado a 4096 para todo el interval
 
 Mapear cada segmento en p_vaddr: lectura presente, escritura solo con PF_W y ejecución solo con PF_X. No aceptar segmentos W+X, intérprete PT_INTERP ni carga dinámica PT_DYNAMIC. No aplicar reubicaciones; el enlazador produce una imagen resuelta. e_entry corresponde a `_start` y está dentro de un segmento ejecutable. Los huecos pueden permanecer sin mapeo en la vista de enlace, aunque se reserven físicamente.
 
-El futuro linker.ld debe materializar estas reglas, exportar `__kernel_image_start` y `__kernel_image_end` (inicio y final exclusivo redondeados a página de la reserva virtual) y declarar `_start` como entrada. Actualmente es un archivo pendiente y no genera un ELF. Las restricciones del kernel incluyen compilación freestanding, sin excepciones, RTTI, PIE, red zone, constructores globales ni instrucciones SIMD antes de inicializarlas. La elección y versión de compilador y enlazador se documentarán al crear el toolchain; las comprobaciones locales actuales no producen ese artefacto.
+linker.ld materializa estas reglas, exportar `__kernel_image_start` y `__kernel_image_end` (inicio y final exclusivo redondeados a página de la reserva virtual) y declarar `_start` como entrada. make kernel genera y comprueba el ELF; la ruta verificada usa GCC nativo x86-64 freestanding. Las restricciones del kernel incluyen compilación freestanding, sin excepciones, RTTI, PIE, red zone, constructores globales ni instrucciones SIMD antes de inicializarlas. El perfil de herramientas y límites está documentado en A1_RUNBOOK.md; las comprobaciones host de headers siguen siendo distintas del arranque real.
 
 Referencia de formato: [program headers ELF](https://refspecs.linuxfoundation.org/elf/gabi4%2B/ch5.pheader.html). La base, la reserva contigua y las restricciones anteriores son decisiones propias de MiniOS.
 
@@ -79,4 +79,4 @@ Recuperar BootloaderReclaimable solo tras dejar de usar **todos** los datos, pil
 - Reemplazar tablas y pila del arranque; demostrar recuperación de regiones temporales solo al dejar de usarlas.
 - Arrancar el mismo ELF por las dos rutas y comparar contrato normalizado, sin exigir idénticas direcciones físicas ni offset HHDM.
 
-Estas pruebas se implementarán en `tests/integration/`; hoy solo se comprueban declaraciones y layout. BIOS, SMP, reubicaciones, servicios runtime y filesystem de disco quedan para después. El contrato no expone procesos, colas del planificador ni estructuras de filesystem.
+A1_RUNBOOK.md registra las pruebas realizadas: make smoke ejecuta entrada, rechazo de cabecera/reserva y excepción fatal. Reservas del asignador, tablas propias y paridad con el loader UEFI propio siguen pendientes para los hitos posteriores. BIOS, SMP, reubicaciones, servicios runtime y filesystem de disco quedan para después. El contrato no expone procesos, colas del planificador ni estructuras de filesystem.

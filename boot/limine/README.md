@@ -1,6 +1,6 @@
 # Ruta de desarrollo con Limine
 
-Fase 0: no hay fuentes, binarios, adaptador ni imagen de arranque de Limine instalados.
+A1: Limine 12.9.3 en UEFI arranca el ELF de MiniOS mediante el adaptador. artifacts.json fija URL y SHA256; los binarios se descargan solo a build.
 
 ## Propósito
 
@@ -16,11 +16,11 @@ Exponer estructuras Limine en la API del kernel o implementar subsistemas.
 
 ## API pública
 
-Usar `shared/include/minios/boot/boot_info.hpp`. Consultar [boot_protocol.md](../../docs/boot/boot_protocol.md) y [bootloader_kernel_contract.md](../../docs/boot/bootloader_kernel_contract.md). El adaptador `limine_entry` normalizará BootInfo v1, HHDM y reserva de imagen antes de saltar a `_start`. No está implementado.
+Usar `shared/include/minios/boot/boot_info.hpp`. Consultar [boot_protocol.md](../../docs/boot/boot_protocol.md) y [bootloader_kernel_contract.md](../../docs/boot/bootloader_kernel_contract.md). El adaptador `limine_entry` normalizará BootInfo v1, HHDM y reserva de imagen antes de saltar a `_start`. Está implementado en arquitectura y probado en QEMU.
 
 ## Dependencias
 
-Futura versión fijada de Limine y documentación de su protocolo; `BootInfo` compartido. Los módulos genéricos no incluyen headers Limine.
+Limine 12.9.3, header de protocolo fijado en third_party/limine y revisión base 6; `BootInfo` compartido. Los módulos genéricos no incluyen headers Limine.
 
 ## Estado bajo su responsabilidad
 
@@ -49,3 +49,7 @@ Documentar versión fijada, origen y licencia, conversión del protocolo y confi
 ## Trabajo futuro
 
 Elegir y fijar Limine, crear un adaptador pequeño y validar equivalencia con la ruta propia. Fijar versiones compatibles con Entry Point y cobertura HHDM; implementar el toolchain del perfil acordado en ADR-004.
+
+## Ejecutar
+
+`make image` prepara build/esp; `make run` inicia QEMU. El [runbook](../../docs/boot/A1_RUNBOOK.md) detalla pruebas y límites. La carpeta FAT virtual es una ruta de desarrollo, no un artefacto final portable. No se incorpora el binario EFI en Git.

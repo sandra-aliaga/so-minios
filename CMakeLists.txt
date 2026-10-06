@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
-project(MiniOS LANGUAGES CXX)
+project(MiniOS LANGUAGES CXX ASM)
 
-# La compilación local solo valida declaraciones; no genera un kernel.
+# Las comprobaciones de headers son locales; el kernel tiene flags freestanding propios.
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -27,6 +27,7 @@ set(public_include_roots
     kernel/ipc/include
     kernel/deadlock/include
     kernel/monitor/include
+    kernel/drivers/terminal/include
 )
 
 add_library(minios_contracts INTERFACE)
@@ -59,3 +60,49 @@ add_custom_target(bootloader-foundation
     COMMAND ${CMAKE_COMMAND} -E echo "Bootloader sin implementar: consultar docs/boot/boot_protocol.md")
 add_custom_target(user-foundation
     COMMAND ${CMAKE_COMMAND} -E echo "ABI de usuario y programas sin implementar")
+
+# El compilador nativo x86-64 emite el ELF freestanding; no enlaza libc/libstdc++.
+set(kernel_sources
+    kernel/arch/x86_64/src/boot/entry.S
+    kernel/arch/x86_64/src/boot/limine_adapter.cpp
+    kernel/arch/x86_64/src/interrupts/early_exceptions.S
+    kernel/arch/x86_64/src/interrupts/early_exceptions.cpp
+    kernel/core/src/kernel_entry.cpp
+    kernel/core/src/boot_validation.cpp
+    kernel/core/src/runtime.cpp
+    kernel/core/src/panic.cpp
+    kernel/debug/src/log.cpp
+    kernel/drivers/terminal/src/serial.cpp
+)
+foreach(mode IN ITEMS normal bad_magic bad_map exception)
+    set(test_mode 0)
+    if(mode STREQUAL "bad_magic")
+        set(test_mode 1)
+    elseif(mode STREQUAL "bad_map")
+        set(test_mode 2)
+    elseif(mode STREQUAL "exception")
+        set(test_mode 3)
+    endif()
+    add_executable(kernel_${mode} ${kernel_sources})
+    set_target_properties(kernel_${mode} PROPERTIES
+        OUTPUT_NAME "kernel-${mode}" SUFFIX ".elf"
+        LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/linker.ld")
+    target_link_libraries(kernel_${mode} PRIVATE minios_contracts)
+    target_include_directories(kernel_${mode} PRIVATE third_party/limine)
+    target_compile_definitions(kernel_${mode} PRIVATE MINIOS_BOOT_TEST_MODE=${test_mode})
+    target_compile_options(kernel_${mode} PRIVATE
+        -Wall -Wextra -Wpedantic -ffreestanding -fno-exceptions -fno-rtti
+        -fno-stack-protector -fno-pie -mno-red-zone -mcmodel=kernel
+        -mgeneral-regs-only -fno-unwind-tables -fno-asynchronous-unwind-tables
+        -fno-builtin -O2 -g)
+    target_link_options(kernel_${mode} PRIVATE
+        -nostdlib -static -no-pie "-Wl,-T,${CMAKE_CURRENT_SOURCE_DIR}/linker.ld"
+        -Wl,-z,max-page-size=0x1000 -Wl,--build-id=none)
+endforeach()
+
+add_executable(boot_validation_tests tests/contracts/boot_validation.cpp
+    kernel/core/src/boot_validation.cpp)
+target_link_libraries(boot_validation_tests PRIVATE minios_contracts)
+target_compile_options(boot_validation_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+enable_testing()
+add_test(NAME boot_validation COMMAND boot_validation_tests)

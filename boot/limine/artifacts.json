@@ -1,0 +1,8 @@
+{
+  "version": "12.9.3",
+  "url": "https://github.com/Limine-Bootloader/Limine/releases/download/v12.9.3/limine-binary.tar.gz",
+  "sha256": "9f42fe9ea2e84d71056529969b1d5c24ba9a2287ffcc01bcce58b0ef8aa98b1d",
+  "efi_member": "limine-binary/BOOTX64.EFI",
+  "protocol_commit": "3a0526b700e356f0eac1b71a77697b3fd1c707a3",
+  "base_revision": 6
+}

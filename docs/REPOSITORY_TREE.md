@@ -1,6 +1,6 @@
 # Árbol del repositorio
 
-Solo archivos de la base del proyecto; se excluyen compilaciones, cachés generadas y directorios protegidos del entorno.
+Se excluyen compilaciones, binarios descargados, cachés y directorios protegidos del entorno.
 
 ```text
 MiniOS/
@@ -20,7 +20,9 @@ MiniOS/
 │   │   │   └── .gitkeep
 │   │   └── README.md
 │   └── limine/
-│       └── README.md
+│       ├── README.md
+│       ├── artifacts.json
+│       └── limine.conf
 ├── docs/
 │   ├── architecture/
 │   │   ├── dependencies.md
@@ -28,6 +30,7 @@ MiniOS/
 │   │   ├── module_template.md
 │   │   └── overview.md
 │   ├── boot/
+│   │   ├── A1_RUNBOOK.md
 │   │   ├── boot_protocol.md
 │   │   └── bootloader_kernel_contract.md
 │   ├── decisions/
@@ -35,6 +38,7 @@ MiniOS/
 │   │   ├── ADR-002-boot-protocol.md
 │   │   ├── ADR-003-policy-mechanism-separation.md
 │   │   ├── ADR-004-academic-boot-profile.md
+│   │   ├── ADR-005-a1-build-and-diagnostics.md
 │   │   ├── ADR-template.md
 │   │   └── README.md
 │   ├── experiments/
@@ -59,16 +63,23 @@ MiniOS/
 │   │       │   └── minios/
 │   │       │       └── arch/
 │   │       │           └── x86_64/
-│   │       │               └── .gitkeep
+│   │       │               ├── .gitkeep
+│   │       │               ├── cpu.hpp
+│   │       │               ├── early_exceptions.hpp
+│   │       │               └── io.hpp
 │   │       ├── src/
 │   │       │   ├── boot/
-│   │       │   │   └── .gitkeep
+│   │       │   │   ├── .gitkeep
+│   │       │   │   ├── entry.S
+│   │       │   │   └── limine_adapter.cpp
 │   │       │   ├── cpu/
 │   │       │   │   └── .gitkeep
 │   │       │   ├── gdt/
 │   │       │   │   └── .gitkeep
 │   │       │   ├── interrupts/
-│   │       │   │   └── .gitkeep
+│   │       │   │   ├── .gitkeep
+│   │       │   │   ├── early_exceptions.S
+│   │       │   │   └── early_exceptions.cpp
 │   │       │   └── paging/
 │   │       │       └── .gitkeep
 │   │       └── README.md
@@ -76,10 +87,16 @@ MiniOS/
 │   │   ├── include/
 │   │   │   └── minios/
 │   │   │       └── core/
+│   │   │           ├── boot.hpp
+│   │   │           ├── boot_validation.hpp
 │   │   │           ├── config.hpp
 │   │   │           └── panic.hpp
 │   │   ├── src/
-│   │   │   └── .gitkeep
+│   │   │   ├── .gitkeep
+│   │   │   ├── boot_validation.cpp
+│   │   │   ├── kernel_entry.cpp
+│   │   │   ├── panic.cpp
+│   │   │   └── runtime.cpp
 │   │   └── README.md
 │   ├── deadlock/
 │   │   ├── include/
@@ -95,12 +112,19 @@ MiniOS/
 │   │   │       └── debug/
 │   │   │           └── log.hpp
 │   │   ├── src/
-│   │   │   └── .gitkeep
+│   │   │   ├── .gitkeep
+│   │   │   └── log.cpp
 │   │   └── README.md
 │   ├── drivers/
 │   │   ├── keyboard/
 │   │   │   └── .gitkeep
 │   │   ├── terminal/
+│   │   │   ├── include/
+│   │   │   │   └── minios/
+│   │   │   │       └── drivers/
+│   │   │   │           └── serial.hpp
+│   │   │   ├── src/
+│   │   │   │   └── serial.cpp
 │   │   │   └── .gitkeep
 │   │   ├── timer/
 │   │   │   └── .gitkeep
@@ -180,11 +204,18 @@ MiniOS/
 │       │   └── .gitkeep
 │       └── README.md
 ├── scripts/
+│   ├── __pycache__/
+│   │   ├── prepare_image.cpython-314.pyc
+│   │   └── qemu.cpython-314.pyc
 │   ├── build-image.sh
+│   ├── check-elf.py
 │   ├── check-format.py
 │   ├── check-lint.py
 │   ├── debug-qemu.sh
-│   └── run-qemu.sh
+│   ├── prepare_image.py
+│   ├── qemu.py
+│   ├── run-qemu.sh
+│   └── smoke-qemu.py
 ├── shared/
 │   └── include/
 │       └── minios/
@@ -192,7 +223,8 @@ MiniOS/
 │               └── boot_info.hpp
 ├── tests/
 │   ├── contracts/
-│   │   └── boot_contract.cpp
+│   │   ├── boot_contract.cpp
+│   │   └── boot_validation.cpp
 │   ├── integration/
 │   │   └── .gitkeep
 │   ├── memory/
@@ -205,6 +237,10 @@ MiniOS/
 │   │   └── .gitkeep
 │   └── README.md
 ├── third_party/
+│   ├── limine/
+│   │   ├── LICENSE
+│   │   ├── README.md
+│   │   └── limine.h
 │   └── README.md
 ├── user/
 │   ├── programs/

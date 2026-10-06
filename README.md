@@ -6,7 +6,7 @@ Su filosofía educativa sigue a xv6: subsistemas pequeños, fronteras explícita
 
 ## Estado actual
 
-**Fase 0: base del repositorio.** Hay documentación de arquitectura, estructuras de módulos, contratos públicos mínimos con declaraciones y comprobaciones de interfaces en el equipo de desarrollo. Todavía no hay un sistema operativo arrancable, planificador, shell ni bootloader funcional. Consulta el [estado actual](docs/CURRENT_STATE.md) para conocer las capacidades verificadas y las limitaciones.
+**Fase 1: primer arranque A1.** El kernel ELF arranca con Limine/UEFI en QEMU, valida BootInfo y muestra diagnóstico por COM1; después se detiene. Pasaron pruebas de entrada válida, contrato inválido y excepción temprana. Todavía no hay procesos, planificador ni shell implementados. Consultar [A1_RUNBOOK.md](docs/boot/A1_RUNBOOK.md) y [CURRENT_STATE.md](docs/CURRENT_STATE.md).
 
 ## Arquitectura
 
@@ -72,9 +72,11 @@ make check
 make format
 make format-check
 make lint
+make kernel
+make test
 ```
 
-`make format` modifica el formato de los archivos fuente. `make format-check` comprueba sin modificarlos. `make check` incluye las aserciones de compilación de `tests/contracts/boot_contract.cpp`; todavía no hay pruebas de ejecución del sistema operativo. `make lint` analiza los scripts y las unidades de la base de compilación.
+`make format` modifica el formato de los archivos fuente. `make format-check` comprueba sin modificarlos. `make check` incluye aserciones de layout y pruebas host del validador. `make kernel` genera y valida el ELF; `make test` añade los cuatro recorridos reales de QEMU. `make lint` analiza los scripts y las unidades de la base de compilación.
 
 ```sh
 make image
@@ -82,7 +84,7 @@ make run
 make debug
 ```
 
-Estos tres últimos comandos fallan con una explicación explícita porque la creación de imágenes y la ejecución con QEMU aún no están implementadas. La validación local no demuestra que el sistema arranque. Para la fase 1 falta implementar el layout y las entradas acordados y fijar el toolchain, las versiones y la adquisición de Limine y OVMF. La ABI de usuario se definirá para las fases de procesos y llamadas al sistema. Consulta la [planificación](docs/planning.md).
+Estos comandos preparan la carpeta EFI, ejecutan QEMU o lo dejan pausado para GDB. Limine 12.9.3 y su protocolo están fijados; consultar el runbook para firmware, logs y límites. El arranque del loader UEFI propio sigue pendiente. La ABI de usuario se definirá para las fases de procesos y llamadas al sistema. Consulta la [planificación](docs/planning.md).
 
 ## Organización del trabajo
 
