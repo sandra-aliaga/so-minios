@@ -1,6 +1,6 @@
 # Gestión de memoria
 
-Fase 0: solo existe la base del repositorio. No hay implementación ejecutable.
+B1 implementa asignación/liberación de páginas físicas y métricas. J1 usa tablas y pila propias en QEMU. No hay heap ni espacios virtuales de usuario.
 
 ## Propósito
 
@@ -16,7 +16,7 @@ Política del planificador, presentación de la shell e instrucciones de paginac
 
 ## API pública
 
-`include/minios/memory/metrics.hpp` define `MemoryMetrics`. Las APIs de asignación y mapeo están pendientes.
+`include/minios/memory/metrics.hpp` define `MemoryMetrics`. `physical.hpp` publica asignador, resultados y métricas; arquitectura ofrece `paging.hpp` para tablas nuevas.
 
 ## Dependencias
 
@@ -36,7 +36,7 @@ Definir bloqueos del asignador y espacios virtuales, orden, restricciones de IRQ
 
 ## Métricas expuestas
 
-`MemoryMetrics` declara `total_pages`, `free_pages` y `page_faults`; la recopilación está pendiente. Proponer contadores de reemplazo cuando exista ese mecanismo.
+`MemoryMetrics` declara `total_pages`, `free_pages` y `page_faults`; la recopilación física está implementada. Las operaciones requieren serialización por el llamador; actualmente una CPU con IF=0. Proponer contadores de reemplazo cuando exista ese mecanismo.
 
 ## Comportamiento ante errores
 

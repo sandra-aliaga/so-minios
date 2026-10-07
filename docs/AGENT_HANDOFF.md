@@ -75,3 +75,7 @@ Leer docs/boot/A1_RUNBOOK.md y CURRENT_STATE antes de usar las afirmaciones hist
 ## Continuar después de A2
 
 A1 integrado en PR #22. Consultar A2_RUNBOOK.md y ADR-006: GDT/TSS/IST, IRQ y timer ya implementados; validar el estado del issue #4 antes de asumir integración. Timer expone callback con IF=0, sin dependencia del planificador; no realiza cambio de tarea. Pila principal y paginación heredadas siguen reservadas.
+
+## Continuar después de B1/J1
+
+Consultar J1_RUNBOOK.md y ADR-007. El bitmap permanece en Kernel; solo operar memoria de manera serializada (IF=0 en una CPU). La entrada ya abandona tablas/pila heredadas y recupera BootloaderReclaimable después de copiar datos y eliminar respuestas Limine. `boot_snapshot` conserva un mapa histórico, no la lista libre. C0 sigue abierto para contextos/tareas; no empezar integración de A3/B2 sin concretar esa frontera.

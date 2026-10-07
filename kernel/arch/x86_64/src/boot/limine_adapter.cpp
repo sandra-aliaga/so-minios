@@ -50,6 +50,16 @@ __attribute__((
 __attribute__((used, section(".limine_requests_end"))) volatile std::uint64_t requests_end[] =
     LIMINE_REQUESTS_END_MARKER;
 
+void discard_limine_responses() {
+    hhdm_request.response = nullptr;
+    map_request.response = nullptr;
+    image_request.response = nullptr;
+    entry_request.response = nullptr;
+    stack_request.response = nullptr;
+    paging_request.response = nullptr;
+    firmware_request.response = nullptr;
+}
+
 struct HandoffStorage {
     BootInfo info;
     MemoryRegion regions[minios::core::kMaxBootMemoryRegions];
@@ -224,5 +234,6 @@ extern "C" [[noreturn]] void limine_bootstrap() {
     asm volatile("ud2");
 #endif
     const auto stack_top = reinterpret_cast<std::uint64_t>(storage->stack + kStackBytes);
+    minios::core::set_boot_cleanup(discard_limine_responses);
     enter_kernel(&info, stack_top);
 }

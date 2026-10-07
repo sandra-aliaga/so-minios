@@ -1,6 +1,6 @@
 # Soporte de arquitectura
 
-A1: entradas Assembly, adaptación Limine, puertos, parada y diagnóstico fatal mínimo de excepciones implementados. A2 añade GDT/TSS/IST propias, IRQ PIC y PIT; contexto de procesos y tablas de páginas propias siguen pendientes.
+A1: entradas Assembly, adaptación Limine, puertos, parada y diagnóstico fatal mínimo de excepciones implementados. A2 añade GDT/TSS/IST propias, IRQ PIC y PIT; J1 añade tablas de páginas propias; contexto de procesos sigue pendiente.
 
 ## Propósito
 
@@ -52,6 +52,8 @@ Transición de entrada al kernel, inicialización de CPU, interrupciones, integr
 
 ## Arranque y frontera del adaptador
 
-El adaptador de boot actúa como orquestador de entrada: traduce Limine y llama a inicialización/validación públicas de core. Las operaciones generales de CPU e IDT no importan core ni drivers; reciben un callback de diagnóstico. A2 reemplaza GDT/IDT; las tablas de páginas y pila principal siguen heredadas y deben conservarse. El [runbook A1](../../../docs/boot/A1_RUNBOOK.md) explica entrada, pila y límites de handlers sin TSS/IST.
+El adaptador de boot actúa como orquestador de entrada: traduce Limine y llama a inicialización/validación públicas de core. Las operaciones generales de CPU e IDT no importan core ni drivers; reciben un callback de diagnóstico. A2 reemplaza GDT/IDT; J1 reemplaza también tablas de páginas y pila principal antes de recuperar las reservas temporales. El [runbook A1](../../../docs/boot/A1_RUNBOOK.md) explica entrada, pila y límites de handlers sin TSS/IST.
 
 A2 se explica en [ADR-006](../../../docs/decisions/ADR-006-a2-interrupts-and-timer.md) y su [runbook](../../../docs/boot/A2_RUNBOOK.md).
+
+J1 usa `paging.hpp` y callbacks de proveedor conectados por core; no importa el bitmap del asignador. Ver [ADR-007](../../../docs/decisions/ADR-007-physical-pages-and-owned-paging.md).
