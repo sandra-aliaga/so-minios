@@ -6,7 +6,7 @@ Su filosofía educativa sigue a xv6: subsistemas pequeños, fronteras explícita
 
 ## Estado actual
 
-**Fase 1: arranque A1 e interrupciones A2.** El kernel ELF arranca con Limine/UEFI en QEMU, valida BootInfo y muestra diagnóstico por COM1; A2 instala GDT/IDT/TSS propias y demuestra diez ticks PIT y retorno de IRQ antes de detenerse. Todavía no hay procesos, planificador ni shell implementados. Consultar [A2_RUNBOOK.md](docs/boot/A2_RUNBOOK.md), [A1_RUNBOOK.md](docs/boot/A1_RUNBOOK.md) y [CURRENT_STATE.md](docs/CURRENT_STATE.md).
+**Base actual: arranque, interrupciones y memoria propia B1/J1.** El kernel ELF arranca con Limine/UEFI en QEMU, valida BootInfo y muestra diagnóstico por COM1; A2 instala GDT/IDT/TSS propias; J1 añade asignación física, tablas/pila propias y recuperación segura del loader antes de demostrar diez ticks PIT. Todavía no hay procesos, planificador ni shell implementados. Consultar [J1_RUNBOOK.md](docs/boot/J1_RUNBOOK.md), [A2_RUNBOOK.md](docs/boot/A2_RUNBOOK.md), [A1_RUNBOOK.md](docs/boot/A1_RUNBOOK.md) y [CURRENT_STATE.md](docs/CURRENT_STATE.md).
 
 ## Arquitectura
 
@@ -76,7 +76,7 @@ make kernel
 make test
 ```
 
-`make format` modifica el formato de los archivos fuente. `make format-check` comprueba sin modificarlos. `make check` incluye aserciones de layout y pruebas host del validador. `make kernel` genera y valida el ELF; `make test` añade los seis recorridos reales de QEMU. `make lint` analiza los scripts y las unidades de la base de compilación.
+`make format` modifica el formato de los archivos fuente. `make format-check` comprueba sin modificarlos. `make check` incluye aserciones de layout y pruebas host del validador. `make kernel` genera y valida el ELF; `make test` añade los siete recorridos reales de QEMU. `make lint` analiza los scripts y las unidades de la base de compilación.
 
 ```sh
 make image

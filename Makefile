@@ -11,7 +11,7 @@ configure:
 	$(CMAKE) -S . -B $(BUILD_DIR)
 
 check: configure
-	$(CMAKE) --build $(BUILD_DIR) --target contract_checks boot_validation_tests
+	$(CMAKE) --build $(BUILD_DIR) --target contract_checks boot_validation_tests physical_tests paging_tests
 	ctest --test-dir $(BUILD_DIR) --output-on-failure
 
 kernel: configure
@@ -19,7 +19,7 @@ kernel: configure
 	python3 scripts/check-elf.py $(BUILD_DIR)/kernel-normal.elf
 
 smoke: configure
-	$(CMAKE) --build $(BUILD_DIR) --target kernel_normal kernel_bad_magic kernel_bad_map kernel_exception kernel_protection kernel_nmi
+	$(CMAKE) --build $(BUILD_DIR) --target kernel_normal kernel_bad_magic kernel_bad_map kernel_exception kernel_protection kernel_nmi kernel_page_fault
 	python3 scripts/smoke-qemu.py --build-dir $(BUILD_DIR)
 
 test: check kernel smoke

@@ -74,6 +74,10 @@ set(kernel_sources
     kernel/drivers/timer/src/timer.cpp
     kernel/arch/x86_64/src/interrupts/early_exceptions.S
     kernel/arch/x86_64/src/interrupts/early_exceptions.cpp
+    kernel/memory/physical/physical.cpp
+    kernel/arch/x86_64/src/paging/paging.cpp
+    kernel/arch/x86_64/src/paging/activate.S
+    kernel/core/src/memory_boot.cpp
     kernel/core/src/kernel_entry.cpp
     kernel/core/src/boot_validation.cpp
     kernel/core/src/runtime.cpp
@@ -81,7 +85,7 @@ set(kernel_sources
     kernel/debug/src/log.cpp
     kernel/drivers/terminal/src/serial.cpp
 )
-foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi)
+foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fault)
     set(test_mode 0)
     if(mode STREQUAL "bad_magic")
         set(test_mode 1)
@@ -93,6 +97,8 @@ foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi)
         set(test_mode 4)
     elseif(mode STREQUAL "nmi")
         set(test_mode 5)
+    elseif(mode STREQUAL "page_fault")
+        set(test_mode 6)
     endif()
     add_executable(kernel_${mode} ${kernel_sources})
     set_target_properties(kernel_${mode} PROPERTIES
@@ -117,3 +123,12 @@ target_link_libraries(boot_validation_tests PRIVATE minios_contracts)
 target_compile_options(boot_validation_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
 enable_testing()
 add_test(NAME boot_validation COMMAND boot_validation_tests)
+
+add_executable(physical_tests tests/memory/physical.cpp kernel/memory/physical/physical.cpp)
+add_executable(paging_tests tests/memory/paging.cpp kernel/arch/x86_64/src/paging/paging.cpp)
+foreach(test_target IN ITEMS physical_tests paging_tests)
+    target_link_libraries(${test_target} PRIVATE minios_contracts)
+    target_compile_options(${test_target} PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+endforeach()
+add_test(NAME physical_allocator COMMAND physical_tests)
+add_test(NAME page_tables COMMAND paging_tests)

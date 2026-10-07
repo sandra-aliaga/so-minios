@@ -3,18 +3,24 @@
 #include <minios/arch/x86_64/interrupts.hpp>
 #include <minios/core/boot.hpp>
 #include <minios/core/boot_validation.hpp>
+#include <minios/core/memory_boot.hpp>
 #include <minios/core/panic.hpp>
 #include <minios/debug/log.hpp>
 #include <minios/drivers/serial.hpp>
 #include <minios/drivers/timer.hpp>
+#include <minios/memory/metrics.hpp>
 
 namespace {
+minios::core::BootCleanup boot_cleanup;
 volatile std::uint64_t bss_probe;
 std::uint64_t observed_tick;
 void observe_tick(std::uint64_t tick) { observed_tick = tick; }
 
 void exception_diagnostic(std::uint64_t vector, std::uint64_t error, std::uint64_t address,
                           std::uint64_t instruction) {
+    if (vector == 14) {
+        minios::memory::record_page_fault();
+    }
     using namespace minios::drivers;
     serial::write("\nMINIOS_EXCEPTION vector=");
     serial::write_decimal(vector);
@@ -35,6 +41,13 @@ void exception_diagnostic(std::uint64_t vector, std::uint64_t error, std::uint64
 } // namespace
 
 namespace minios::core {
+void set_boot_cleanup(BootCleanup cleanup) { boot_cleanup = cleanup; }
+void discard_bootloader_references() {
+    if (boot_cleanup != nullptr) {
+        boot_cleanup();
+        boot_cleanup = nullptr;
+    }
+}
 void initialize_boot_diagnostics() {
     if (!drivers::serial::initialize()) {
         arch::x86_64::halt_forever();
@@ -94,11 +107,12 @@ extern "C" [[noreturn]] void kernel_entry(const minios::boot::BootInfo* info) {
     drivers::serial::write("\nMINIOS_BOOT_OK\n");
     arch::x86_64::initialize_interrupts();
     drivers::serial::write("MINIOS_IRQ_READY\n");
-#if MINIOS_BOOT_TEST_MODE == 4
-    arch::x86_64::trigger_protection_fault();
-#elif MINIOS_BOOT_TEST_MODE == 5
-    arch::x86_64::trigger_nmi_vector();
-#endif
+    core::initialize_owned_memory(*info);
+}
+
+namespace minios::core {
+[[noreturn]] void run_timer_demo() {
+    using namespace minios;
     if (!drivers::timer::initialize(100, observe_tick)) {
         core::panic("No se pudo inicializar el temporizador");
     }
@@ -123,3 +137,5 @@ extern "C" [[noreturn]] void kernel_entry(const minios::boot::BootInfo* info) {
     drivers::serial::write(" hz=100 stopped=1\n");
     arch::x86_64::halt_forever();
 }
+
+} // namespace minios::core

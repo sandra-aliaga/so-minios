@@ -2,7 +2,7 @@
 
 ## Fase actual
 
-Fase 1: A1 integrado mediante PR #22. A2 implementa GDT/TSS/IST propias, IRQ PIC y ticks PIT en `feature/early-exceptions`; validado localmente; pendiente revisión e integración. Todavía no hay procesos ni planificación. Consultar [A2_RUNBOOK.md](boot/A2_RUNBOOK.md).
+A1 y A2 integrados mediante PR #22/#23. B1/J1 implementados en `feature/kernel-memory-integration`, validados localmente; pendientes revisión e integración: asignador físico, tablas/pila propias y recuperación de memoria del loader. No hay procesos ni planificación. Consultar [J1_RUNBOOK.md](boot/J1_RUNBOOK.md).
 
 ## Qué compila
 
@@ -14,7 +14,7 @@ Fase 1: A1 integrado mediante PR #22. A2 implementa GDT/TSS/IST propias, IRQ PIC
 
 ## Subsistemas implementados
 
-Entrada/adaptador Limine, diagnóstico IDT fatal mínimo, COM1, logger con sink reemplazable, pánico/invariantes, validador puro y runtime mínimo memcpy/memset. A2 añade GDT/TSS/IST propias, IRQ PIC y timer PIT. Las tablas de páginas, pila principal y datos temporales del loader siguen vivos. El asignador de B, paginación propia, procesos, scheduler y shell aún no están implementados.
+Entrada/adaptador Limine, diagnóstico IDT fatal mínimo, COM1, logger con sink reemplazable, pánico/invariantes, validador puro y runtime mínimo memcpy/memset. A2 añade GDT/TSS/IST propias, IRQ PIC y timer PIT. La entrada conserva inicialmente tablas y pila del loader; J1 las abandona antes de recuperar su memoria. B1/J1 añaden asignador físico y paginación propia; procesos, scheduler y shell siguen pendientes.
 
 ## Subsistemas con declaraciones iniciales
 
@@ -29,13 +29,13 @@ Layout compartido BootInfo; identificadores, estados y métricas de procesos; po
 
 ## Ramas y áreas de trabajo
 
-A1 está integrado en `main`; A2 se desarrolla en `feature/early-exceptions`. Los roles del OS son A = sandra-aliaga y B = KarlaBedregal; los roles del bootloader siguen pendientes de vincular a cuentas. Ser responsable no da exclusividad de edición; acordar archivos antes de trabajar.
+A1/A2 están integrados en `main`; B1/J1 se desarrollan en `feature/kernel-memory-integration`. Los roles del OS son A = sandra-aliaga y B = KarlaBedregal; los roles del bootloader siguen pendientes de vincular a cuentas. Ser responsable no da exclusividad de edición; acordar archivos antes de trabajar.
 
 ## Próximas tareas recomendadas
 
 1. Leer el contrato v1 y ADR-004 en ambos equipos; coordinar archivos y tareas.
-2. Revisar e integrar A2; reproducir A2_RUNBOOK.md en otra máquina.
-3. Continuar A3 (contexto) después de acordar su interfaz y B1 (asignador físico). El equipo del loader debe validar el mismo ELF mediante su ruta propia.
+2. Revisar B1/J1 y la parte de memoria de C0; reproducir J1_RUNBOOK.md en otra máquina.
+3. Continuar A3/B2 después de acordar sus interfaces y completar C0. El equipo del loader debe validar el mismo ELF mediante su ruta propia.
 
 ## Interfaces que deben preservarse
 
@@ -86,3 +86,9 @@ Pasaron ELF, validador host, las cuatro pruebas QEMU y análisis estático. Los 
 GDT/TSS propias, IST de NMI/doble fallo, retorno IRQ con registros preservados y controlador de ticks desacoplado. Política y restricciones en ADR-006. Se mantienen reservadas la pila y las tablas de páginas heredadas. A2 no implementa preempción de tareas.
 
 Validación A2: pasaron `make test` (seis casos QEMU), `make format-check lint` y los hooks sobre archivos explícitos. El caso normal comprueba diez ticks, callback, parada y preservación de los 15 registros generales y CF. NMI se prueba por vector software; no hay prueba física de NMI ni doble fallo provocado.
+
+## Hito B1/J1
+
+Bitmap puro, resultados explícitos y pruebas host. J1 construye tablas 4 KiB y pila con guarda; conserva datos, elimina referencias Limine y recupera/sobrescribe páginas temporales antes de ejecutar ticks. ADR-007 concreta la parte de memoria de C0, pero contexto y tareas siguen pendientes. No se declara C0 completo.
+
+Validación B1/J1: `make test` pasó tres suites host, ELF y siete recorridos QEMU. Pasaron formato y lint. El recorrido normal siguió con diez ticks después de recuperar y sobrescribir páginas temporales; protección general, vector NMI y fallo de página también funcionan después del reemplazo. No se afirma soporte SMP, procesos de usuario ni prueba del loader propio.
