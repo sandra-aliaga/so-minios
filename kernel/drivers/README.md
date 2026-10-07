@@ -1,6 +1,6 @@
 # Controladores
 
-A1: salida serie COM1 implementada; teclado, entrada de consola y timer siguen pendientes.
+A1: salida serie COM1 implementada; A2 añade timer observable; teclado y entrada de consola siguen pendientes.
 
 ## Propósito
 

@@ -19,10 +19,31 @@ struct __attribute__((packed)) IdtDescriptor {
 };
 static_assert(sizeof(IdtEntry) == 16);
 static_assert(sizeof(IdtDescriptor) == 10);
-alignas(16) IdtEntry entries[32];
+alignas(16) IdtEntry entries[48];
 ExceptionSink exception_sink;
 extern "C" void* early_exception_stubs[32];
 } // namespace
+
+void install_irq_gates() {
+    extern void* irq_stubs[16] asm("irq_stubs");
+    for (std::size_t i = 0; i < 48; ++i) {
+        entries[i].selector = 8;
+    }
+    entries[8].ist = 1;
+    entries[2].ist = 2;
+    for (std::size_t i = 0; i < 16; ++i) {
+        const auto address = reinterpret_cast<std::uint64_t>(irq_stubs[i]);
+        entries[32 + i] = {static_cast<std::uint16_t>(address),
+                           8,
+                           0,
+                           0x8e,
+                           static_cast<std::uint16_t>(address >> 16),
+                           static_cast<std::uint32_t>(address >> 32),
+                           0};
+    }
+    const IdtDescriptor descriptor{sizeof(entries) - 1, reinterpret_cast<std::uint64_t>(entries)};
+    asm volatile("lidt %0" : : "m"(descriptor) : "memory");
+}
 
 void install_early_exceptions(ExceptionSink sink) {
     exception_sink = sink;
@@ -42,13 +63,14 @@ void install_early_exceptions(ExceptionSink sink) {
     asm volatile("lidt %0" : : "m"(descriptor) : "memory");
 }
 
-extern "C" [[noreturn]] void early_exception_handler(std::uint64_t vector, std::uint64_t error) {
+extern "C" [[noreturn]] void early_exception_handler(std::uint64_t vector, std::uint64_t error,
+                                                     std::uint64_t instruction) {
     std::uint64_t address = 0;
     if (vector == 14) {
         asm volatile("mov %%cr2, %0" : "=r"(address));
     }
     if (exception_sink != nullptr) {
-        exception_sink(vector, error, address);
+        exception_sink(vector, error, address, instruction);
     }
     halt_forever();
 }
