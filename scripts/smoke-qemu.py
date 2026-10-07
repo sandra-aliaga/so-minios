@@ -10,9 +10,28 @@ from prepare_image import prepare_image
 from qemu import ROOT, qemu_command, qemu_environment
 
 CASES = {
-    "normal": ("MINIOS_BSS_ZERO", "BootInfo version=1 bytes=128", "MINIOS_BOOT_OK"),
+    "normal": (
+        "MINIOS_BSS_ZERO",
+        "BootInfo version=1 bytes=128",
+        "MINIOS_BOOT_OK",
+        "MINIOS_IRQ_READY",
+        "MINIOS_IRQ_REGISTERS_OK",
+        "MINIOS_TIMER_OK ticks=10 hz=100 stopped=1",
+    ),
     "bad_magic": ("MINIOS_BOOT_REJECTED", "Identificación o versión de BootInfo inválida"),
     "bad_map": ("MINIOS_BOOT_REJECTED", "Mapa sin reserva BootloaderReclaimable"),
+    "protection": (
+        "MINIOS_IRQ_READY",
+        "MINIOS_EXCEPTION vector=13",
+        " rip=",
+        "Excepción temprana irrecuperable",
+    ),
+    "nmi": (
+        "MINIOS_IRQ_READY",
+        "MINIOS_EXCEPTION vector=2",
+        " rip=",
+        "Excepción temprana irrecuperable",
+    ),
     "exception": ("MINIOS_EXCEPTION vector=6", "Excepción temprana irrecuperable"),
 }
 
@@ -32,7 +51,7 @@ def run_case(build_dir: Path, mode: str, timeout: float):
             while time.monotonic() < deadline:
                 text = log.read_text(errors="replace")
                 if all(marker in text for marker in CASES[mode]):
-                    if mode != "normal" and "MINIOS_BOOT_OK" in text:
+                    if mode in ("bad_magic", "bad_map", "exception") and "MINIOS_BOOT_OK" in text:
                         raise RuntimeError("El kernel aceptó datos que debía rechazar")
                     passed = True
                     break

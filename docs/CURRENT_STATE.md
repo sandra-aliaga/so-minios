@@ -2,7 +2,7 @@
 
 ## Fase actual
 
-Fase 1, A1 implementado y verificado localmente en feature/kernel-entry. El kernel entra mediante Limine/UEFI, valida BootInfo y se detiene tras el diagnóstico. Issue #2 en In review; rama publicada; pendientes revisión de compañera e integración. No se declara el OS completo.
+Fase 1: A1 integrado mediante PR #22. A2 implementa GDT/TSS/IST propias, IRQ PIC y ticks PIT en `feature/early-exceptions`; validado localmente; pendiente revisión e integración. Todavía no hay procesos ni planificación. Consultar [A2_RUNBOOK.md](boot/A2_RUNBOOK.md).
 
 ## Qué compila
 
@@ -14,7 +14,7 @@ Fase 1, A1 implementado y verificado localmente en feature/kernel-entry. El kern
 
 ## Subsistemas implementados
 
-Entrada/adaptador Limine, diagnóstico IDT fatal mínimo, COM1, logger con sink reemplazable, pánico/invariantes, validador puro y runtime mínimo memcpy/memset. Las tablas/GDT y datos temporales del loader siguen vivos. El asignador de B, tablas propias, timer, procesos, scheduler y shell aún no están implementados.
+Entrada/adaptador Limine, diagnóstico IDT fatal mínimo, COM1, logger con sink reemplazable, pánico/invariantes, validador puro y runtime mínimo memcpy/memset. A2 añade GDT/TSS/IST propias, IRQ PIC y timer PIT. Las tablas de páginas, pila principal y datos temporales del loader siguen vivos. El asignador de B, paginación propia, procesos, scheduler y shell aún no están implementados.
 
 ## Subsistemas con declaraciones iniciales
 
@@ -29,13 +29,13 @@ Layout compartido BootInfo; identificadores, estados y métricas de procesos; po
 
 ## Ramas y áreas de trabajo
 
-A1 se desarrolla en `feature/kernel-entry`, publicada sobre `main`. Los roles del OS son A = sandra-aliaga y B = KarlaBedregal; los roles del bootloader siguen pendientes de vincular a cuentas. Ser responsable no da exclusividad de edición; acordar archivos antes de trabajar.
+A1 está integrado en `main`; A2 se desarrolla en `feature/early-exceptions`. Los roles del OS son A = sandra-aliaga y B = KarlaBedregal; los roles del bootloader siguen pendientes de vincular a cuentas. Ser responsable no da exclusividad de edición; acordar archivos antes de trabajar.
 
 ## Próximas tareas recomendadas
 
 1. Leer el contrato v1 y ADR-004 en ambos equipos; coordinar archivos y tareas.
-2. Revisar e integrar A1; reproducir los comandos de A1_RUNBOOK.md en otra máquina.
-3. Continuar A2 (interrupciones y temporizador) y B1 (asignador físico). El equipo del loader debe validar el mismo ELF mediante su ruta propia.
+2. Revisar e integrar A2; reproducir A2_RUNBOOK.md en otra máquina.
+3. Continuar A3 (contexto) después de acordar su interfaz y B1 (asignador físico). El equipo del loader debe validar el mismo ELF mediante su ruta propia.
 
 ## Interfaces que deben preservarse
 
@@ -79,4 +79,10 @@ El 2026-10-06 se crearon y verificaron 21 issues en sandra-aliaga/so-minios y se
 
 ## Hito A1 real
 
-Pasaron ELF, validador host, las cuatro pruebas QEMU y análisis estático. Los logs reales están en build/smoke; A1_RUNBOOK.md explica el código y límites. La reserva temporal de 32 KiB pertenece al adaptador y no implementa el asignador del OS. A1 debe revisarse antes de pasar a Done.
+Pasaron ELF, validador host, las cuatro pruebas QEMU y análisis estático. Los logs reales están en build/smoke; A1_RUNBOOK.md explica el código y límites. La reserva temporal de 32 KiB pertenece al adaptador y no implementa el asignador del OS. A1 se integró mediante PR #22.
+
+## Hito A2
+
+GDT/TSS propias, IST de NMI/doble fallo, retorno IRQ con registros preservados y controlador de ticks desacoplado. Política y restricciones en ADR-006. Se mantienen reservadas la pila y las tablas de páginas heredadas. A2 no implementa preempción de tareas.
+
+Validación A2: pasaron `make test` (seis casos QEMU), `make format-check lint` y los hooks sobre archivos explícitos. El caso normal comprueba diez ticks, callback, parada y preservación de los 15 registros generales y CF. NMI se prueba por vector software; no hay prueba física de NMI ni doble fallo provocado.

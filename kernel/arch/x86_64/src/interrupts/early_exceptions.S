@@ -155,6 +155,7 @@ exception_common:
     cld
     mov (%rsp), %rdi
     mov 8(%rsp), %rsi
+    mov 16(%rsp), %rdx
     and $-16, %rsp
     call early_exception_handler
 1:

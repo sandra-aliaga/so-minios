@@ -42,7 +42,7 @@ La falta de recursos y las solicitudes inválidas necesitan errores explícitos.
 
 ## Compilación y pruebas
 
-Ejecutar desde la raíz `make format`, `make format-check`, `make check` y `make lint`. Requisitos: Make, CMake, equipo x86-64 con GCC/Clang y headers C++17, Python 3, clang-format, clang-tidy y Ruff. Se compilan headers por separado en modo freestanding y se comprueban offsets y tamaños de arranque. Las pruebas están en `tests/contracts`; los demás directorios de pruebas y benchmarks son estructuras iniciales. `make test` comprueba contratos, validación, ELF y cuatro arranques QEMU. `linker.ld` fija el layout ejecutable; consultar A1_RUNBOOK.md.
+Ejecutar desde la raíz `make format`, `make format-check`, `make check` y `make lint`. Requisitos: Make, CMake, equipo x86-64 con GCC/Clang y headers C++17, Python 3, clang-format, clang-tidy y Ruff. Se compilan headers por separado en modo freestanding y se comprueban offsets y tamaños de arranque. Las pruebas están en `tests/contracts`; los demás directorios de pruebas y benchmarks son estructuras iniciales. `make test` comprueba contratos, validación, ELF y seis arranques QEMU. `linker.ld` fija el layout ejecutable; consultar A1_RUNBOOK.md.
 
 El usuario inicializó Git en `main` y registró la base inicial. Instaló el hook local `.git/hooks/pre-commit`, cuya existencia y permiso de ejecución se verificaron. Esta sesión monta `.git` en solo lectura: reinstalar con `make hooks` desde una terminal local con escritura. Ambos hooks pasaron con `prek run --files` sobre los archivos C++/Python, CMakeLists.txt y Makefile, usando `PREK_HOME=/tmp/minios-prek` para la caché. `--all-files` solo comprueba archivos registrados; las guías nuevas necesitan commit para entrar en esa comprobación.
 
@@ -70,4 +70,8 @@ Consultar docs/TASK_WORKFLOW.md y el issue elegido del Project mini-os-kanban. A
 
 ## Continuar después de A1
 
-Leer docs/boot/A1_RUNBOOK.md y CURRENT_STATE antes de usar las afirmaciones históricas de fase 0 de este documento. A1 ya genera ELF y entra por Limine con COM1; make check/kernel/smoke reproducen validación. La API BootInfo no cambió. B puede empezar su asignador sobre el mapa normalizado, manteniendo todas las reservas temporales hasta reemplazar referencias. No hay timer, procesos ni planificación implementados.
+Leer docs/boot/A1_RUNBOOK.md y CURRENT_STATE antes de usar las afirmaciones históricas de fase 0 de este documento. A1 ya genera ELF y entra por Limine con COM1; make check/kernel/smoke reproducen validación. La API BootInfo no cambió. B puede empezar su asignador sobre el mapa normalizado, manteniendo todas las reservas temporales hasta reemplazar referencias. A2 añade timer; procesos y planificación siguen pendientes.
+
+## Continuar después de A2
+
+A1 integrado en PR #22. Consultar A2_RUNBOOK.md y ADR-006: GDT/TSS/IST, IRQ y timer ya implementados; validar el estado del issue #4 antes de asumir integración. Timer expone callback con IF=0, sin dependencia del planificador; no realiza cambio de tarea. Pila principal y paginación heredadas siguen reservadas.

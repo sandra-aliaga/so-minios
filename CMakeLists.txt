@@ -27,6 +27,7 @@ set(public_include_roots
     kernel/ipc/include
     kernel/deadlock/include
     kernel/monitor/include
+    kernel/drivers/timer/include
     kernel/drivers/terminal/include
 )
 
@@ -65,6 +66,12 @@ add_custom_target(user-foundation
 set(kernel_sources
     kernel/arch/x86_64/src/boot/entry.S
     kernel/arch/x86_64/src/boot/limine_adapter.cpp
+    kernel/arch/x86_64/src/gdt/gdt.S
+    kernel/arch/x86_64/src/gdt/gdt.cpp
+    kernel/arch/x86_64/src/interrupts/verify_irq.S
+    kernel/arch/x86_64/src/interrupts/irq.S
+    kernel/arch/x86_64/src/interrupts/pic_pit.cpp
+    kernel/drivers/timer/src/timer.cpp
     kernel/arch/x86_64/src/interrupts/early_exceptions.S
     kernel/arch/x86_64/src/interrupts/early_exceptions.cpp
     kernel/core/src/kernel_entry.cpp
@@ -74,7 +81,7 @@ set(kernel_sources
     kernel/debug/src/log.cpp
     kernel/drivers/terminal/src/serial.cpp
 )
-foreach(mode IN ITEMS normal bad_magic bad_map exception)
+foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi)
     set(test_mode 0)
     if(mode STREQUAL "bad_magic")
         set(test_mode 1)
@@ -82,6 +89,10 @@ foreach(mode IN ITEMS normal bad_magic bad_map exception)
         set(test_mode 2)
     elseif(mode STREQUAL "exception")
         set(test_mode 3)
+    elseif(mode STREQUAL "protection")
+        set(test_mode 4)
+    elseif(mode STREQUAL "nmi")
+        set(test_mode 5)
     endif()
     add_executable(kernel_${mode} ${kernel_sources})
     set_target_properties(kernel_${mode} PROPERTIES
