@@ -139,3 +139,12 @@ add_executable(process_lifecycle_tests
 target_link_libraries(process_lifecycle_tests PRIVATE minios_contracts)
 target_compile_options(process_lifecycle_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
 add_test(NAME process_lifecycle COMMAND process_lifecycle_tests)
+
+add_executable(scheduler_rr_tests
+    tests/scheduler/scheduler_rr.cpp
+    kernel/scheduler/src/scheduler.cpp
+    kernel/scheduler/src/policies/round_robin.cpp
+    kernel/process/src/process.cpp)
+target_link_libraries(scheduler_rr_tests PRIVATE minios_contracts)
+target_compile_options(scheduler_rr_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+add_test(NAME scheduler_rr COMMAND scheduler_rr_tests)
