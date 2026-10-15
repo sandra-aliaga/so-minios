@@ -3,6 +3,9 @@
 #include <minios/arch/x86_64/early_exceptions.hpp>
 
 namespace minios::arch::x86_64 {
+// early_exceptions.S define esta tabla. Queda fuera del namespace anónimo para que GCC
+// no mangle el símbolo y el enlazado lo resuelva.
+extern "C" void* early_exception_stubs[32];
 namespace {
 struct __attribute__((packed)) IdtEntry {
     std::uint16_t offset_low;
@@ -21,7 +24,6 @@ static_assert(sizeof(IdtEntry) == 16);
 static_assert(sizeof(IdtDescriptor) == 10);
 alignas(16) IdtEntry entries[48];
 ExceptionSink exception_sink;
-extern "C" void* early_exception_stubs[32];
 } // namespace
 
 void install_irq_gates() {
