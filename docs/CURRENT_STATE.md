@@ -6,7 +6,7 @@ A1 y A2 integrados mediante PR #22/#23. B1/J1 implementados en `feature/kernel-m
 
 ## Qué compila
 
-`make check` compila todas las cabeceras públicas y ejecuta tests host del validador; `make kernel` produce ELF64 ET_EXEC original desde 0xffffffff80000000 y verifica su layout. GCC 16.2.1, C++17 freestanding, sin libc/libstdc++ enlazadas, excepciones, RTTI, red zone, PIE ni SIMD. clang-tidy analiza C/C++ y sus variantes; Assembly se verifica al ensamblar y ejecutar.
+`make check` compila todas las cabeceras públicas y ejecuta tests host del validador; `make kernel` produce ELF64 ET_EXEC original desde 0xffffffff80000000 y verifica su layout. GCC 16.2.1, C++17 freestanding, sin libc/libstdc++ enlazadas, excepciones, RTTI, red zone, PIE ni SIMD. Reproducido también en Ubuntu 26.04 (WSL2) con g++-16 y g++-15. Las declaraciones `extern "C"` de símbolos de `linker.ld` o del Assembly deben quedar fuera de namespaces anónimos: dentro, GCC las mangla y el ELF no enlaza; el resultado depende de la versión del compilador (GCC PR c++/70476). clang-tidy analiza C/C++ y sus variantes; Assembly se verifica al ensamblar y ejecutar.
 
 ## Qué se ejecuta
 
@@ -24,7 +24,7 @@ Layout compartido BootInfo; identificadores, estados y métricas de procesos; po
 
 - Git y el hook ejecutable están inicializados; el usuario instaló el hook localmente. Esta sesión monta `.git` en solo lectura, así que las reinstalaciones requieren una terminal con escritura. Ambos hooks pasaron sobre archivos explícitos. La base ya está registrada en Git; `prek run --all-files` comprueba los archivos versionados. Las guías nuevas deben incluirse en el siguiente commit.
 - El contrato v1 se probó mediante Limine; el loader UEFI propio y pruebas entre ambas rutas siguen pendientes. El consumidor actual limita a 512 regiones y deja los opcionales sin publicar.
-- La carpeta FAT/QEMU es un artefacto de desarrollo; empaquetado portable y reproducción Windows/WSL siguen pendientes.
+- La carpeta FAT/QEMU es un artefacto de desarrollo; el empaquetado portable sigue pendiente. La reproducción en Windows mediante WSL2 ya se verificó: los siete recorridos QEMU pasan con OVMF de Ubuntu 26.04.
 - Sincronización, coherencia de instantáneas, eventos de procesos y ABI de usuario siguen abiertos; no pueden validarse mediante declaraciones.
 
 ## Ramas y áreas de trabajo
