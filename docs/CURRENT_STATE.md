@@ -2,11 +2,11 @@
 
 ## Fase actual
 
-A1, A2 y B1/J1 integrados mediante PR #22/#23/#24. La corrección de enlace de símbolos se integró en PR #28. El kernel tiene asignador físico, tablas/pila propias y recuperación de memoria del loader. B2 (PR #25) y B3 (PR #26) tienen lógica y pruebas host en revisión; todavía no forman parte de `main` ni ejecutan tareas reales. C0 sigue abierto para acordar contextos y su coordinación con procesos e IRQ. Consultar [J1_RUNBOOK.md](boot/J1_RUNBOOK.md).
+A1, A2 y B1/J1 integrados mediante PR #22/#23/#24. La corrección de enlace de símbolos se integró en PR #28. El kernel tiene asignador físico, tablas/pila propias y recuperación de memoria del loader. B2/B3 están integrados mediante PR #25/#26 en la base `61d04e9`: lógica de procesos y Round Robin con pruebas host. Sus fuentes aún no forman parte del ELF del kernel ni ejecutan tareas reales. C0 sigue abierto y tiene [ADR-008 aceptado](decisions/ADR-008-runtime-interfaces.md), aprobada para D1–D6 para contextos, estados y coordinación con IRQ. Consultar [J1_RUNBOOK.md](boot/J1_RUNBOOK.md).
 
 ## Qué compila
 
-`make check` compila todas las cabeceras públicas y ejecuta tests host del validador; `make kernel` produce ELF64 ET_EXEC original desde 0xffffffff80000000 y verifica su layout. GCC 16.2.1, C++17 freestanding, sin libc/libstdc++ enlazadas, excepciones, RTTI, red zone, PIE ni SIMD. Reproducido también en Ubuntu 26.04 (WSL2) con g++-16 y g++-15. Las declaraciones `extern "C"` de símbolos de `linker.ld` o del Assembly deben quedar fuera de namespaces anónimos: dentro, GCC las mangla y el ELF no enlaza; el resultado depende de la versión del compilador (GCC PR c++/70476). clang-tidy analiza C/C++ y sus variantes; Assembly se verifica al ensamblar y ejecutar.
+`make check` compila todas las cabeceras públicas y ejecuta cinco suites host (validador, asignador físico, paginación, procesos y Round Robin); `make kernel` produce ELF64 ET_EXEC original desde 0xffffffff80000000 y verifica su layout. GCC 16.2.1, C++17 freestanding, sin libc/libstdc++ enlazadas, excepciones, RTTI, red zone, PIE ni SIMD. Reproducido también en Ubuntu 26.04 (WSL2) con g++-16 y g++-15. Las declaraciones `extern "C"` de símbolos de `linker.ld` o del Assembly deben quedar fuera de namespaces anónimos: dentro, GCC las mangla y el ELF no enlaza; el resultado depende de la versión del compilador (GCC PR c++/70476). clang-tidy analiza C/C++ y sus variantes; Assembly se verifica al ensamblar y ejecutar.
 
 Los targets del kernel fijan `-march=x86-64 -mtune=generic` para no heredar instrucciones
 como BMI2 del compilador host que `qemu64` no soporta. El límite SIMD por sí solo no fija
@@ -18,11 +18,11 @@ la ISA. Consultar ADR-005 y [CI.md](CI.md) para el diagnóstico observado en Ubu
 
 ## Subsistemas implementados
 
-Entrada/adaptador Limine, diagnóstico IDT fatal mínimo, COM1, logger con sink reemplazable, pánico/invariantes, validador puro y runtime mínimo memcpy/memset. A2 añade GDT/TSS/IST propias, IRQ PIC y timer PIT. La entrada conserva inicialmente tablas y pila del loader; J1 las abandona antes de recuperar su memoria. B1/J1 añaden asignador físico y paginación propia; procesos, scheduler y shell siguen pendientes.
+Entrada/adaptador Limine, diagnóstico IDT fatal mínimo, COM1, logger con sink reemplazable, pánico/invariantes, validador puro y runtime mínimo memcpy/memset. A2 añade GDT/TSS/IST propias, IRQ PIC y timer PIT. La entrada conserva inicialmente tablas y pila del loader; J1 las abandona antes de recuperar su memoria. B1/J1 añaden asignador físico y paginación propia. B2/B3 implementan lógica de procesos y selección RR probada en host; la conexión al kernel, contextos, preempción y shell siguen pendientes.
 
 ## Subsistemas con declaraciones iniciales
 
-Layout compartido BootInfo; identificadores, estados y métricas de procesos; políticas, control y métricas del planificador; métricas de memoria, sincronización y llamadas; pánico, invariantes y registro. En `main`, las APIs de procesos y planificación todavía son declaraciones. B2/B3 aportan implementaciones en sus PRs abiertas; no deben confundirse con servicios integrados ni con ejecución de tareas. Memoria y arranque sí tienen las implementaciones descritas arriba. Una declaración no es un servicio del kernel utilizable.
+Layout compartido BootInfo; identificadores, estados y métricas de procesos; políticas, control y métricas del planificador; métricas de memoria, sincronización y llamadas; pánico, invariantes y registro. Las APIs de procesos y selección RR ya tienen implementaciones integradas para pruebas host; no deben confundirse con tareas ejecutadas en el kernel. Los contratos de contextos y su integración siguen aceptados en ADR-008; su implementación está pendiente. Memoria y arranque sí tienen las implementaciones descritas arriba. Una declaración no es un servicio del kernel utilizable.
 
 ## Problemas conocidos
 
@@ -33,14 +33,14 @@ Layout compartido BootInfo; identificadores, estados y métricas de procesos; po
 
 ## Ramas y áreas de trabajo
 
-A1/A2 y B1/J1 están integrados en `main`. B2 se revisa en `feature/task-lifecycle` y B3 en `feature/scheduler-rr`; esta última incluye B2. Integrar primero la PR #25 antes de cerrar la #26. Los roles del OS son A = sandra-aliaga y B = KarlaBedregal; los roles del bootloader siguen pendientes de vincular a cuentas. Ser responsable no da exclusividad de edición; acordar archivos antes de trabajar.
+A1/A2, B1/J1 y B2/B3 están integrados en `main`. La rama `docs/runtime-interfaces` prepara la propuesta C0 sobre `61d04e9`. A3 sigue pendiente; D1–D6 de ADR-008 ya fueron aprobados por el usuario. Los roles del OS son A = sandra-aliaga y B = KarlaBedregal; los roles del bootloader siguen pendientes de vincular a cuentas. Ser responsable no da exclusividad de edición; acordar archivos antes de trabajar.
 
 ## Próximas tareas recomendadas
 
 1. Leer el contrato v1 y ADR-004 en ambos equipos; coordinar archivos y tareas.
-2. Completar en C0 el contrato de contexto cooperativo, frame IRQ, PCB/thread y transiciones; revisar B2/B3 con sus comprobaciones desde cero.
+2. Revisar e integrar el contrato C0 de ADR-008, con D1–D6 aprobados, y continuar la demo cooperativa A3.
 3. Continuar A3 y después J2, integrando cooperación antes de preempción. El equipo del loader debe validar el mismo ELF mediante su ruta propia.
-4. Publicar y comprobar el primer run de CI; después configurar los checks obligatorios de `main` según [CI.md](CI.md).
+4. Verificar la protección y los checks obligatorios de `main` según [CI.md](CI.md). Las PRs #25/#26 pasaron ambos jobs antes de integrarse; ese resultado no demuestra ejecución de tareas.
 
 ## Interfaces que deben preservarse
 
@@ -102,8 +102,8 @@ Validación B1/J1: `make test` pasó tres suites host, ELF y siete recorridos QE
 
 El workflow de [CI.md](CI.md) comprueba formato, contratos, suites host, ELF, análisis y siete recorridos QEMU en compilaciones limpias con GCC 13/14. Análisis usa Ubuntu 24.04; arranque usa Ubuntu 26.04 con QEMU reciente. El perfil requiere QEMU 9.0 o posterior por la corrección de IRQ PIC con APIC globalmente desactivado. Se reprodujo el bloqueo de QEMU 8.2 y el éxito con QEMU 11.1 usando el mismo ELF de GCC 14 y firmware. Los resultados remotos deben consultarse en los checks del commit publicado. CI conserva ELF y logs como artefactos; la protección de `main` requiere configurar ambos checks como obligatorios en GitHub.
 
-## Correcciones de B2/B3 en revisión
+## B2/B3 integrados y correcciones de validación
 
-Las ramas de las PRs #25/#26 incorporan la base actual y CI sin reescribir su historia. `host_checks` construye las suites nuevas antes de CTest. B3 consulta el conteo ejecutable actual de `process`; `context_switches` conserva su nombre y cuenta selecciones exitosas hasta concretar C0/J2. La prueba de regresión falla con la caché antigua y pasa tras la corrección.
+Las PRs #25/#26 se integraron y conservan su historia de correcciones de CI. `host_checks` construye las suites nuevas antes de CTest. B3 consulta el conteo ejecutable actual de `process`; `context_switches` conserva su nombre y cuenta selecciones exitosas hasta concretar C0/J2. La prueba de regresión falla con la caché antigua y pasa tras la corrección.
 
 Validación local de B3 corregido: formato, cinco suites host desde cero, ELF, análisis estático, siete recorridos QEMU y ambos hooks. Esto no acredita todavía ejecución de tareas ni los jobs GCC 13/14 de GitHub.

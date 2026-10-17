@@ -72,6 +72,6 @@ usar `ctest --test-dir build -R process_lifecycle --output-on-failure`.
 
 ## Trabajo futuro
 
-B3: mecanismo Round Robin que consume `get_runnable_entries` y llama a `start_running`.
+B3 ya está integrado y consume `get_runnable_entries` mediante el mecanismo Round Robin. La propuesta ADR-008 de C0 rige la conexión futura de contextos.
 B5: separación real de PCB y thread, recursos de proceso de usuario.
 J2: conexión de contextos de arquitectura (A3) con el ciclo de vida de procesos.

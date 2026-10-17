@@ -6,7 +6,7 @@ Su filosofía educativa sigue a xv6: subsistemas pequeños, fronteras explícita
 
 ## Estado actual
 
-**Base actual: arranque, interrupciones y memoria propia B1/J1.** El kernel ELF arranca con Limine/UEFI en QEMU, valida BootInfo y muestra diagnóstico por COM1; A2 instala GDT/IDT/TSS propias; J1 añade asignación física, tablas/pila propias y recuperación segura del loader antes de demostrar diez ticks PIT. Todavía no hay procesos, planificador ni shell implementados. Consultar [J1_RUNBOOK.md](docs/boot/J1_RUNBOOK.md), [A2_RUNBOOK.md](docs/boot/A2_RUNBOOK.md), [A1_RUNBOOK.md](docs/boot/A1_RUNBOOK.md) y [CURRENT_STATE.md](docs/CURRENT_STATE.md).
+**Base actual: arranque, interrupciones, memoria propia y lógica de procesos/Round Robin integrada.** El kernel ELF arranca con Limine/UEFI en QEMU, valida BootInfo y muestra diagnóstico por COM1; A2 instala GDT/IDT/TSS propias; J1 añade asignación física, tablas/pila propias y recuperación segura del loader antes de demostrar diez ticks PIT. B2/B3 añaden descriptores, transiciones y selección Round Robin probados en host; todavía no están conectados al kernel ejecutable. Contextos, tareas reales y shell siguen pendientes. C0 tiene una [propuesta de contratos](docs/decisions/ADR-008-runtime-interfaces.md) aprobada para D1–D6. Consultar [J1_RUNBOOK.md](docs/boot/J1_RUNBOOK.md), [A2_RUNBOOK.md](docs/boot/A2_RUNBOOK.md), [A1_RUNBOOK.md](docs/boot/A1_RUNBOOK.md) y [CURRENT_STATE.md](docs/CURRENT_STATE.md).
 
 ## Arquitectura
 
@@ -41,7 +41,7 @@ Las áreas principales del kernel son:
 | `fs`, `drivers` | VFS/RAMFS; terminal, teclado y temporizador |
 | `deadlock`, `monitor` | Relaciones entre recursos; observación educativa y controles |
 
-El mecanismo de planificación está separado de las futuras políticas FCFS, Round Robin y Lottery. El reemplazo de páginas podrá comparar FIFO y CLOCK. Son experimentos previstos, no algoritmos implementados. El monitor educativo consultará instantáneas de solo lectura y solicitará cambios mediante APIs de control separadas; nunca modificará colas o tablas privadas. La shell pertenecerá al espacio de usuario y accederá al kernel mediante llamadas al sistema.
+El planificador separa el mecanismo de las políticas. Round Robin ya tiene selección lógica; FCFS y Lottery siguen previstos. El reemplazo de páginas podrá comparar FIFO y CLOCK en una etapa posterior. El monitor educativo consultará instantáneas de solo lectura y solicitará cambios mediante APIs de control separadas; nunca modificará colas o tablas privadas. La shell pertenecerá al espacio de usuario y accederá al kernel mediante llamadas al sistema.
 
 ## Organización del repositorio
 
@@ -65,7 +65,7 @@ Cada integrante prepara sus herramientas siguiendo [docs/SETUP.md](docs/SETUP.md
 
 ## Comprobaciones locales y futura ejecución
 
-La validación inicial usa CMake, Make y un compilador C++17 local para compilar cada header público por separado en modo freestanding y comprobar propiedades del ABI de arranque. Es una comprobación de contratos en el equipo de desarrollo: no enlaza un kernel ni define el toolchain de destino. Requiere un equipo x86-64 con GCC o Clang. El formato y el análisis también requieren `clang-format`, `clang-tidy` y `ruff` para los dos scripts de Python; estos necesitan Python 3.
+La validación inicial usa CMake, Make y un compilador C++17 local para compilar cada header público por separado en modo freestanding y comprobar propiedades del ABI de arranque. `make check` comprueba contratos y lógica host; el kernel se enlaza por separado con `make kernel` y sus flags freestanding. Requiere un equipo x86-64 con GCC o Clang. El formato y el análisis también requieren `clang-format`, `clang-tidy` y `ruff` para los dos scripts de Python; estos necesitan Python 3.
 
 ```sh
 make check
@@ -76,7 +76,7 @@ make kernel
 make test
 ```
 
-`make format` modifica el formato de los archivos fuente. `make format-check` comprueba sin modificarlos. `make check` incluye aserciones de layout y pruebas host del validador. `make kernel` genera y valida el ELF; `make test` añade los siete recorridos reales de QEMU. `make lint` analiza los scripts y las unidades de la base de compilación.
+`make format` modifica el formato de los archivos fuente. `make format-check` comprueba sin modificarlos. `make check` incluye aserciones de layout y cinco suites host de validación, memoria, procesos y Round Robin. `make kernel` genera y valida el ELF; `make test` añade los siete recorridos reales de QEMU. `make lint` analiza los scripts y las unidades de la base de compilación.
 
 ```sh
 make image
