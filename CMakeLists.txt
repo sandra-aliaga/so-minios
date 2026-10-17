@@ -77,6 +77,8 @@ set(kernel_sources
     kernel/memory/physical/physical.cpp
     kernel/arch/x86_64/src/paging/paging.cpp
     kernel/arch/x86_64/src/paging/activate.S
+    kernel/arch/x86_64/src/cpu/context.cpp
+    kernel/arch/x86_64/src/cpu/context.S
     kernel/core/src/memory_boot.cpp
     kernel/core/src/kernel_entry.cpp
     kernel/core/src/boot_validation.cpp
@@ -85,7 +87,7 @@ set(kernel_sources
     kernel/debug/src/log.cpp
     kernel/drivers/terminal/src/serial.cpp
 )
-foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fault)
+foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fault context)
     set(test_mode 0)
     if(mode STREQUAL "bad_magic")
         set(test_mode 1)
@@ -99,8 +101,14 @@ foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fau
         set(test_mode 5)
     elseif(mode STREQUAL "page_fault")
         set(test_mode 6)
+    elseif(mode STREQUAL "context")
+        set(test_mode 7)
     endif()
     add_executable(kernel_${mode} ${kernel_sources})
+    if(mode STREQUAL "context")
+        target_sources(kernel_${mode} PRIVATE kernel/core/src/context_demo.cpp
+            kernel/arch/x86_64/src/cpu/verify_context.S)
+    endif()
     set_target_properties(kernel_${mode} PROPERTIES
         OUTPUT_NAME "kernel-${mode}" SUFFIX ".elf"
         LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/linker.ld")
@@ -155,3 +163,10 @@ target_link_libraries(scheduler_rr_tests PRIVATE minios_contracts)
 target_compile_options(scheduler_rr_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
 add_test(NAME scheduler_rr COMMAND scheduler_rr_tests)
 add_dependencies(host_checks scheduler_rr_tests)
+
+add_executable(context_prepare_tests tests/integration/context_prepare.cpp
+    kernel/arch/x86_64/src/cpu/context.cpp kernel/arch/x86_64/src/cpu/context.S)
+target_link_libraries(context_prepare_tests PRIVATE minios_contracts)
+target_compile_options(context_prepare_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+add_test(NAME context_prepare COMMAND context_prepare_tests)
+add_dependencies(host_checks context_prepare_tests)
