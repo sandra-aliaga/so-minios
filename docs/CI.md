@@ -9,7 +9,7 @@ limpio y sin caché de compilación: una prueba cuyo ejecutable no se construye 
 | Check | Entorno | Validación |
 |---|---|---|
 | Formato, contratos y análisis | Ubuntu 24.04, GCC 13, Python 3.12 | Formato, headers, suites host, ELF y clang-tidy 18 |
-| Arranque QEMU con GCC 14 | Ubuntu 24.04, GCC 14, QEMU y OVMF | Suites host, ELF y siete recorridos UEFI con una CPU |
+| Arranque QEMU con GCC 14 | Ubuntu 26.04, GCC 14, QEMU y OVMF | Suites host, ELF y siete recorridos UEFI con una CPU |
 
 clang-format 22.1.8 y Ruff 0.16.4 están fijados para evitar diferencias de formato entre
 máquinas. Las acciones oficiales están fijadas a commits; sus versiones figuran en
@@ -18,6 +18,20 @@ comentarios. Actualizar versiones exige revisar el diff y volver a ejecutar las 
 `make check` construye `host_checks` antes de ejecutar CTest. Al registrar una suite nueva
 en CMake, añadir su ejecutable a las dependencias de `host_checks` con `add_dependencies`.
 Esto evita depender de un ejecutable sobrante de una compilación anterior.
+
+## Compatibilidad de QEMU
+
+El perfil PIC/PIT con APIC globalmente desactivado requiere QEMU 9.0 o posterior.
+QEMU 8.2 de Ubuntu 24.04 bloquea la prueba normal al esperar la primera IRQ, incluso
+después de compilar y enlazar correctamente. La corrección oficial
+[c2e6d7d](https://github.com/qemu/qemu/commit/c2e6d7d8e7fc270a90c61944ef36574b1549ddcf),
+incluida en QEMU 9.0, respeta el estado del APIC antes de encaminar las IRQ del PIC.
+
+Se reprodujo el bloqueo con QEMU 8.2.2 y el ELF de GCC 14 del runner. El mismo ELF y
+firmware OVMF de Ubuntu 24.04 completan la prueba normal con QEMU 11.1.2. Por ello,
+solo el job de arranque usa Ubuntu 26.04 con QEMU reciente; conserva GCC 14 y los siete
+recorridos, sin cambiar el kernel ni relajar las condiciones del test. El job de análisis
+permanece en Ubuntu 24.04 con GCC 13. El job de arranque registra compilador, QEMU y OVMF.
 
 ## Resultados y límites
 
@@ -43,4 +57,5 @@ parte de los archivos del repositorio.
 
 - [Sintaxis y permisos de GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax).
 - [Entorno Ubuntu 24.04 de los runners](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md).
+- [Entorno Ubuntu 26.04 de los runners](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2604-Readme.md).
 - [Acción oficial de artefactos](https://github.com/actions/upload-artifact).
