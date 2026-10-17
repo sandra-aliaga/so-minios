@@ -12,6 +12,13 @@ El contrato ya fijaba ELF64, base virtual alta, HHDM y UEFI. Faltaban un artefac
 
 Usar GCC nativo en Linux x86-64, C++17 freestanding y GNU Assembly. El linker aplica dirección/segmentos explícitos; se desactiva PIE, excepciones, RTTI, protector de stack, red zone, unwind y SIMD. No se enlazan libc ni libstdc++; runtime.cpp aporta memcpy/memset. La primera ruta verificada es GCC 16.2.1; no se afirma haber probado otros hosts/toolchains.
 
+El kernel fija `-march=x86-64 -mtune=generic` para la CPU `qemu64` del perfil de ejecución.
+No debe heredar la ISA predeterminada del compilador del host. En Ubuntu 26.04, GCC 14
+emitió `shrx` (BMI2) al compilar el diagnóstico hexadecimal sin ese límite, provocando
+una excepción de instrucción inválida antes de completar el arranque. `-mgeneral-regs-only`
+excluye SIMD, pero no excluye por sí solo las extensiones de registros generales como BMI2.
+Las pruebas host conservan los flags del host; esta restricción solo afecta los targets del kernel.
+
 Fijar Limine 12.9.3 por URL y SHA256, protocolo commit 3a0526b700e356f0eac1b71a77697b3fd1c707a3, base revision 6. Conservar interfaz/licencia originales; descargar binario solo en build. Preparar carpeta EFI y usar el disco FAT virtual de QEMU, con OVMF y TCG sin ventana gráfica. Dejar temporales en build y copiar VARS por ejecución.
 
 El adaptador reserva un bloque temporal para BootInfo, hasta 512 regiones y pila; no introduce el asignador del OS. Opcionales se entregan a cero. Instalar COM1 y diagnóstico fatal mínimo antes de consumir referencias. El logger conecta un sink público, sin dependencia permanente del dispositivo.
