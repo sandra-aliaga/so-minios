@@ -2,7 +2,7 @@
 
 ## Fase actual
 
-A1, A2 y B1/J1 integrados mediante PR #22/#23/#24. La corrección de enlace de símbolos se integró en PR #28. El kernel tiene asignador físico, tablas/pila propias y recuperación de memoria del loader. B2/B3 están integrados mediante PR #25/#26 en la base `61d04e9`: lógica de procesos y Round Robin con pruebas host. Sus fuentes aún no forman parte del ELF del kernel ni ejecutan tareas reales. C0 sigue abierto y tiene [ADR-008 propuesto](decisions/ADR-008-runtime-interfaces.md), pendiente de aprobación para contextos, estados y coordinación con IRQ. Consultar [J1_RUNBOOK.md](boot/J1_RUNBOOK.md).
+A1, A2 y B1/J1 integrados mediante PR #22/#23/#24. La corrección de enlace de símbolos se integró en PR #28. El kernel tiene asignador físico, tablas/pila propias y recuperación de memoria del loader. B2/B3 están integrados mediante PR #25/#26 en la base `61d04e9`: lógica de procesos y Round Robin con pruebas host. Sus fuentes aún no forman parte del ELF del kernel ni ejecutan tareas reales. C0 sigue abierto y tiene [ADR-008 aceptado](decisions/ADR-008-runtime-interfaces.md), aprobada para D1–D6 para contextos, estados y coordinación con IRQ. Consultar [J1_RUNBOOK.md](boot/J1_RUNBOOK.md).
 
 ## Qué compila
 
@@ -22,7 +22,7 @@ Entrada/adaptador Limine, diagnóstico IDT fatal mínimo, COM1, logger con sink 
 
 ## Subsistemas con declaraciones iniciales
 
-Layout compartido BootInfo; identificadores, estados y métricas de procesos; políticas, control y métricas del planificador; métricas de memoria, sincronización y llamadas; pánico, invariantes y registro. Las APIs de procesos y selección RR ya tienen implementaciones integradas para pruebas host; no deben confundirse con tareas ejecutadas en el kernel. Los contratos de contextos y su integración siguen pendientes de aprobación e implementación. Memoria y arranque sí tienen las implementaciones descritas arriba. Una declaración no es un servicio del kernel utilizable.
+Layout compartido BootInfo; identificadores, estados y métricas de procesos; políticas, control y métricas del planificador; métricas de memoria, sincronización y llamadas; pánico, invariantes y registro. Las APIs de procesos y selección RR ya tienen implementaciones integradas para pruebas host; no deben confundirse con tareas ejecutadas en el kernel. Los contratos de contextos y su integración siguen aceptados en ADR-008; su implementación está pendiente. Memoria y arranque sí tienen las implementaciones descritas arriba. Una declaración no es un servicio del kernel utilizable.
 
 ## Problemas conocidos
 
@@ -33,12 +33,12 @@ Layout compartido BootInfo; identificadores, estados y métricas de procesos; po
 
 ## Ramas y áreas de trabajo
 
-A1/A2, B1/J1 y B2/B3 están integrados en `main`. La rama `docs/runtime-interfaces` prepara la propuesta C0 sobre `61d04e9`. A3 sigue pendiente; no tratar ADR-008 como aceptado antes de la aprobación del usuario. Los roles del OS son A = sandra-aliaga y B = KarlaBedregal; los roles del bootloader siguen pendientes de vincular a cuentas. Ser responsable no da exclusividad de edición; acordar archivos antes de trabajar.
+A1/A2, B1/J1 y B2/B3 están integrados en `main`. La rama `docs/runtime-interfaces` prepara la propuesta C0 sobre `61d04e9`. A3 sigue pendiente; D1–D6 de ADR-008 ya fueron aprobados por el usuario. Los roles del OS son A = sandra-aliaga y B = KarlaBedregal; los roles del bootloader siguen pendientes de vincular a cuentas. Ser responsable no da exclusividad de edición; acordar archivos antes de trabajar.
 
 ## Próximas tareas recomendadas
 
 1. Leer el contrato v1 y ADR-004 en ambos equipos; coordinar archivos y tareas.
-2. Revisar y aprobar o ajustar D1–D6 de ADR-008; después concretar y comprobar las declaraciones y consumidores de C0.
+2. Revisar e integrar el contrato C0 de ADR-008, con D1–D6 aprobados, y continuar la demo cooperativa A3.
 3. Continuar A3 y después J2, integrando cooperación antes de preempción. El equipo del loader debe validar el mismo ELF mediante su ruta propia.
 4. Verificar la protección y los checks obligatorios de `main` según [CI.md](CI.md). Las PRs #25/#26 pasaron ambos jobs antes de integrarse; ese resultado no demuestra ejecución de tareas.
 

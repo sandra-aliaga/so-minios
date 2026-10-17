@@ -2,9 +2,9 @@
 
 ## Estado
 
-Propuesto para C0 / issue #1. Pendiente de aprobación del usuario y revisión de los
-consumidores de A3/J2. Este documento no cambia APIs ni implementa ejecución de tareas.
-Los apartados D1–D6 son decisiones propuestas; no deben tratarse como acuerdos aceptados.
+D1–D6 aceptados por el usuario el 2026-10-17 para C0 / issue #1. El contrato público
+`context.hpp` concreta preparación y cambio cooperativo, errores y propiedad prestada.
+Su implementación y demo pertenecen a A3; la integración con procesos e IRQ pertenece a J2.
 
 ## Contexto verificado
 
@@ -15,6 +15,15 @@ no están en `kernel_sources`, por lo que esa integración no ejecuta tareas en 
 ADR-007 ya concreta asignación física, errores y propiedad de memoria. ADR-006 fija
 el callback PIT con IF=0, sin espera, asignación ni cambio de tarea. Faltan las fronteras
 entre contexto cooperativo, frame IRQ, estados y vida de las pilas.
+
+## Contrato público de A3
+
+`arch/x86_64/context.hpp` declara `KernelContext`, `prepare_context` y `switch_context`.
+La preparación requiere una pila alineada a 16 bytes de al menos 4 KiB; ese mínimo no
+garantiza capacidad para cualquier entrada. Devuelve errores explícitos para argumentos,
+alineación, tamaño o desbordamiento de dirección y deja un contexto inválido al fallar.
+Arquitectura no libera pilas. La demo de core será el primer consumidor en A3; J2 deberá
+conectar el contexto a los recursos de process sin exponer el PCB. El ABI BootInfo no cambia.
 
 ## D1. Alcance y evolución de ProcessId
 
@@ -44,7 +53,7 @@ se confundirá con la guarda de la pila de arranque J1.
 
 ## D3. Cambio cooperativo de A3
 
-Proponer un contexto cooperativo que conserve RSP, continuación y los registros
+Usar un contexto cooperativo que conserve RSP, continuación y los registros
 preservados por System V (`rbx`, `rbp`, `r12`–`r15`). La continuación puede residir en
 la pila guardada; el layout exacto y sus aserciones se publicarán junto al Assembly de A3.
 No guardar solo RSP si el frame correspondiente no conserva el resto del contrato.
@@ -112,7 +121,7 @@ el gestor de procesos. En B3, `context_switches` conserva su significado documen
 selecciones exitosas; J2 acordará cómo distinguirlas de transferencias físicas. No usar
 ese contador como evidencia de tareas ejecutándose antes de integrar los contextos.
 
-## Consumidores y validación después de aprobar
+## Consumidores y validación
 
 | Paquete | Cambio posterior y evidencia necesaria |
 |---|---|
@@ -121,8 +130,8 @@ ese contador como evidencia de tareas ejecutándose antes de integrar los contex
 | J2 | Conectar B2/B3 con contextos, retorno de IRQ, idle y vida de recursos; probar primero cooperación y luego preempción |
 | B5 | Separar PCB/thread y coordinar la evolución de ProcessId con scheduler, syscalls y observación |
 
-Antes de implementar A3 se necesita la aprobación de D1–D6; C0 permanece abierto hasta
-revisar las declaraciones y consumidores. Compilar headers no acredita cambio de contexto.
+La aprobación D1–D6 permite implementar A3. C0 mantiene su revisión e integración
+pendientes hasta publicar el contrato y comprobar sus consumidores. Compilar headers no acredita cambio de contexto.
 La demo A3 debe repetirse sin corrupción de registros/pilas y conservar los siete casos
 de arranque actuales. J2 debe mostrar también que una tarea sin yield no monopoliza CPU.
 

@@ -6,7 +6,7 @@ Leer, en orden, los siguientes archivos desde la raíz del repositorio: `README.
 
 ## Arquitectura y fase
 
-MiniOS es un kernel educativo original x86-64, monolítico modular, en C++ y Assembly, previsto para QEMU. No copiar código xv6. A1/A2 y B1/J1 están integrados: entrada ELF/Limine, BootInfo, COM1, GDT/IDT/TSS/IST, timer, asignador físico y tablas/pila propias. PR #28 corrige el enlace de símbolos y registra reproducción en WSL2. B2/B3 están integrados mediante PR #25/#26 y solo prueban lógica host; no ejecutan tareas. ADR-008 está propuesto para C0 y necesita aprobación del usuario antes de implementar sus contratos. El loader propio, programas de usuario y métricas de ejecución real siguen pendientes. El estado y las comprobaciones verificadas están en `docs/CURRENT_STATE.md`.
+MiniOS es un kernel educativo original x86-64, monolítico modular, en C++ y Assembly, previsto para QEMU. No copiar código xv6. A1/A2 y B1/J1 están integrados: entrada ELF/Limine, BootInfo, COM1, GDT/IDT/TSS/IST, timer, asignador físico y tablas/pila propias. PR #28 corrige el enlace de símbolos y registra reproducción en WSL2. B2/B3 están integrados mediante PR #25/#26 y solo prueban lógica host; no ejecutan tareas. ADR-008 tiene D1–D6 aceptados para C0 y declara el contrato público de contextos de A3. El loader propio, programas de usuario y métricas de ejecución real siguen pendientes. El estado y las comprobaciones verificadas están en `docs/CURRENT_STATE.md`.
 
 ## APIs públicas
 
@@ -78,4 +78,4 @@ A1 integrado en PR #22. Consultar A2_RUNBOOK.md y ADR-006: GDT/TSS/IST, IRQ y ti
 
 ## Continuar después de B1/J1
 
-Consultar J1_RUNBOOK.md y ADR-007. El bitmap permanece en Kernel; solo operar memoria de manera serializada (IF=0 en una CPU). La entrada ya abandona tablas/pila heredadas y recupera BootloaderReclaimable después de copiar datos y eliminar respuestas Limine. `boot_snapshot` conserva un mapa histórico, no la lista libre. C0 sigue abierto para contextos/tareas. B2/B3 ya están integrados como lógica host; revisar la propuesta ADR-008 y obtener aprobación antes de implementar los contratos de A3/J2.
+Consultar J1_RUNBOOK.md y ADR-007. El bitmap permanece en Kernel; solo operar memoria de manera serializada (IF=0 en una CPU). La entrada ya abandona tablas/pila heredadas y recupera BootloaderReclaimable después de copiar datos y eliminar respuestas Limine. `boot_snapshot` conserva un mapa histórico, no la lista libre. C0 sigue abierto para contextos/tareas. B2/B3 ya están integrados como lógica host; usar ADR-008, cuyos acuerdos D1–D6 ya están aprobados, para los contratos de A3/J2.
