@@ -109,7 +109,8 @@ foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fau
     target_compile_definitions(kernel_${mode} PRIVATE MINIOS_BOOT_TEST_MODE=${test_mode})
     target_compile_options(kernel_${mode} PRIVATE
         -Wall -Wextra -Wpedantic -ffreestanding -fno-exceptions -fno-rtti
-        -fno-stack-protector -fno-pie -mno-red-zone -mcmodel=kernel
+        -fno-stack-protector -fno-pie -march=x86-64 -mtune=generic
+        -mno-red-zone -mcmodel=kernel
         -mgeneral-regs-only -fno-unwind-tables -fno-asynchronous-unwind-tables
         -fno-builtin -O2 -g)
     target_link_options(kernel_${mode} PRIVATE
