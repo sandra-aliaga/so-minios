@@ -33,6 +33,15 @@ solo el job de arranque usa Ubuntu 26.04 con QEMU reciente; conserva GCC 14 y lo
 recorridos, sin cambiar el kernel ni relajar las condiciones del test. El job de análisis
 permanece en Ubuntu 24.04 con GCC 13. El job de arranque registra compilador, QEMU y OVMF.
 
+## ISA del kernel y compilación host
+
+Los targets del kernel fijan `-march=x86-64 -mtune=generic`, además de excluir SIMD y
+red zone. Así el compilador del runner no incorpora instrucciones ajenas a `qemu64`.
+El primer job Ubuntu 26.04 reveló `shrx` (BMI2) dentro de `serial::write_hex`: el ELF
+enlazaba, pero la CPU emulada generaba una excepción de instrucción inválida al ejecutarlo.
+Las suites host no reciben esta restricción. El test QEMU sigue comprobando la CPU base;
+no se amplían sus extensiones para aceptar el código emitido por defecto en el runner.
+
 ## Resultados y límites
 
 Los jobs conservan durante siete días los resultados host y, en el job QEMU, el ELF normal

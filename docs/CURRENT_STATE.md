@@ -8,6 +8,10 @@ A1, A2 y B1/J1 integrados mediante PR #22/#23/#24. La corrección de enlace de s
 
 `make check` compila todas las cabeceras públicas y ejecuta tests host del validador; `make kernel` produce ELF64 ET_EXEC original desde 0xffffffff80000000 y verifica su layout. GCC 16.2.1, C++17 freestanding, sin libc/libstdc++ enlazadas, excepciones, RTTI, red zone, PIE ni SIMD. Reproducido también en Ubuntu 26.04 (WSL2) con g++-16 y g++-15. Las declaraciones `extern "C"` de símbolos de `linker.ld` o del Assembly deben quedar fuera de namespaces anónimos: dentro, GCC las mangla y el ELF no enlaza; el resultado depende de la versión del compilador (GCC PR c++/70476). clang-tidy analiza C/C++ y sus variantes; Assembly se verifica al ensamblar y ejecutar.
 
+Los targets del kernel fijan `-march=x86-64 -mtune=generic` para no heredar instrucciones
+como BMI2 del compilador host que `qemu64` no soporta. El límite SIMD por sí solo no fija
+la ISA. Consultar ADR-005 y [CI.md](CI.md) para el diagnóstico observado en Ubuntu 26.04.
+
 ## Qué se ejecuta
 
 `make run` muestra salida COM1 real en QEMU q35/TCG, una CPU, 256 MiB y OVMF. `make smoke` prueba siete recorridos: normal, magic inválido, mapa sin reserva, UD2, protección general, vector NMI por software y fallo de página. El caso normal comprueba memoria propia y diez ticks PIT; no demuestra tareas ni preempción. `make image` prepara carpeta EFI, no ISO. `make debug` configura QEMU pausado para GDB; no se afirma una sesión interactiva GDB probada.
