@@ -7,13 +7,8 @@ namespace minios::scheduler {
 
 namespace {
 
-// Tabla de políticas disponibles; se amplía al añadir FCFS, Lottery, etc.
-const SchedulerPolicy* const kPolicies[] = {
-    &round_robin_policy(),
-};
-constexpr std::size_t kPolicyCount = sizeof(kPolicies) / sizeof(kPolicies[0]);
-
-const SchedulerPolicy* g_active = &round_robin_policy();
+// El kernel no ejecuta constructores globales: elegir RR al usar el mecanismo.
+const SchedulerPolicy* g_active;
 SchedulerMetrics g_metrics{PolicyId::RoundRobin, 0, 0};
 
 // Buffer estático para no usar heap; capacidad igual a la tabla de procesos.
@@ -21,9 +16,8 @@ process::RunnableEntry g_entry_buf[process::kMaxProcesses];
 RunnableProcess g_candidate_buf[process::kMaxProcesses];
 
 const SchedulerPolicy* find_policy(PolicyId id) {
-    for (std::size_t i = 0; i < kPolicyCount; ++i) {
-        if (kPolicies[i]->id == id)
-            return kPolicies[i];
+    if (id == PolicyId::RoundRobin) {
+        return &round_robin_policy();
     }
     return nullptr;
 }
@@ -39,7 +33,8 @@ process::ProcessId schedule() {
 
     // random_value = 0: RR no lo usa; Lottery lo consumirá cuando se implemente.
     const SelectionContext ctx{g_candidate_buf, count, 0};
-    const process::ProcessId chosen = g_active->select_next(ctx);
+    const auto& active = g_active != nullptr ? *g_active : round_robin_policy();
+    const process::ProcessId chosen = active.select_next(ctx);
 
     if (chosen == process::kInvalidProcessId)
         return process::kInvalidProcessId;

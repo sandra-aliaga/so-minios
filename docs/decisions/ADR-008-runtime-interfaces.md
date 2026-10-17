@@ -155,3 +155,9 @@ estática y una sola CPU son límites educativos; no acreditan SMP ni aislamient
 conserva los seis registros de System V y la continuación. La variante `kernel_context`
 consume la API desde core, sin dependencias de process/scheduler ni cambios al PIT.
 Consultar [A3_RUNBOOK.md](../boot/A3_RUNBOOK.md) para reproducción y límites.
+
+## Continuación en J2
+
+C0 y A3 quedaron integrados en PR #29/#30. ADR-009 concreta recursos, transiciones,
+idle y el puente posterior al EOI que retiene el frame IRQ completo hasta `iretq`.
+Consultar [ADR-009](ADR-009-preemptive-runtime.md).

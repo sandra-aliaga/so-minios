@@ -1,19 +1,29 @@
-#include <minios/process/process.hpp>
+#include <minios/process/kernel_task.hpp>
 
 namespace minios::process {
 
 namespace {
 
+constexpr std::uint64_t kStackCanary = 0xadcafeb0adcafeb0ULL;
+struct alignas(16) TaskStack {
+    std::uint64_t lower[2];
+    alignas(16) std::uint8_t bytes[16384];
+    std::uint64_t upper[2];
+};
 // Descriptor interno; nunca se expone directamente al exterior.
 struct Descriptor {
     ProcessId id{kInvalidProcessId};
     ProcessState state{ProcessState::New};
     // Número de secuencia del último make_runnable o yield; usado por el planificador.
     std::uint64_t ready_sequence{0};
+    bool has_context{false};
+    arch::x86_64::KernelContext context;
+    KernelTaskStart start{};
+    TaskStack stack;
 };
 
 // Tabla estática; el kernel no usa heap en esta fase.
-Descriptor g_table[kMaxProcesses];
+Descriptor g_table[kMaxProcesses]{};
 
 // Contador monotónico: los IDs nunca se reutilizan.
 ProcessId g_next_id{1};
@@ -92,6 +102,44 @@ CreateResult create_process() {
     return {slot->id, ProcessError::None};
 }
 
+CreateResult create_kernel_task(KernelTaskStart start, arch::x86_64::ContextEntry bootstrap,
+                                arch::x86_64::ContextExit on_exit) {
+    if (start.entry == nullptr || bootstrap == nullptr || on_exit == nullptr) {
+        return {kInvalidProcessId, ProcessError::InvalidArgument};
+    }
+    const auto created = create_process();
+    if (created.error != ProcessError::None) {
+        return created;
+    }
+    auto& descriptor = *find_descriptor(created.id);
+    descriptor.start = start;
+    descriptor.stack.lower[0] = descriptor.stack.lower[1] = kStackCanary;
+    descriptor.stack.upper[0] = descriptor.stack.upper[1] = kStackCanary;
+    if (arch::x86_64::prepare_context(descriptor.context, descriptor.stack.bytes,
+                                      sizeof(descriptor.stack.bytes), bootstrap, &descriptor.start,
+                                      on_exit) != arch::x86_64::ContextError::None) {
+        terminate_process(created.id);
+        return {kInvalidProcessId, ProcessError::ContextPreparationFailed};
+    }
+    descriptor.has_context = true;
+    return created;
+}
+
+arch::x86_64::KernelContext* kernel_context(ProcessId id) {
+    auto* descriptor = find_descriptor(id);
+    return descriptor != nullptr && descriptor->has_context ? &descriptor->context : nullptr;
+}
+
+bool kernel_stack_intact(ProcessId id) {
+    const auto* descriptor = find_descriptor(id);
+    if (descriptor == nullptr || !descriptor->has_context) {
+        return false;
+    }
+    const auto& stack = descriptor->stack;
+    return stack.lower[0] == kStackCanary && stack.lower[1] == kStackCanary &&
+           stack.upper[0] == kStackCanary && stack.upper[1] == kStackCanary;
+}
+
 ProcessError make_runnable(ProcessId id) {
     auto* d = find_descriptor(id);
     if (!d)
@@ -146,6 +194,12 @@ ProcessError terminate_process(ProcessId id) {
     auto* d = find_descriptor(id);
     if (!d)
         return ProcessError::InvalidId;
+    if (d->has_context && d->state == ProcessState::Running) {
+        return ProcessError::InvalidTransition;
+    }
+    d->has_context = false;
+    d->context.stack_pointer = 0;
+    d->start = {};
     // Terminated ya no tiene ranura (se libera inmediatamente al terminar).
     dec_metric(d->state);
     d->id = kInvalidProcessId;

@@ -44,6 +44,9 @@ irq_common:
     mov %rsp, %rbx
     and $-16, %rsp
     call irq_dispatch
+    /* El PIC ya recibió EOI; el frame sigue vivo si el hook suspende esta tarea. */
+    mov %rbx, %rdi
+    call irq_return_dispatch
     mov %rbx, %rsp
     pop %r15
     pop %r14

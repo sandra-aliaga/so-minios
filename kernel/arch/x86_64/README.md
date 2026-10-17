@@ -1,6 +1,6 @@
 # Soporte de arquitectura
 
-A1: entradas Assembly, adaptación Limine, puertos, parada y diagnóstico fatal mínimo de excepciones implementados. A2 añade GDT/TSS/IST propias, IRQ PIC y PIT; J1 añade tablas de páginas propias; A3 implementa preparación y cambio cooperativo de contextos de kernel. La conexión con procesos e IRQ sigue pendiente. Consultar [A3_RUNBOOK.md](../../../docs/boot/A3_RUNBOOK.md).
+A1: entradas Assembly, adaptación Limine, puertos, parada y diagnóstico fatal mínimo de excepciones implementados. A2 añade GDT/TSS/IST propias, IRQ PIC y PIT; J1 añade tablas de páginas propias; A3 implementa preparación y cambio cooperativo de contextos de kernel. J2 añade un hook posterior al EOI y el puente explícito de suspensión con frame IRQ retenido; consultar ADR-009. Consultar [A3_RUNBOOK.md](../../../docs/boot/A3_RUNBOOK.md).
 
 ## Propósito
 

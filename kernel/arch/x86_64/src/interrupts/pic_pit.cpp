@@ -4,12 +4,19 @@
 namespace minios::arch::x86_64 {
 namespace {
 IrqHandler timer_handler;
+IrqReturnHandler return_handler;
 bool initialized;
 void write_pic(std::uint16_t port, std::uint8_t value) {
     write_port8(port, value);
     write_port8(0x80, 0);
 }
 } // namespace
+void set_irq_return_handler(IrqReturnHandler handler) { return_handler = handler; }
+extern "C" void irq_return_dispatch(const IrqFrame& frame) {
+    if (frame.irq == 0 && return_handler != nullptr) {
+        return_handler(frame);
+    }
+}
 void install_kernel_gdt();
 void install_irq_gates();
 std::uint64_t save_and_disable_interrupts() {

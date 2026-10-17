@@ -23,6 +23,8 @@ SECTIONS {
         KEEP(*(.limine_requests_end))
         *(.data .data.*)
     } :data
+    .init_array : { *(.init_array .init_array.*) } :data
+    ASSERT(SIZEOF(.init_array) == 0, "El kernel no ejecuta constructores globales")
     .bss ALIGN(16) (NOLOAD) : {
         __bss_start = .;
         *(.bss .bss.* COMMON)

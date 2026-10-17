@@ -33,7 +33,7 @@ struct DemoTask {
 };
 
 DemoStack stacks[2];
-DemoTask tasks[2];
+DemoTask tasks[2]{};
 arch::x86_64::KernelContext dispatcher;
 unsigned turn_sequence;
 

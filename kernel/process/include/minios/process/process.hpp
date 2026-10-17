@@ -11,7 +11,14 @@ inline constexpr std::size_t kMaxProcesses = 32;
 
 enum class ProcessState : std::uint8_t { New, Runnable, Running, Blocked, Terminated };
 
-enum class ProcessError : std::uint8_t { None, InvalidId, InvalidTransition, TableFull };
+enum class ProcessError : std::uint8_t {
+    None,
+    InvalidId,
+    InvalidTransition,
+    TableFull,
+    InvalidArgument,
+    ContextPreparationFailed
+};
 
 struct ProcessMetrics {
     std::uint64_t runnable_count;
@@ -54,7 +61,7 @@ ProcessError start_running(ProcessId id);
 ProcessError yield_process(ProcessId id);
 // Running → Blocked
 ProcessError block_process(ProcessId id);
-// Cualquier estado activo → libera la ranura inmediatamente.
+// Libera la ranura; una tarea con pila propia en Running debe volver al dispatcher primero.
 ProcessError terminate_process(ProcessId id);
 
 // Observación ------------------------------------------------------------------

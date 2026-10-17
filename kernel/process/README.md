@@ -75,3 +75,15 @@ usar `ctest --test-dir build -R process_lifecycle --output-on-failure`.
 B3 ya está integrado y consume `get_runnable_entries` mediante el mecanismo Round Robin. La propuesta ADR-008 de C0 rige la conexión futura de contextos.
 B5: separación real de PCB y thread, recursos de proceso de usuario.
 J2: conexión de contextos de arquitectura (A3) con el ciclo de vida de procesos.
+
+## Recursos de tareas J2
+
+`kernel_task.hpp` añade creación con pila estática de 16 KiB y contexto propio,
+metadatos de entrada, préstamo del contexto al coordinador y comprobación de canarios.
+La capacidad sigue siendo 32. Las nuevas tareas salen New; el coordinador las publica
+Runnable. Los callbacks inválidos y la tabla llena dejan errores sin ID utilizable.
+`terminate_process` rechaza Running si hay contexto; el dispatcher vuelve a su pila
+antes de bloquear y liberar la ranura. Los préstamos caducan al terminar el ID.
+B2 conserva los descriptores lógicos para sus pruebas. No hay dependencia hacia scheduler.
+Todas las operaciones requieren una CPU e IF=0; las pilas no tienen guardas.
+Consultar [ADR-009](../../docs/decisions/ADR-009-preemptive-runtime.md).

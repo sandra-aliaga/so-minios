@@ -21,6 +21,11 @@ switch_context:
     ret
 .size switch_context, .-switch_context
 
+/* Puente J2: el hook retiene el frame IRQ completo debajo de esta continuación. */
+.global switch_irq_context
+.type switch_irq_context, @function
+.set switch_irq_context, switch_context
+
 .global context_trampoline
 .type context_trampoline, @function
 context_trampoline:

@@ -18,7 +18,7 @@ y contar selecciones exitosas. La política es intercambiable sin modificar el m
 ## Fuera de su alcance
 
 Ser dueño del ciclo de vida de procesos, ejecutar instrucciones de cambio de
-contexto (A3/J2) o permitir acceso del monitor a colas privadas.
+contexto directamente en la política o permitir acceso del monitor a colas privadas.
 
 ## API pública
 
@@ -33,8 +33,8 @@ El llamador debe asegurarse de que ningún proceso esté en Running antes de lla
 
 `runnable_count` consulta las métricas actuales de `process`, también después de despertar,
 ceder, bloquear o terminar tareas sin una nueva selección. Por compatibilidad el campo
-`context_switches` conserva su nombre, pero en B3 cuenta selecciones exitosas: todavía
-no hay un cambio físico de contexto. C0/J2 deben concretar su significado al integrar A3.
+`context_switches` conserva su nombre y cuenta selecciones exitosas.
+El runtime J2 registra los despachos físicos por separado en `RuntimeSnapshot`.
 
 ## Políticas implementadas
 
@@ -64,8 +64,8 @@ El módulo `process` posee el estado. El mecanismo coordina. La política solo e
 
 ## Modelo de concurrencia
 
-Una CPU, sin interrupciones activas en esta fase. La preempción por timer se
-integra en J2; aquí solo se prueba la selección cooperativa.
+Una CPU. Las operaciones de selección/estado requieren IF=0. J2 protege las
+operaciones de tareas, restaura su IF al reanudar y despacha desde una pila propia.
 
 ## Validación
 
@@ -77,5 +77,19 @@ usar `ctest --test-dir build -R scheduler_rr --output-on-failure`.
 
 ## Trabajo futuro
 
-J2: conectar con timer (A2) y cambio de contexto (A3) para preempción real.
+J2 conecta timer y contextos en `runtime.cpp`; consultar su revisión y evidencia.
 B9: añadir FCFS y comparativa con RR con cargas reproducibles.
+
+## Coordinador J2
+
+`runtime.hpp` publica inicialización cooperativa o preemptiva, creación previa de tareas,
+`run_tasks`, cesión, bloqueo, espera en ticks y despertar. `create_task` valida y prepara
+recursos mediante process. El callback PIT solo entrega ticks; el hook posterior al EOI
+suspende al agotar el quantum conservando el frame IRQ completo. El dispatcher aplica
+las transiciones públicas antes de `schedule` y libera una tarea solo desde su pila.
+Sin ejecutables espera IRQ si quedan bloqueados; sin tareas retorna.
+
+`RuntimeSnapshot` separa despachos, preempciones, cesiones, bloqueos, terminaciones y
+esperas idle. `context_switches` de B3 sigue contando selecciones. Consultar
+[ADR-009](../../docs/decisions/ADR-009-preemptive-runtime.md) y
+[J2_RUNBOOK](../../docs/boot/J2_RUNBOOK.md) para contratos, métricas y límites.
