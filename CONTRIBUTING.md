@@ -79,3 +79,7 @@ Una función está completa cuando se cumplen los puntos aplicables:
 - [CURRENT_STATE.md](docs/CURRENT_STATE.md) refleja cambios relevantes del proyecto.
 
 Coordinar cambios de ABI compartida con ambas rutas de arranque y los consumidores del kernel antes de integrarlos. Para código concurrente, documentar estado protegido, orden de bloqueos, interrupciones, obligaciones del llamador y posibilidad de espera. Usar la [lista de revisión](docs/CODE_REVIEW_CHECKLIST.md).
+
+## Integración continua
+
+Consultar [docs/CI.md](docs/CI.md). Las PRs deben pasar formato, contratos, pruebas host, ELF, análisis y QEMU desde una compilación limpia. Al añadir una suite CMake, registrar también su ejecutable en `host_checks`; no depender de binarios de builds anteriores. CI fija clang-format 22.1.8 y Ruff 0.16.4. Los checks solo bloquean el merge cuando se configuran como obligatorios en GitHub.

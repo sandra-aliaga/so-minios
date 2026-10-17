@@ -2,7 +2,7 @@
 
 Esta guía indica qué instala **cada integrante en su propia máquina**. No instala el miniOS ni genera una imagen arrancable: A1 ya ofrece comprobaciones, kernel ELF y primer arranque serie; consultar A1_RUNBOOK.md. El [estado actual](CURRENT_STATE.md) distingue lo implementado de lo pendiente.
 
-El entorno de comprobación actual requiere x86-64. Para Windows, la ruta propuesta es WSL2 con Ubuntu, usando las herramientas Linux dentro de WSL. La ruta verificada de A1 es GCC nativo x86-64 en Linux, freestanding y sin librerías del host enlazadas. Windows/WSL todavía necesita reproducción por el equipo; no hay flujo nativo MSVC.
+El entorno de comprobación actual requiere x86-64. Para Windows, la ruta propuesta es WSL2 con Ubuntu, usando las herramientas Linux dentro de WSL. La ruta verificada de A1 es GCC nativo x86-64 en Linux, freestanding y sin librerías del host enlazadas. PR #28 registra reproducción en Ubuntu 26.04 sobre WSL2 con GCC 15/16 y siete recorridos QEMU; no hay flujo nativo MSVC.
 
 ## 1. Qué necesita cada integrante
 
@@ -146,13 +146,13 @@ prek run --all-files
 
 La base se verificó en el entorno Linux actual con GCC 16.2.1, CMake 4.4.2, clang-format 22.1.8, Python 3.14.7, Ruff 0.16.4 y prek 0.5.3. Es un registro de prueba, no una afirmación de que esas versiones estén disponibles en todos los sistemas ni una obligación de actualizar toda la máquina a ellas.
 
-La configuración requiere CMake 3.16 o posterior y C++17. El equipo debe acordar una misma versión principal de clang-format para evitar cambios de formato distintos entre máquinas. Si la distribución usa un nombre versionado, Make permite indicarlo, por ejemplo:
+La configuración requiere CMake 3.16 o posterior y C++17. CI fija clang-format 22.1.8 y Ruff 0.16.4; usar esas versiones para reproducir su formato. Consultar [CI.md](CI.md). Si la distribución usa un nombre versionado, Make permite indicarlo, por ejemplo:
 
 ```sh
-make CLANG_FORMAT=clang-format-18 format-check
+make CLANG_FORMAT=clang-format-22 format-check
 ```
 
-Ese ejemplo solo corresponde a quien tenga instalado ese ejecutable. OS-A registra las versiones finalmente elegidas junto al primer build del kernel. Las recetas de instalación se contrastaron con fuentes oficiales; no se ejecutaron aquí instalaciones de Ubuntu/WSL ni una prueba de arranque con QEMU.
+Ese ejemplo solo corresponde a quien tenga instalado ese ejecutable en la versión acordada. También puede instalarse de forma aislada con `pipx install clang-format==22.1.8`. OS-A registra las versiones finalmente elegidas junto al primer build del kernel. Las recetas de instalación se contrastaron con fuentes oficiales; no se ejecutaron aquí instalaciones de Ubuntu/WSL ni una prueba de arranque con QEMU.
 
 ## 7. Qué falta instalar o fijar para el arranque
 

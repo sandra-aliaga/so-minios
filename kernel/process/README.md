@@ -67,7 +67,8 @@ Antes de usar desde contextos con IF=1 o SMP habrá que añadir secciones críti
 
 `tests/scheduler/process_lifecycle.cpp`: ocho suites de prueba que cubren el ciclo
 completo, transiciones inválidas, IDs incorrectos, tabla llena, métricas, entradas
-ejecutables y orden de secuencia. Ejecutar con `make test` (objetivo `process_lifecycle`).
+ejecutables y orden de secuencia. `make check` construye la suite desde cero. Para repetir solo este caso tras compilar,
+usar `ctest --test-dir build -R process_lifecycle --output-on-failure`.
 
 ## Trabajo futuro
 
