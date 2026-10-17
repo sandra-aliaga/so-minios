@@ -15,7 +15,7 @@ El entorno de comprobación actual requiere x86-64. Para Windows, la ruta propue
 | clang-format y clang-tidy | Formato y análisis de C/C++ | Quienes modifican código |
 | Ruff | Formato y análisis de los scripts Python | Quienes ejecutan el flujo completo de comprobación |
 | prek | Hooks versionados antes de cada commit | Todos los que contribuyen código |
-| QEMU para x86-64 y OVMF | Ejecutar las futuras imágenes con firmware UEFI | OS-A, equipo del bootloader y quienes reproduzcan demos |
+| QEMU 9.0 o posterior para x86-64 y OVMF | Ejecutar las imágenes con firmware UEFI | OS-A, equipo del bootloader y quienes reproduzcan demos |
 | GDB | Depuración del futuro kernel | Recomendado para arquitectura y arranque |
 
 No hace falta pagar un asistente para compilar, probar o contribuir. Un editor de texto es suficiente; VS Code es opcional. Tampoco hacen falta Docker, Node ni un plugin Mermaid para ver los diagramas en GitHub.
@@ -26,7 +26,7 @@ En **PowerShell como administrador**, consultar e instalar una distribución:
 
 ```powershell
 wsl --list --online
-wsl --install -d Ubuntu-24.04
+wsl --install -d Ubuntu-26.04
 ```
 
 El nombre debe aparecer en la lista; si se usa otra versión Ubuntu, registrar cuál. Reiniciar si Windows lo solicita, abrir Ubuntu y crear el usuario Linux. Comprobar desde PowerShell:
@@ -39,7 +39,7 @@ La columna VERSION debe indicar 2 para la distribución elegida. Si una instalac
 
 Mantener el clon en el sistema de archivos Linux de WSL, por ejemplo `~/proyectos/minios`, para trabajar con las herramientas Linux y permisos de scripts. Referencias oficiales: [instalar WSL](https://learn.microsoft.com/es-es/windows/wsl/install) y [entorno de desarrollo WSL](https://learn.microsoft.com/en-us/windows/wsl/setup/environment).
 
-## 3. Ubuntu 24.04 o Ubuntu dentro de WSL
+## 3. Ubuntu 24.04/26.04 o Ubuntu dentro de WSL
 
 Instalar la base de desarrollo:
 
@@ -58,7 +58,11 @@ pipx ensurepath
 
 Cerrar y abrir la terminal después de ensurepath para aplicar PATH. Si una herramienta ya existe y funciona, no es necesario instalarla por una segunda vía. Referencias: [build-essential de Ubuntu](https://packages.ubuntu.com/noble/build-essential), [pipx de Ubuntu](https://packages.ubuntu.com/noble/pipx), [instalación de Ruff](https://docs.astral.sh/ruff/installation/) e [instalación de prek](https://prek.j178.dev/installation/).
 
-Para el equipo que hará pruebas de arranque y depuración:
+Ubuntu 24.04 sirve para formato, contratos y compilación, pero su QEMU 8.2 no es
+compatible con la ruta PIC/PIT actual. Para arranque se requiere QEMU 9.0 o posterior;
+CI usa Ubuntu 26.04. El motivo y la reproducción están en [CI.md](CI.md).
+
+En Ubuntu 26.04, para el equipo que hará pruebas de arranque y depuración:
 
 ```sh
 sudo apt install qemu-system-x86 ovmf gdb
@@ -71,7 +75,7 @@ qemu-system-x86_64 --version
 dpkg -L ovmf
 ```
 
-No copiar rutas de firmware de otra máquina sin comprobarlas. El responsable del arranque debe elegir y documentar una pareja compatible de archivos OVMF CODE/VARS para el futuro script. Los [paquetes QEMU](https://packages.ubuntu.com/noble/qemu-system-x86) y [OVMF](https://packages.ubuntu.com/noble/ovmf) están en el catálogo oficial de Ubuntu.
+No copiar rutas de firmware de otra máquina sin comprobarlas. Comprobar una pareja compatible de archivos OVMF CODE/VARS para el script. Los [paquetes QEMU](https://packages.ubuntu.com/resolute/qemu-system-x86) y [OVMF](https://packages.ubuntu.com/resolute/ovmf) están en el catálogo oficial de Ubuntu.
 
 ## 4. Arch Linux
 
