@@ -2,7 +2,7 @@
 
 ## Estado
 
-Implementado para revisión de B1/J1. Concreta la parte de memoria de C0; los contratos de tareas y contextos siguen pendientes y C0 no se declara completo.
+Aceptado e integrado mediante PR #24 para B1/J1. Concreta la parte de memoria de C0; los contratos de tareas y contextos siguen pendientes y C0 no se declara completo.
 
 ## Decisión
 
@@ -52,4 +52,4 @@ Una lista libre dentro de las propias páginas simplifica metadatos, pero compli
 
 Pruebas host de reservas, bordes, agotamiento, liberación inválida, métricas, traducción, permisos, conflicto y limpieza tras agotamiento de tablas; siete recorridos QEMU, incluidos fallo de página y NMI/protección general después de recuperar y sobrescribir memoria del loader.
 
-Consultar [J1_RUNBOOK.md](../boot/J1_RUNBOOK.md) y el [Intel SDM, volumen 3](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) para paginación y operaciones de invalidación de traducciones. La ruta UEFI propia, datos opcionales reales y máquinas del resto del equipo siguen pendientes de reproducción.
+Consultar [J1_RUNBOOK.md](../boot/J1_RUNBOOK.md) y el [Intel SDM, volumen 3](https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html) para paginación y operaciones de invalidación de traducciones. PR #28 registra reproducción en Ubuntu/WSL2. La ruta UEFI propia y los datos opcionales reales siguen pendientes de reproducción.

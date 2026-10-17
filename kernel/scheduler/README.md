@@ -5,14 +5,14 @@ B3 implementado: mecanismo Round Robin con selección pura y métricas.
 ## Propósito
 
 Seleccionar el siguiente proceso ejecutable, coordinar la transición a Running
-y registrar cambios de contexto. La política es intercambiable sin modificar el mecanismo.
+y contar selecciones exitosas. La política es intercambiable sin modificar el mecanismo.
 
 ## Responsabilidades
 
 - Consultar candidatos ejecutables al módulo `process` (`get_runnable_entries`).
 - Construir el contexto de selección y delegar en la política activa.
 - Llamar a `process::start_running()` con el proceso elegido.
-- Registrar cambios de contexto y política activa en `SchedulerMetrics`.
+- Registrar selecciones exitosas y política activa en `SchedulerMetrics`.
 - Gestionar el registro de políticas disponibles.
 
 ## Fuera de su alcance
@@ -26,10 +26,15 @@ contexto (A3/J2) o permitir acceso del monitor a colas privadas.
 |---|---|
 | `schedule()` | Selecciona el siguiente Runnable y lo pone en Running; devuelve su `ProcessId` o `kInvalidProcessId` |
 | `set_policy(PolicyId)` | Cambia la política activa; devuelve `Applied`, `Unsupported` o `Busy` |
-| `get_metrics()` | Instantánea de política activa, cambios de contexto y ejecutables |
+| `get_metrics()` | Instantánea de política activa, selecciones exitosas y ejecutables actuales |
 
 El llamador debe asegurarse de que ningún proceso esté en Running antes de llamar a
 `schedule()` (ceder con `process::yield_process()` primero en modo cooperativo).
+
+`runnable_count` consulta las métricas actuales de `process`, también después de despertar,
+ceder, bloquear o terminar tareas sin una nueva selección. Por compatibilidad el campo
+`context_switches` conserva su nombre, pero en B3 cuenta selecciones exitosas: todavía
+no hay un cambio físico de contexto. C0/J2 deben concretar su significado al integrar A3.
 
 ## Políticas implementadas
 
@@ -64,10 +69,11 @@ integra en J2; aquí solo se prueba la selección cooperativa.
 
 ## Validación
 
-`tests/scheduler/scheduler_rr.cpp`: 9 suites de prueba que cubren tabla vacía,
+`tests/scheduler/scheduler_rr.cpp`: 10 suites de prueba que cubren tabla vacía,
 proceso único, orden de selección, rotación, bloqueados excluidos, terminados
-excluidos, métricas, cambio de política y determinismo. Ejecutar con
-`make test` (objetivo `scheduler_rr`).
+excluidos, métricas tras transiciones, cambio de política y determinismo. `make check`
+construye todas las suites host desde cero. Para repetir solo este caso tras compilar,
+usar `ctest --test-dir build -R scheduler_rr --output-on-failure`.
 
 ## Trabajo futuro
 

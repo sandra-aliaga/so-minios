@@ -26,42 +26,55 @@ ProcessMetrics g_metrics{};
 // ---- utilidades internas ----
 
 Descriptor* find_descriptor(ProcessId id) {
-    if (id == kInvalidProcessId) return nullptr;
+    if (id == kInvalidProcessId)
+        return nullptr;
     for (auto& d : g_table) {
-        if (d.id == id) return &d;
+        if (d.id == id)
+            return &d;
     }
     return nullptr;
 }
 
 Descriptor* find_empty_slot() {
     for (auto& d : g_table) {
-        if (d.id == kInvalidProcessId) return &d;
+        if (d.id == kInvalidProcessId)
+            return &d;
     }
     return nullptr;
 }
 
 void dec_metric(ProcessState s) {
     switch (s) {
-        case ProcessState::Runnable:
-            if (g_metrics.runnable_count > 0) --g_metrics.runnable_count;
-            break;
-        case ProcessState::Running:
-            if (g_metrics.running_count > 0) --g_metrics.running_count;
-            break;
-        case ProcessState::Blocked:
-            if (g_metrics.blocked_count > 0) --g_metrics.blocked_count;
-            break;
-        default:
-            break;
+    case ProcessState::Runnable:
+        if (g_metrics.runnable_count > 0)
+            --g_metrics.runnable_count;
+        break;
+    case ProcessState::Running:
+        if (g_metrics.running_count > 0)
+            --g_metrics.running_count;
+        break;
+    case ProcessState::Blocked:
+        if (g_metrics.blocked_count > 0)
+            --g_metrics.blocked_count;
+        break;
+    default:
+        break;
     }
 }
 
 void inc_metric(ProcessState s) {
     switch (s) {
-        case ProcessState::Runnable: ++g_metrics.runnable_count; break;
-        case ProcessState::Running:  ++g_metrics.running_count;  break;
-        case ProcessState::Blocked:  ++g_metrics.blocked_count;  break;
-        default: break;
+    case ProcessState::Runnable:
+        ++g_metrics.runnable_count;
+        break;
+    case ProcessState::Running:
+        ++g_metrics.running_count;
+        break;
+    case ProcessState::Blocked:
+        ++g_metrics.blocked_count;
+        break;
+    default:
+        break;
     }
 }
 
@@ -71,7 +84,8 @@ void inc_metric(ProcessState s) {
 
 CreateResult create_process() {
     auto* slot = find_empty_slot();
-    if (!slot) return {kInvalidProcessId, ProcessError::TableFull};
+    if (!slot)
+        return {kInvalidProcessId, ProcessError::TableFull};
     slot->id = g_next_id++;
     slot->state = ProcessState::New;
     slot->ready_sequence = 0;
@@ -80,7 +94,8 @@ CreateResult create_process() {
 
 ProcessError make_runnable(ProcessId id) {
     auto* d = find_descriptor(id);
-    if (!d) return ProcessError::InvalidId;
+    if (!d)
+        return ProcessError::InvalidId;
     if (d->state != ProcessState::New && d->state != ProcessState::Blocked)
         return ProcessError::InvalidTransition;
     dec_metric(d->state);
@@ -92,8 +107,10 @@ ProcessError make_runnable(ProcessId id) {
 
 ProcessError start_running(ProcessId id) {
     auto* d = find_descriptor(id);
-    if (!d) return ProcessError::InvalidId;
-    if (d->state != ProcessState::Runnable) return ProcessError::InvalidTransition;
+    if (!d)
+        return ProcessError::InvalidId;
+    if (d->state != ProcessState::Runnable)
+        return ProcessError::InvalidTransition;
     dec_metric(ProcessState::Runnable);
     d->state = ProcessState::Running;
     inc_metric(ProcessState::Running);
@@ -102,8 +119,10 @@ ProcessError start_running(ProcessId id) {
 
 ProcessError yield_process(ProcessId id) {
     auto* d = find_descriptor(id);
-    if (!d) return ProcessError::InvalidId;
-    if (d->state != ProcessState::Running) return ProcessError::InvalidTransition;
+    if (!d)
+        return ProcessError::InvalidId;
+    if (d->state != ProcessState::Running)
+        return ProcessError::InvalidTransition;
     dec_metric(ProcessState::Running);
     d->state = ProcessState::Runnable;
     d->ready_sequence = ++g_sequence;
@@ -113,8 +132,10 @@ ProcessError yield_process(ProcessId id) {
 
 ProcessError block_process(ProcessId id) {
     auto* d = find_descriptor(id);
-    if (!d) return ProcessError::InvalidId;
-    if (d->state != ProcessState::Running) return ProcessError::InvalidTransition;
+    if (!d)
+        return ProcessError::InvalidId;
+    if (d->state != ProcessState::Running)
+        return ProcessError::InvalidTransition;
     dec_metric(ProcessState::Running);
     d->state = ProcessState::Blocked;
     inc_metric(ProcessState::Blocked);
@@ -123,7 +144,8 @@ ProcessError block_process(ProcessId id) {
 
 ProcessError terminate_process(ProcessId id) {
     auto* d = find_descriptor(id);
-    if (!d) return ProcessError::InvalidId;
+    if (!d)
+        return ProcessError::InvalidId;
     // Terminated ya no tiene ranura (se libera inmediatamente al terminar).
     dec_metric(d->state);
     d->id = kInvalidProcessId;
@@ -134,23 +156,24 @@ ProcessError terminate_process(ProcessId id) {
 
 SnapshotResult get_snapshot(ProcessId id) {
     const auto* d = find_descriptor(id);
-    if (!d) return {{kInvalidProcessId, ProcessState::New}, ProcessError::InvalidId};
+    if (!d)
+        return {{kInvalidProcessId, ProcessState::New}, ProcessError::InvalidId};
     return {{d->id, d->state}, ProcessError::None};
 }
 
 std::size_t get_runnable_entries(RunnableEntry* buffer, std::size_t capacity) {
-    if (!buffer || capacity == 0) return 0;
+    if (!buffer || capacity == 0)
+        return 0;
     std::size_t count = 0;
     for (const auto& d : g_table) {
-        if (count >= capacity) break;
+        if (count >= capacity)
+            break;
         if (d.id != kInvalidProcessId && d.state == ProcessState::Runnable)
             buffer[count++] = {d.id, d.ready_sequence};
     }
     return count;
 }
 
-ProcessMetrics get_metrics() {
-    return g_metrics;
-}
+ProcessMetrics get_metrics() { return g_metrics; }
 
 } // namespace minios::process

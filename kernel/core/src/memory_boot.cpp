@@ -7,6 +7,11 @@
 #include <minios/drivers/serial.hpp>
 #include <minios/memory/physical.hpp>
 namespace minios::core {
+// linker.ld define estos símbolos. Deben quedar fuera del namespace anónimo: dentro,
+// GCC los mangla con el nombre del namespace y el ELF del kernel no enlaza.
+extern "C" char __kernel_image_start[];
+extern "C" char __kernel_rodata_start[];
+extern "C" char __kernel_data_start[];
 namespace {
 constexpr std::uint64_t kPhysicalLimit = 1ULL << 32;
 constexpr std::uint64_t kStackBase = 0xfffffe0000000000ULL;
@@ -27,9 +32,6 @@ std::uint8_t bitmap[memory::PhysicalAllocator::storage_bytes(kPhysicalLimit)];
 arch::x86_64::PageTables tables;
 std::uint64_t old_root;
 std::uint64_t stack_pages[4];
-extern "C" char __kernel_image_start[];
-extern "C" char __kernel_rodata_start[];
-extern "C" char __kernel_data_start[];
 std::uint64_t allocate_table(void*) {
     const auto result = memory::physical_allocator().allocate();
     return result.error == memory::PageError::None ? result.address : 0;

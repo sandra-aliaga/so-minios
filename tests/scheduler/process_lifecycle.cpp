@@ -115,8 +115,10 @@ void test_invalid_id() {
     assert(process::start_running(process::kInvalidProcessId) == process::ProcessError::InvalidId);
     assert(process::yield_process(process::kInvalidProcessId) == process::ProcessError::InvalidId);
     assert(process::block_process(process::kInvalidProcessId) == process::ProcessError::InvalidId);
-    assert(process::terminate_process(process::kInvalidProcessId) == process::ProcessError::InvalidId);
-    assert(process::get_snapshot(process::kInvalidProcessId).error == process::ProcessError::InvalidId);
+    assert(process::terminate_process(process::kInvalidProcessId) ==
+           process::ProcessError::InvalidId);
+    assert(process::get_snapshot(process::kInvalidProcessId).error ==
+           process::ProcessError::InvalidId);
 
     // ID alto que nunca fue asignado.
     constexpr process::ProcessId kNeverAssigned = 0xffff;
@@ -238,8 +240,10 @@ void test_runnable_entries() {
 
     bool found_b = false, found_c = false;
     for (std::size_t i = 0; i < count; ++i) {
-        if (buf[i].id == b.id) found_b = true;
-        if (buf[i].id == c.id) found_c = true;
+        if (buf[i].id == b.id)
+            found_b = true;
+        if (buf[i].id == c.id)
+            found_c = true;
         // a no debe aparecer.
         assert(buf[i].id != a.id);
     }
@@ -276,8 +280,10 @@ void test_ready_sequence_ordering() {
 
     process::RunnableEntry ea{}, eb{};
     for (const auto& e : buf) {
-        if (e.id == a.id) ea = e;
-        if (e.id == b.id) eb = e;
+        if (e.id == a.id)
+            ea = e;
+        if (e.id == b.id)
+            eb = e;
     }
     // a se activó antes que b.
     assert(ea.ready_sequence != 0);
@@ -290,8 +296,10 @@ void test_ready_sequence_ordering() {
 
     assert(process::get_runnable_entries(buf, 2) == 2);
     for (const auto& e : buf) {
-        if (e.id == a.id) ea = e;
-        if (e.id == b.id) eb = e;
+        if (e.id == a.id)
+            ea = e;
+        if (e.id == b.id)
+            eb = e;
     }
     // Después del yield, a tiene una secuencia mayor que b.
     assert(ea.ready_sequence > eb.ready_sequence);

@@ -13,7 +13,8 @@ namespace {
 
 // Ayuda a limpiar un proceso en cualquier estado activo.
 void cleanup(process::ProcessId id) {
-    if (id == process::kInvalidProcessId) return;
+    if (id == process::kInvalidProcessId)
+        return;
     process::terminate_process(id);
 }
 
@@ -32,7 +33,8 @@ void test_single_process() {
     assert(chosen == r.id);
     assert(process::get_snapshot(r.id).snapshot.state == process::ProcessState::Running);
 
-    // Sin más candidatos, la siguiente llamada no selecciona nada.
+    // Bloquear la tarea deja cero candidatos y respeta el contrato de schedule.
+    assert(process::block_process(chosen) == process::ProcessError::None);
     const auto next = scheduler::schedule();
     assert(next == process::kInvalidProcessId);
 
@@ -168,6 +170,39 @@ void test_metrics_context_switches() {
     cleanup(a.id);
 }
 
+void test_metrics_follow_process_transitions() {
+    const auto a = process::create_process();
+    const auto b = process::create_process();
+    assert(a.error == process::ProcessError::None);
+    assert(b.error == process::ProcessError::None);
+    assert(scheduler::get_metrics().runnable_count == 0);
+
+    assert(process::make_runnable(a.id) == process::ProcessError::None);
+    assert(process::make_runnable(b.id) == process::ProcessError::None);
+    assert(scheduler::get_metrics().runnable_count == 2);
+
+    assert(scheduler::schedule() == a.id);
+    assert(scheduler::get_metrics().runnable_count == 1);
+    assert(process::yield_process(a.id) == process::ProcessError::None);
+    assert(scheduler::get_metrics().runnable_count == 2);
+
+    assert(scheduler::schedule() == b.id);
+    assert(process::block_process(b.id) == process::ProcessError::None);
+    assert(scheduler::get_metrics().runnable_count == 1);
+    assert(process::terminate_process(a.id) == process::ProcessError::None);
+    assert(scheduler::get_metrics().runnable_count == 0);
+
+    const auto selections = scheduler::get_metrics().context_switches;
+    assert(scheduler::schedule() == process::kInvalidProcessId);
+    assert(scheduler::get_metrics().runnable_count == 0);
+    assert(scheduler::get_metrics().context_switches == selections);
+
+    assert(process::make_runnable(b.id) == process::ProcessError::None);
+    assert(scheduler::get_metrics().runnable_count == 1);
+    cleanup(b.id);
+    assert(scheduler::get_metrics().runnable_count == 0);
+}
+
 void test_set_policy() {
     // RoundRobin está soportado.
     assert(scheduler::set_policy(scheduler::PolicyId::RoundRobin) ==
@@ -220,6 +255,7 @@ int main() {
     test_blocked_not_selected();
     test_terminate_removes_from_candidates();
     test_metrics_context_switches();
+    test_metrics_follow_process_transitions();
     test_set_policy();
     test_deterministic_same_input();
 }
