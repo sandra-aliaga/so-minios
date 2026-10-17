@@ -1,55 +1,77 @@
 # Gestión de procesos
 
-Fase 0: solo existe la base del repositorio. No hay implementación ejecutable.
+B2 implementado: descriptores privados, máquina de estados y ciclo de vida completo.
 
 ## Propósito
 
-Gestionar los procesos del kernel monolítico modular de MiniOS.
+Gestionar los procesos del kernel monolítico modular de MiniOS: identificadores, estados,
+transiciones de ciclo de vida y observación sin exponer el descriptor interno.
 
 ## Responsabilidades
 
-Identificadores, descriptores, estados y transiciones, ciclo de vida, bloqueo y despertar, y estadísticas de procesos.
+- Identificadores únicos y monotónicos (nunca se reutilizan).
+- Tabla de descriptores privados con capacidad fija (`kMaxProcesses = 32`).
+- Máquina de estados: New → Runnable ↔ Running ↔ Blocked; cualquier estado → Terminated.
+- Métricas en tiempo real de procesos ejecutables, en ejecución y bloqueados.
+- Entradas ejecutables para el mecanismo de planificación (`get_runnable_entries`).
 
 ## Fuera de su alcance
 
-Elegir la política de planificación, ejecutar instrucciones de cambio de contexto o dar formato a la salida de la shell.
+Elegir la política de planificación, ejecutar instrucciones de cambio de contexto,
+gestionar recursos de procesos de usuario (B5) o dar formato a la salida de la shell.
 
 ## API pública
 
-`include/minios/process/process.hpp` define `ProcessId` y `ProcessState`. `ProcessMetrics` y `get_metrics()` declaran observación; las APIs de ciclo de vida y todas las implementaciones están pendientes.
+`include/minios/process/process.hpp` define el ciclo de vida completo:
+
+| Función | Transición |
+|---|---|
+| `create_process()` | → New |
+| `make_runnable(id)` | New \| Blocked → Runnable |
+| `start_running(id)` | Runnable → Running |
+| `yield_process(id)` | Running → Runnable |
+| `block_process(id)` | Running → Blocked |
+| `terminate_process(id)` | cualquier activo → libera ranura |
+| `get_snapshot(id)` | lectura por valor; no expone PCB |
+| `get_runnable_entries(buf, cap)` | vista para el mecanismo de planificación |
+| `get_metrics()` | contadores de estado en tiempo real |
+
+Las transiciones inválidas devuelven `ProcessError::InvalidTransition`. Los IDs
+desconocidos devuelven `ProcessError::InvalidId`. La tabla llena devuelve
+`ProcessError::TableFull`.
 
 ## Dependencias
 
-Futuras interfaces públicas de memoria y contexto de arquitectura. El planificador consume vistas de procesos ejecutables sin ser dueño de su estado.
+No depende del planificador ni de la arquitectura. El planificador consume
+`RunnableEntry` sin conocer el descriptor interno. Los contextos de ejecución
+(A3/J2) se conectarán al descriptor en la siguiente fase.
 
 ## Estado bajo su responsabilidad
 
-Futura tabla de procesos, estados, relaciones padre/hijo y datos estadísticos.
+Tabla global `g_table[kMaxProcesses]`, contador de IDs `g_next_id` y métricas
+`g_metrics`. Todo acceso desde una sola CPU con IF=0 en esta fase.
 
 ## Invariantes
 
-Cada proceso en ejecución pertenece a una sola CPU. Un proceso bloqueado no puede figurar como ejecutable. Solo este módulo modifica el ciclo de vida.
+- Cada proceso en estado Running pertenece a una sola CPU.
+- Un proceso Blocked no aparece en `get_runnable_entries`.
+- Un ID devuelto por `terminate_process` no es válido después de la llamada.
+- Los contadores de métricas reflejan exactamente los estados activos.
 
 ## Modelo de concurrencia
 
-Antes de implementar, definir protección de la tabla, orden de bloqueos con el planificador, requisitos de IRQ y operaciones que pueden esperar.
+Una CPU, sin interrupciones activas durante las transiciones en esta fase.
+Antes de usar desde contextos con IF=1 o SMP habrá que añadir secciones críticas.
 
-## Métricas expuestas
+## Validación
 
-Sin implementación. Las futuras instantáneas `ProcessMetrics` mostrarán estado y estadísticas sin exponer el PCB.
-
-## Comportamiento ante errores
-
-Identificadores inválidos y falta de recursos requieren resultados recuperables. Un estado contradictorio viola una invariante.
-
-## Cómo ampliar el módulo
-
-Añadir operaciones con transiciones documentadas e instantáneas de solo lectura. Coordinar explícitamente los cambios de frontera con el planificador.
+`tests/scheduler/process_lifecycle.cpp`: ocho suites de prueba que cubren el ciclo
+completo, transiciones inválidas, IDs incorrectos, tabla llena, métricas, entradas
+ejecutables y orden de secuencia. `make check` construye la suite desde cero. Para repetir solo este caso tras compilar,
+usar `ctest --test-dir build -R process_lifecycle --output-on-failure`.
 
 ## Trabajo futuro
 
-Diseño del PCB, creación y terminación, bloqueo y despertar, metadatos de contexto y observación.
-
-## Trabajo en paralelo y vista visual
-
-Consultar el [plan del OS](../../docs/OS_WORK_PLAN.md) para responsabilidades y prerrequisitos, y los [diagramas de comportamiento](../../docs/architecture/diagrams.md) para estados y relación PCB/threads (apartados 3 y 7). Son recorridos esperados, no funcionalidad implementada.
+B3: mecanismo Round Robin que consume `get_runnable_entries` y llama a `start_running`.
+B5: separación real de PCB y thread, recursos de proceso de usuario.
+J2: conexión de contextos de arquitectura (A3) con el ciclo de vida de procesos.

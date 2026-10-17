@@ -2,7 +2,9 @@
 
 ## Reproducir
 
-Usar el mismo entorno de [A1](A1_RUNBOOK.md), con QEMU y OVMF instalados:
+Usar el mismo entorno de [A1](A1_RUNBOOK.md), con QEMU 9.0 o posterior y OVMF instalados.
+QEMU 8.2 de Ubuntu 24.04 bloquea las IRQ del PIC cuando el APIC está globalmente
+desactivado; consultar la reproducción y la corrección oficial en [CI.md](../CI.md).
 
 ```sh
 make test

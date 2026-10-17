@@ -4,6 +4,11 @@
 
 Aceptado para A2 en el perfil educativo QEMU q35, qemu64 y una CPU.
 
+La ejecución de este perfil requiere QEMU 9.0 o posterior: versiones como QEMU 8.2
+encaminan incorrectamente las IRQ del PIC cuando APIC está globalmente desactivado.
+La [corrección de QEMU](https://github.com/qemu/qemu/commit/c2e6d7d8e7fc270a90c61944ef36574b1549ddcf)
+ya está incluida en 9.0. No cambia la decisión PIC/PIT; [CI.md](../CI.md) documenta la reproducción.
+
 ## Decisión
 
 Usar PIC 8259 remapeado a vectores 32–47 y PIT canal 0 en modo 2, con frecuencia solicitada de 100 Hz. El divisor es `1193182 / frecuencia`; los ticks son eventos, no una medición exacta del tiempo civil. Desactivar APIC local heredado y seleccionar la ruta PIC mediante IMCR antes de habilitar interrupciones. APIC, SMP y calibración quedan fuera de A2.

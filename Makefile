@@ -11,7 +11,7 @@ configure:
 	$(CMAKE) -S . -B $(BUILD_DIR)
 
 check: configure
-	$(CMAKE) --build $(BUILD_DIR) --target contract_checks boot_validation_tests physical_tests paging_tests
+	$(CMAKE) --build $(BUILD_DIR) --target host_checks
 	ctest --test-dir $(BUILD_DIR) --output-on-failure
 
 kernel: configure

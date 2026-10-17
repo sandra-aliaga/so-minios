@@ -109,7 +109,8 @@ foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fau
     target_compile_definitions(kernel_${mode} PRIVATE MINIOS_BOOT_TEST_MODE=${test_mode})
     target_compile_options(kernel_${mode} PRIVATE
         -Wall -Wextra -Wpedantic -ffreestanding -fno-exceptions -fno-rtti
-        -fno-stack-protector -fno-pie -mno-red-zone -mcmodel=kernel
+        -fno-stack-protector -fno-pie -march=x86-64 -mtune=generic
+        -mno-red-zone -mcmodel=kernel
         -mgeneral-regs-only -fno-unwind-tables -fno-asynchronous-unwind-tables
         -fno-builtin -O2 -g)
     target_link_options(kernel_${mode} PRIVATE
@@ -132,3 +133,25 @@ foreach(test_target IN ITEMS physical_tests paging_tests)
 endforeach()
 add_test(NAME physical_allocator COMMAND physical_tests)
 add_test(NAME page_tables COMMAND paging_tests)
+
+# Cada suite host nueva debe añadirse a este objetivo antes de ejecutar CTest.
+add_custom_target(host_checks DEPENDS
+    contract_checks boot_validation_tests physical_tests paging_tests)
+
+add_executable(process_lifecycle_tests
+    tests/scheduler/process_lifecycle.cpp
+    kernel/process/src/process.cpp)
+target_link_libraries(process_lifecycle_tests PRIVATE minios_contracts)
+target_compile_options(process_lifecycle_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+add_test(NAME process_lifecycle COMMAND process_lifecycle_tests)
+add_dependencies(host_checks process_lifecycle_tests)
+
+add_executable(scheduler_rr_tests
+    tests/scheduler/scheduler_rr.cpp
+    kernel/scheduler/src/scheduler.cpp
+    kernel/scheduler/src/policies/round_robin.cpp
+    kernel/process/src/process.cpp)
+target_link_libraries(scheduler_rr_tests PRIVATE minios_contracts)
+target_compile_options(scheduler_rr_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+add_test(NAME scheduler_rr COMMAND scheduler_rr_tests)
+add_dependencies(host_checks scheduler_rr_tests)
