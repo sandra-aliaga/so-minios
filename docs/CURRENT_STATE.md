@@ -96,4 +96,4 @@ Validación B1/J1: `make test` pasó tres suites host, ELF y siete recorridos QE
 
 ## Validación continua
 
-El workflow de [CI.md](CI.md) prepara formato, contratos, suites host, ELF, análisis y siete recorridos QEMU en compilaciones limpias con GCC 13/14. Conserva ELF y logs como artefactos; su ejecución en GitHub queda pendiente del primer run publicado. La protección de `main` requiere configurar ambos checks como obligatorios en GitHub.
+El workflow de [CI.md](CI.md) comprueba formato, contratos, suites host, ELF, análisis y siete recorridos QEMU en compilaciones limpias con GCC 13/14. Análisis usa Ubuntu 24.04; arranque usa Ubuntu 26.04 con QEMU reciente. El perfil requiere QEMU 9.0 o posterior por la corrección de IRQ PIC con APIC globalmente desactivado. Se reprodujo el bloqueo de QEMU 8.2 y el éxito con QEMU 11.1 usando el mismo ELF de GCC 14 y firmware. Los resultados remotos deben consultarse en los checks del commit publicado. CI conserva ELF y logs como artefactos; la protección de `main` requiere configurar ambos checks como obligatorios en GitHub.
