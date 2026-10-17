@@ -6,16 +6,16 @@ Leer, en orden, los siguientes archivos desde la raíz del repositorio: `README.
 
 ## Arquitectura y fase
 
-MiniOS es un kernel educativo original x86-64, monolítico modular, en C++ y Assembly, previsto para QEMU. No copiar código xv6. A1/A2 y B1/J1 están integrados: entrada ELF/Limine, BootInfo, COM1, GDT/IDT/TSS/IST, timer, asignador físico y tablas/pila propias. PR #28 corrige el enlace de símbolos y registra reproducción en WSL2. B2/B3 están en revisión en PR #25/#26 y solo prueban lógica host; no ejecutan tareas. El loader propio, programas de usuario y métricas de ejecución real siguen pendientes. El estado y las comprobaciones verificadas están en `docs/CURRENT_STATE.md`.
+MiniOS es un kernel educativo original x86-64, monolítico modular, en C++ y Assembly, previsto para QEMU. No copiar código xv6. A1/A2 y B1/J1 están integrados: entrada ELF/Limine, BootInfo, COM1, GDT/IDT/TSS/IST, timer, asignador físico y tablas/pila propias. PR #28 corrige el enlace de símbolos y registra reproducción en WSL2. B2/B3 están integrados mediante PR #25/#26 y solo prueban lógica host; no ejecutan tareas. ADR-008 está propuesto para C0 y necesita aprobación del usuario antes de implementar sus contratos. El loader propio, programas de usuario y métricas de ejecución real siguen pendientes. El estado y las comprobaciones verificadas están en `docs/CURRENT_STATE.md`.
 
 ## APIs públicas
 
 | Header desde la raíz | Frontera declarada |
 |---|---|
 | shared/include/minios/boot/boot_info.hpp | ABI v1 aceptado de 128 bytes: campos físicos, argumento HHDM, offset y reserva de imagen |
-| kernel/process/include/minios/process/process.hpp | ProcessId, ProcessState, ProcessMetrics, get_metrics |
+| kernel/process/include/minios/process/process.hpp | IDs, errores, creación/transiciones, snapshots y candidatos ejecutables B2 |
 | kernel/scheduler/include/minios/scheduler/scheduler_policy.hpp | PolicyId, candidatos inmutables y callback de selección |
-| kernel/scheduler/include/minios/scheduler/scheduler.hpp | Solicitud y resultado de control de política |
+| kernel/scheduler/include/minios/scheduler/scheduler.hpp | Selección lógica schedule y control de política B3; no cambia contexto |
 | kernel/scheduler/include/minios/scheduler/metrics.hpp | Observación SchedulerMetrics |
 | kernel/memory/include/minios/memory/metrics.hpp | Observación MemoryMetrics |
 | kernel/sync/include/minios/sync/metrics.hpp | Observación SyncMetrics |
@@ -24,9 +24,9 @@ MiniOS es un kernel educativo original x86-64, monolítico modular, en C++ y Ass
 | kernel/core/include/minios/core/config.hpp | Valores educativos provisionales de compilación |
 | kernel/debug/include/minios/debug/log.hpp | Severidad y registro independiente del dispositivo |
 
-Estas APIs C++ son internas del kernel, no una ABI de llamadas de usuario. Las métricas son instantáneas por valor sin referencias privadas. Todos los contadores son uint64; acordar unidades, desbordamiento, coherencia, bloqueos y precondiciones de inicialización antes de implementar. Los conteos representan eventos u objetos según su nombre. El quantum se configura en ticks del temporizador, cuya duración está pendiente.
+Estas APIs C++ son internas del kernel, no una ABI de llamadas de usuario. Las métricas son instantáneas por valor sin referencias privadas. Todos los contadores son uint64; acordar unidades, desbordamiento, coherencia, bloqueos y precondiciones de inicialización antes de implementar. Los conteos representan eventos u objetos según su nombre. La demo PIT solicita 100 Hz, aproximados por divisor; aún no hay un quantum de ejecución ni preempción integrados.
 
-Los callbacks de políticas toman prestados los candidatos durante la selección, devuelven un ID elegible o cero y no pueden esperar, asignar memoria, acceder a hardware ni modificar procesos. Esta propuesta usa selectores sin estado: el mecanismo aporta orden y el llamador aporta aleatoriedad. Acordar actualización de `ready_sequence` para FCFS/RR y validación de tickets antes de implementar. El callback no realiza cambio de contexto.
+Los callbacks de políticas toman prestados los candidatos durante la selección, devuelven un ID elegible o cero y no pueden esperar, asignar memoria, acceder a hardware ni modificar procesos. Esta propuesta usa selectores sin estado: el mecanismo aporta orden y el llamador aporta aleatoriedad. B2 actualiza `ready_sequence` al activar o ceder una tarea; RR elige la secuencia menor. Acordar la validación de tickets antes de implementar Lottery. El callback no realiza cambio de contexto.
 
 ## Invariantes importantes
 
@@ -50,7 +50,7 @@ El usuario inicializó Git en `main` y registró la base inicial. Instaló el ho
 
 `boot/custom` y el adaptador Limine de arquitectura pueden avanzar por separado usando BootInfo v1 y el perfil de ADR-004. La entrada común es `_start`; Limine usa su solicitud Entry Point para entrar al adaptador `limine_entry`, que normaliza el contrato antes de saltar a `_start`. Los subsistemas genéricos pueden preparar diseños acotados y pruebas de lógica pura contra contratos documentados; ningún módulo inventa estructuras de otro responsable. Acordar archivos antes de editar en paralelo. Las funciones superiores requieren mecanismos inferiores; no implementar planificación completa antes del cambio de contexto.
 
-Pendiente: loader propio, contrato de contextos/tareas de C0, A3 y ejecución/preempción J2; integración de B2/B3; sincronización frente a IRQ, coherencia de métricas, ABI de usuario y experimentos. El timer ya está integrado y PR #28 registra reproducción en WSL2. Registrar decisiones en ADRs, no ocultarlas en código. Actualizar CURRENT_STATE.md después de cada hito relevante.
+Pendiente: loader propio, contrato de contextos/tareas de C0, A3 y ejecución/preempción J2; conexión de B2/B3 al kernel ejecutable; sincronización frente a IRQ, coherencia de métricas, ABI de usuario y experimentos. El timer ya está integrado y PR #28 registra reproducción en WSL2. Registrar decisiones en ADRs, no ocultarlas en código. Actualizar CURRENT_STATE.md después de cada hito relevante.
 
 ## Perfil de arranque aceptado
 
@@ -78,4 +78,4 @@ A1 integrado en PR #22. Consultar A2_RUNBOOK.md y ADR-006: GDT/TSS/IST, IRQ y ti
 
 ## Continuar después de B1/J1
 
-Consultar J1_RUNBOOK.md y ADR-007. El bitmap permanece en Kernel; solo operar memoria de manera serializada (IF=0 en una CPU). La entrada ya abandona tablas/pila heredadas y recupera BootloaderReclaimable después de copiar datos y eliminar respuestas Limine. `boot_snapshot` conserva un mapa histórico, no la lista libre. C0 sigue abierto para contextos/tareas; no empezar integración de A3/B2 sin concretar esa frontera.
+Consultar J1_RUNBOOK.md y ADR-007. El bitmap permanece en Kernel; solo operar memoria de manera serializada (IF=0 en una CPU). La entrada ya abandona tablas/pila heredadas y recupera BootloaderReclaimable después de copiar datos y eliminar respuestas Limine. `boot_snapshot` conserva un mapa histórico, no la lista libre. C0 sigue abierto para contextos/tareas. B2/B3 ya están integrados como lógica host; revisar la propuesta ADR-008 y obtener aprobación antes de implementar los contratos de A3/J2.
