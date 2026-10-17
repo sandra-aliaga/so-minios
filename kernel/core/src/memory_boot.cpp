@@ -6,6 +6,10 @@
 #include <minios/core/panic.hpp>
 #include <minios/drivers/serial.hpp>
 #include <minios/memory/physical.hpp>
+
+#if MINIOS_BOOT_TEST_MODE == 7
+#include "context_demo.hpp"
+#endif
 namespace minios::core {
 // linker.ld define estos símbolos. Deben quedar fuera del namespace anónimo: dentro,
 // GCC los mangla con el nombre del namespace y el ELF del kernel no enlaza.
@@ -167,7 +171,11 @@ void verify_alias(std::uint64_t physical) {
     arch::x86_64::trigger_unmapped_read();
     panic("La página cero no produjo un fallo");
 #endif
+#if MINIOS_BOOT_TEST_MODE == 7
+    run_context_demo();
+#else
     run_timer_demo();
+#endif
 }
 } // namespace
 [[noreturn]] void initialize_owned_memory(const boot::BootInfo& info) {

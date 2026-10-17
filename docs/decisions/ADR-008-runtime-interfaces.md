@@ -38,7 +38,7 @@ No introducir ahora un PCB/thread completo ni reservar campos especulativos en B
 
 ## D2. Propiedad de estado, contexto y pila
 
-| Área | Propiedad y responsabilidad propuesta |
+| Área | Propiedad y responsabilidad acordada |
 |---|---|
 | `process` | Descriptores, IDs, transiciones y, al integrar J2, recursos de la tarea y vida útil de su contexto/pila |
 | `arch/x86_64` | Tipos mínimos de contexto, preparación y guardado/restauración; toma prestada la pila, no asigna ni libera recursos |
@@ -47,7 +47,7 @@ No introducir ahora un PCB/thread completo ni reservar campos especulativos en B
 | Demo A3 en `core` | Dos pilas estáticas alineadas en memoria Kernel, de vida completa durante la demo aislada |
 
 La demo A3 puede validar arquitectura sin añadir todavía contextos a los descriptores B2.
-Se proponen dos pilas de 16 KiB, sin heap ni modificación de tablas activas. Las pilas
+Se acuerdan dos pilas de 16 KiB, sin heap ni modificación de tablas activas. Las pilas
 estáticas de la demo no tendrán guarda; ese límite debe constar en su evidencia y no
 se confundirá con la guarda de la pila de arranque J1.
 
@@ -58,7 +58,7 @@ preservados por System V (`rbx`, `rbp`, `r12`–`r15`). La continuación puede r
 la pila guardada; el layout exacto y sus aserciones se publicarán junto al Assembly de A3.
 No guardar solo RSP si el frame correspondiente no conserva el resto del contrato.
 
-Las operaciones propuestas son preparar un contexto sobre una pila prestada y cambiar
+Las operaciones acordadas son preparar un contexto sobre una pila prestada y cambiar
 entre contexto saliente y entrante. La preparación deberá validar puntero, capacidad y
 alineación antes de escribir, y devolver un error explícito sin dejar un contexto utilizable
 si falla. El cambio exige contextos válidos y pilas vivas; no asigna memoria ni espera.
@@ -148,3 +148,10 @@ estática y una sola CPU son límites educativos; no acreditan SMP ni aislamient
 - [ADR-003](ADR-003-policy-mechanism-separation.md), [ADR-006](ADR-006-a2-interrupts-and-timer.md)
   y [ADR-007](ADR-007-physical-pages-and-owned-paging.md).
 - [Dependencias](../architecture/dependencies.md) y [plan de trabajo](../OS_WORK_PLAN.md).
+
+## Implementación A3 en revisión
+
+`context.cpp` fija un frame inicial de 64 bytes con aserciones de offsets; `context.S`
+conserva los seis registros de System V y la continuación. La variante `kernel_context`
+consume la API desde core, sin dependencias de process/scheduler ni cambios al PIT.
+Consultar [A3_RUNBOOK.md](../boot/A3_RUNBOOK.md) para reproducción y límites.

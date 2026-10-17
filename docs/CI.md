@@ -9,7 +9,7 @@ limpio y sin caché de compilación: una prueba cuyo ejecutable no se construye 
 | Check | Entorno | Validación |
 |---|---|---|
 | Formato, contratos y análisis | Ubuntu 24.04, GCC 13, Python 3.12 | Formato, headers, suites host, ELF y clang-tidy 18 |
-| Arranque QEMU con GCC 14 | Ubuntu 26.04, GCC 14, QEMU y OVMF | Suites host, ELF y siete recorridos UEFI con una CPU |
+| Arranque QEMU con GCC 14 | Ubuntu 26.04, GCC 14, QEMU y OVMF | Suites host, ELF y ocho recorridos UEFI con una CPU |
 
 clang-format 22.1.8 y Ruff 0.16.4 están fijados para evitar diferencias de formato entre
 máquinas. Las acciones oficiales están fijadas a commits; sus versiones figuran en
@@ -29,8 +29,8 @@ incluida en QEMU 9.0, respeta el estado del APIC antes de encaminar las IRQ del 
 
 Se reprodujo el bloqueo con QEMU 8.2.2 y el ELF de GCC 14 del runner. El mismo ELF y
 firmware OVMF de Ubuntu 24.04 completan la prueba normal con QEMU 11.1.2. Por ello,
-solo el job de arranque usa Ubuntu 26.04 con QEMU reciente; conserva GCC 14 y los siete
-recorridos, sin cambiar el kernel ni relajar las condiciones del test. El job de análisis
+solo el job de arranque usa Ubuntu 26.04 con QEMU reciente; conserva GCC 14 y los recorridos,
+sin cambiar el kernel ni relajar las condiciones del test. El job de análisis
 permanece en Ubuntu 24.04 con GCC 13. El job de arranque registra compilador, QEMU y OVMF.
 
 ## ISA del kernel y compilación host

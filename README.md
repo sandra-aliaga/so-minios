@@ -6,7 +6,7 @@ Su filosofía educativa sigue a xv6: subsistemas pequeños, fronteras explícita
 
 ## Estado actual
 
-**Base actual: arranque, interrupciones, memoria propia y lógica de procesos/Round Robin integrada.** El kernel ELF arranca con Limine/UEFI en QEMU, valida BootInfo y muestra diagnóstico por COM1; A2 instala GDT/IDT/TSS propias; J1 añade asignación física, tablas/pila propias y recuperación segura del loader antes de demostrar diez ticks PIT. B2/B3 añaden descriptores, transiciones y selección Round Robin probados en host; todavía no están conectados al kernel ejecutable. Contextos, tareas reales y shell siguen pendientes. C0 tiene una [propuesta de contratos](docs/decisions/ADR-008-runtime-interfaces.md) aprobada para D1–D6. Consultar [J1_RUNBOOK.md](docs/boot/J1_RUNBOOK.md), [A2_RUNBOOK.md](docs/boot/A2_RUNBOOK.md), [A1_RUNBOOK.md](docs/boot/A1_RUNBOOK.md) y [CURRENT_STATE.md](docs/CURRENT_STATE.md).
+**Base actual: arranque, interrupciones, memoria propia y lógica de procesos/Round Robin integrada.** El kernel ELF arranca con Limine/UEFI en QEMU, valida BootInfo y muestra diagnóstico por COM1; A2 instala GDT/IDT/TSS propias; J1 añade asignación física, tablas/pila propias y recuperación segura del loader antes de demostrar diez ticks PIT. B2/B3 añaden descriptores, transiciones y selección Round Robin probados en host; todavía no están conectados al kernel ejecutable. A3 añade una demo cooperativa aislada de dos contextos de kernel; la conexión con procesos, preempción y shell sigue pendiente. C0 tiene un [contrato aceptado](docs/decisions/ADR-008-runtime-interfaces.md) para D1–D6. Consultar [A3_RUNBOOK.md](docs/boot/A3_RUNBOOK.md), [J1_RUNBOOK.md](docs/boot/J1_RUNBOOK.md), [A2_RUNBOOK.md](docs/boot/A2_RUNBOOK.md), [A1_RUNBOOK.md](docs/boot/A1_RUNBOOK.md) y [CURRENT_STATE.md](docs/CURRENT_STATE.md).
 
 ## Arquitectura
 
@@ -76,7 +76,7 @@ make kernel
 make test
 ```
 
-`make format` modifica el formato de los archivos fuente. `make format-check` comprueba sin modificarlos. `make check` incluye aserciones de layout y cinco suites host de validación, memoria, procesos y Round Robin. `make kernel` genera y valida el ELF; `make test` añade los siete recorridos reales de QEMU. `make lint` analiza los scripts y las unidades de la base de compilación.
+`make format` modifica el formato de los archivos fuente. `make format-check` comprueba sin modificarlos. `make check` incluye aserciones de layout y seis suites host de validación, memoria, procesos, Round Robin y preparación de contextos. `make kernel` genera y valida el ELF; `make test` añade los ocho recorridos reales de QEMU. `make lint` analiza los scripts y las unidades de la base de compilación.
 
 ```sh
 make image

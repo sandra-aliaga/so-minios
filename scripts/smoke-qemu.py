@@ -10,6 +10,14 @@ from prepare_image import prepare_image
 from qemu import ROOT, qemu_command, qemu_environment
 
 CASES = {
+    "context": (
+        "MINIOS_BOOT_OK",
+        "MINIOS_MEMORY_SWITCH_OK",
+        "MINIOS_BOOT_MEMORY_RECLAIM_OK",
+        "MINIOS_PHYSICAL_ALLOCATOR_OK",
+        "MINIOS_CONTEXT_OK tasks=2 turns=16 dispatches=18 registers=ok "
+        "if=0 df=0 stack=ok returned=2",
+    ),
     "normal": (
         "MINIOS_BSS_ZERO",
         "BootInfo version=1 bytes=128",
