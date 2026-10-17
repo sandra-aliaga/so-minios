@@ -114,3 +114,5 @@ Un estudiante o agente nuevo debe leer, en este orden:
 8. El README del módulo correspondiente.
 
 Para trabajar en el bootloader, lee además ambos documentos de [docs/boot](docs/boot). Para el planificador, lee [ADR-003](docs/decisions/ADR-003-policy-mechanism-separation.md). El [documento de traspaso](docs/AGENT_HANDOFF.md) registra qué trabajo puede hacerse en paralelo y qué decisiones están pendientes.
+
+El flujo de [integración continua](docs/CI.md) comprueba las PRs desde una compilación limpia y conserva ELF y logs QEMU para revisión. Su activación remota y los checks obligatorios se verifican en GitHub.

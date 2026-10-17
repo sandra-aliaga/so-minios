@@ -1,0 +1,79 @@
+name: CI de MiniOS
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Formato, contratos y análisis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CC: gcc-13
+      CXX: g++-13
+    steps:
+      - name: Obtener el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Preparar Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.12'
+      - name: Instalar herramientas
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y cmake make g++-13 clang-tidy-18
+          python -m pip install clang-format==22.1.8 ruff==0.16.4
+      - name: Comprobar formato
+        run: make format-check
+      - name: Compilar contratos, pruebas host y ELF desde cero
+        run: make check kernel
+      - name: Ejecutar análisis estático
+        run: make CLANG_TIDY=clang-tidy-18 lint
+      - name: Conservar resultados host
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pruebas-host-gcc13
+          path: build/Testing/Temporary/
+          retention-days: 7
+
+  boot:
+    name: Arranque QEMU con GCC 14
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CC: gcc-14
+      CXX: g++-14
+    steps:
+      - name: Obtener el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Instalar compilador y entorno UEFI
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y cmake make g++-14 python3 qemu-system-x86 ovmf
+      - name: Compilar y probar contratos, ELF y siete recorridos QEMU
+        run: make test
+      - name: Conservar kernel y registros de ejecución
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kernel-y-qemu-gcc14
+          path: |
+            build/kernel-normal.elf
+            build/Testing/Temporary/
+            build/smoke/**/serial.log
+          retention-days: 7

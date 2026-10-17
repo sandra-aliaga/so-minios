@@ -2,7 +2,7 @@
 
 ## Fase actual
 
-A1 y A2 integrados mediante PR #22/#23. B1/J1 implementados en `feature/kernel-memory-integration`, validados localmente; pendientes revisión e integración: asignador físico, tablas/pila propias y recuperación de memoria del loader. No hay procesos ni planificación. Consultar [J1_RUNBOOK.md](boot/J1_RUNBOOK.md).
+A1, A2 y B1/J1 integrados mediante PR #22/#23/#24. La corrección de enlace de símbolos se integró en PR #28. El kernel tiene asignador físico, tablas/pila propias y recuperación de memoria del loader. B2 (PR #25) y B3 (PR #26) tienen lógica y pruebas host en revisión; todavía no forman parte de `main` ni ejecutan tareas reales. C0 sigue abierto para acordar contextos y su coordinación con procesos e IRQ. Consultar [J1_RUNBOOK.md](boot/J1_RUNBOOK.md).
 
 ## Qué compila
 
@@ -10,7 +10,7 @@ A1 y A2 integrados mediante PR #22/#23. B1/J1 implementados en `feature/kernel-m
 
 ## Qué se ejecuta
 
-`make run` muestra salida COM1 real en QEMU q35/TCG, una CPU, 256 MiB y OVMF. `make smoke` pasó normal, magic inválido, mapa sin reserva y excepción UD2. `make image` prepara carpeta EFI, no ISO. `make debug` configura QEMU pausado para GDB; no se afirma una sesión interactiva GDB probada.
+`make run` muestra salida COM1 real en QEMU q35/TCG, una CPU, 256 MiB y OVMF. `make smoke` prueba siete recorridos: normal, magic inválido, mapa sin reserva, UD2, protección general, vector NMI por software y fallo de página. El caso normal comprueba memoria propia y diez ticks PIT; no demuestra tareas ni preempción. `make image` prepara carpeta EFI, no ISO. `make debug` configura QEMU pausado para GDB; no se afirma una sesión interactiva GDB probada.
 
 ## Subsistemas implementados
 
@@ -18,7 +18,7 @@ Entrada/adaptador Limine, diagnóstico IDT fatal mínimo, COM1, logger con sink 
 
 ## Subsistemas con declaraciones iniciales
 
-Layout compartido BootInfo; identificadores, estados y métricas de procesos; políticas, control y métricas del planificador; métricas de memoria, sincronización y llamadas; pánico, invariantes y registro. Las APIs de B y demás subsistemas futuros carecen de implementación; no incluye las funciones de arranque/diagnóstico ya descritas. Las demás APIs están pendientes. Una declaración no es un servicio del kernel utilizable.
+Layout compartido BootInfo; identificadores, estados y métricas de procesos; políticas, control y métricas del planificador; métricas de memoria, sincronización y llamadas; pánico, invariantes y registro. En `main`, las APIs de procesos y planificación todavía son declaraciones. B2/B3 aportan implementaciones en sus PRs abiertas; no deben confundirse con servicios integrados ni con ejecución de tareas. Memoria y arranque sí tienen las implementaciones descritas arriba. Una declaración no es un servicio del kernel utilizable.
 
 ## Problemas conocidos
 
@@ -29,13 +29,14 @@ Layout compartido BootInfo; identificadores, estados y métricas de procesos; po
 
 ## Ramas y áreas de trabajo
 
-A1/A2 están integrados en `main`; B1/J1 se desarrollan en `feature/kernel-memory-integration`. Los roles del OS son A = sandra-aliaga y B = KarlaBedregal; los roles del bootloader siguen pendientes de vincular a cuentas. Ser responsable no da exclusividad de edición; acordar archivos antes de trabajar.
+A1/A2 y B1/J1 están integrados en `main`. B2 se revisa en `feature/task-lifecycle` y B3 en `feature/scheduler-rr`; esta última incluye B2. Integrar primero la PR #25 antes de cerrar la #26. Los roles del OS son A = sandra-aliaga y B = KarlaBedregal; los roles del bootloader siguen pendientes de vincular a cuentas. Ser responsable no da exclusividad de edición; acordar archivos antes de trabajar.
 
 ## Próximas tareas recomendadas
 
 1. Leer el contrato v1 y ADR-004 en ambos equipos; coordinar archivos y tareas.
-2. Revisar B1/J1 y la parte de memoria de C0; reproducir J1_RUNBOOK.md en otra máquina.
-3. Continuar A3/B2 después de acordar sus interfaces y completar C0. El equipo del loader debe validar el mismo ELF mediante su ruta propia.
+2. Completar en C0 el contrato de contexto cooperativo, frame IRQ, PCB/thread y transiciones; revisar B2/B3 con sus comprobaciones desde cero.
+3. Continuar A3 y después J2, integrando cooperación antes de preempción. El equipo del loader debe validar el mismo ELF mediante su ruta propia.
+4. Publicar y comprobar el primer run de CI; después configurar los checks obligatorios de `main` según [CI.md](CI.md).
 
 ## Interfaces que deben preservarse
 
@@ -92,3 +93,7 @@ Validación A2: pasaron `make test` (seis casos QEMU), `make format-check lint` 
 Bitmap puro, resultados explícitos y pruebas host. J1 construye tablas 4 KiB y pila con guarda; conserva datos, elimina referencias Limine y recupera/sobrescribe páginas temporales antes de ejecutar ticks. ADR-007 concreta la parte de memoria de C0, pero contexto y tareas siguen pendientes. No se declara C0 completo.
 
 Validación B1/J1: `make test` pasó tres suites host, ELF y siete recorridos QEMU. Pasaron formato y lint. El recorrido normal siguió con diez ticks después de recuperar y sobrescribir páginas temporales; protección general, vector NMI y fallo de página también funcionan después del reemplazo. No se afirma soporte SMP, procesos de usuario ni prueba del loader propio.
+
+## Validación continua
+
+El workflow de [CI.md](CI.md) prepara formato, contratos, suites host, ELF, análisis y siete recorridos QEMU en compilaciones limpias con GCC 13/14. Conserva ELF y logs como artefactos; su ejecución en GitHub queda pendiente del primer run publicado. La protección de `main` requiere configurar ambos checks como obligatorios en GitHub.

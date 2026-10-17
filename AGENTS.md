@@ -2,7 +2,7 @@
 
 ## Empezar por el contexto del repositorio
 
-Antes de realizar cambios importantes, leer `README.md`, `CONTRIBUTING.md`, `docs/CURRENT_STATE.md`, los documentos de arquitectura y ADRs relevantes y el README del módulo afectado. Leer `docs/AGENT_HANDOFF.md` al continuar otra sesión. El estado vigente está en docs/CURRENT_STATE.md: A1 añade un primer arranque; los contratos con declaraciones de los demás subsistemas no son implementaciones funcionales.
+Antes de realizar cambios importantes, leer `README.md`, `CONTRIBUTING.md`, `docs/CURRENT_STATE.md`, los documentos de arquitectura y ADRs relevantes y el README del módulo afectado. Leer `docs/AGENT_HANDOFF.md` al continuar otra sesión. El estado vigente está en docs/CURRENT_STATE.md: A1/A2 y B1/J1 están integrados; las PRs de procesos y scheduler siguen en revisión. Los contratos con declaraciones no son implementaciones funcionales y las pruebas host no demuestran ejecución de tareas.
 
 ## Arquitectura y colaboración
 

@@ -132,3 +132,7 @@ foreach(test_target IN ITEMS physical_tests paging_tests)
 endforeach()
 add_test(NAME physical_allocator COMMAND physical_tests)
 add_test(NAME page_tables COMMAND paging_tests)
+
+# Cada suite host nueva debe añadirse a este objetivo antes de ejecutar CTest.
+add_custom_target(host_checks DEPENDS
+    contract_checks boot_validation_tests physical_tests paging_tests)
