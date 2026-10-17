@@ -2,11 +2,11 @@
 
 ## Fase actual
 
-A1, A2 y B1/J1 integrados mediante PR #22/#23/#24. La corrección de enlace de símbolos se integró en PR #28. El kernel tiene asignador físico, tablas/pila propias y recuperación de memoria del loader. B2/B3 están integrados mediante PR #25/#26 en la base `61d04e9`: lógica de procesos y Round Robin con pruebas host. Sus fuentes aún no forman parte del ELF del kernel ni ejecutan tareas reales. C0 sigue abierto y tiene [ADR-008 aceptado](decisions/ADR-008-runtime-interfaces.md), con D1–D6 aprobados para contextos, estados y coordinación con IRQ. Consultar [J1_RUNBOOK.md](boot/J1_RUNBOOK.md).
+A1/A2, B1/J1, B2/B3 y C0/A3 están integrados. PR #29/#30 añadieron contrato y cambio cooperativo, con base `35a6ddb`. J2 conecta process, Round Robin y contextos al kernel en las variantes `cooperative` y `preemptive`; permanece en revisión hasta integrar su PR. La variante normal conserva la demo PIT. Consultar [J2_RUNBOOK.md](boot/J2_RUNBOOK.md) y [ADR-009](decisions/ADR-009-preemptive-runtime.md).
 
 ## Qué compila
 
-`make check` compila todas las cabeceras públicas y ejecuta seis suites host (validador, asignador físico, paginación, procesos, Round Robin y preparación de contextos); `make kernel` produce ELF64 ET_EXEC original desde 0xffffffff80000000 y verifica su layout. GCC 16.2.1, C++17 freestanding, sin libc/libstdc++ enlazadas, excepciones, RTTI, red zone, PIE ni SIMD. Reproducido también en Ubuntu 26.04 (WSL2) con g++-16 y g++-15. Las declaraciones `extern "C"` de símbolos de `linker.ld` o del Assembly deben quedar fuera de namespaces anónimos: dentro, GCC las mangla y el ELF no enlaza; el resultado depende de la versión del compilador (GCC PR c++/70476). clang-tidy analiza C/C++ y sus variantes; Assembly se verifica al ensamblar y ejecutar.
+`make check` compila todas las cabeceras públicas y ejecuta siete suites host (validador, asignador físico, paginación, procesos, Round Robin, preparación de contextos y recursos de tareas); `make kernel` produce ELF64 ET_EXEC original desde 0xffffffff80000000 y verifica su layout. GCC 16.2.1, C++17 freestanding, sin libc/libstdc++ enlazadas, excepciones, RTTI, red zone, PIE ni SIMD. Reproducido también en Ubuntu 26.04 (WSL2) con g++-16 y g++-15. Las declaraciones `extern "C"` de símbolos de `linker.ld` o del Assembly deben quedar fuera de namespaces anónimos: dentro, GCC las mangla y el ELF no enlaza; el resultado depende de la versión del compilador (GCC PR c++/70476). clang-tidy analiza C/C++ y sus variantes; Assembly se verifica al ensamblar y ejecutar.
 
 Los targets del kernel fijan `-march=x86-64 -mtune=generic` para no heredar instrucciones
 como BMI2 del compilador host que `qemu64` no soporta. El límite SIMD por sí solo no fija
@@ -14,15 +14,15 @@ la ISA. Consultar ADR-005 y [CI.md](CI.md) para el diagnóstico observado en Ubu
 
 ## Qué se ejecuta
 
-`make run` muestra salida COM1 real en QEMU q35/TCG, una CPU, 256 MiB y OVMF. `make smoke` prueba ocho recorridos: contextos cooperativos, normal, magic inválido, mapa sin reserva, UD2, protección general, vector NMI por software y fallo de página. El caso normal comprueba memoria propia y diez ticks PIT; no demuestra tareas ni preempción. `make image` prepara carpeta EFI, no ISO. `make debug` configura QEMU pausado para GDB; no se afirma una sesión interactiva GDB probada.
+`make run` muestra salida COM1 real en QEMU q35/TCG, una CPU, 256 MiB y OVMF. `make smoke` prueba diez recorridos: tareas cooperativas, tareas preemptivas, contextos cooperativos aislados, normal, magic inválido, mapa sin reserva, UD2, protección general, vector NMI por software y fallo de página. El caso normal comprueba memoria propia y diez ticks PIT; no demuestra tareas ni preempción. `make image` prepara carpeta EFI, no ISO. `make debug` configura QEMU pausado para GDB; no se afirma una sesión interactiva GDB probada.
 
 ## Subsistemas implementados
 
-Entrada/adaptador Limine, diagnóstico IDT fatal mínimo, COM1, logger con sink reemplazable, pánico/invariantes, validador puro y runtime mínimo memcpy/memset. A2 añade GDT/TSS/IST propias, IRQ PIC y timer PIT. La entrada conserva inicialmente tablas y pila del loader; J1 las abandona antes de recuperar su memoria. B1/J1 añaden asignador físico y paginación propia. B2/B3 implementan lógica de procesos y selección RR probada en host; A3 ejecuta contextos cooperativos en una demo aislada. La conexión de procesos/RR al kernel, preempción y shell siguen pendientes.
+Entrada/adaptador Limine, diagnóstico IDT fatal mínimo, COM1, logger con sink reemplazable, pánico/invariantes, validador puro y runtime mínimo memcpy/memset. A2 añade GDT/TSS/IST propias, IRQ PIC y timer PIT. La entrada conserva inicialmente tablas y pila del loader; J1 las abandona antes de recuperar su memoria. B1/J1 añaden asignador físico y paginación propia. B2/B3 implementan lógica de procesos y selección RR probada en host; A3 ejecuta contextos cooperativos en una demo aislada. J2 conecta esos módulos en variantes reales con cooperación y preempción por timer. Shell y ejecución de usuario siguen pendientes.
 
 ## Subsistemas con declaraciones iniciales
 
-Layout compartido BootInfo; identificadores, estados y métricas de procesos; políticas, control y métricas del planificador; métricas de memoria, sincronización y llamadas; pánico, invariantes y registro. Las APIs de procesos y selección RR ya tienen implementaciones integradas para pruebas host; no deben confundirse con tareas ejecutadas en el kernel. ADR-008 acepta el contrato cooperativo; A3 lo implementa en arquitectura y lo consume desde una demo privada de core. La integración con procesos e IRQ pertenece a J2. Memoria y arranque sí tienen las implementaciones descritas arriba. Una declaración no es un servicio del kernel utilizable.
+Layout compartido BootInfo; identificadores, estados y métricas de procesos; políticas, control y métricas del planificador; métricas de memoria, sincronización y llamadas; pánico, invariantes y registro. Las APIs de procesos y selección RR ya tienen implementaciones integradas para pruebas host; no deben confundirse con tareas ejecutadas en el kernel. ADR-008 acepta el contrato cooperativo; A3 lo implementa en arquitectura y lo consume desde una demo privada de core. J2 implementa la integración con procesos e IRQ conforme a ADR-009. Memoria y arranque sí tienen las implementaciones descritas arriba. Una declaración no es un servicio del kernel utilizable.
 
 ## Problemas conocidos
 
@@ -33,14 +33,14 @@ Layout compartido BootInfo; identificadores, estados y métricas de procesos; po
 
 ## Ramas y áreas de trabajo
 
-A1/A2, B1/J1 y B2/B3 están integrados en `main`. La rama `docs/runtime-interfaces` publica el contrato C0 sobre `61d04e9`. La rama `feature/context-switch`, basada en C0, implementa A3 sin integrar todavía en `main`; D1–D6 de ADR-008 ya fueron aprobados por el usuario. Los roles del OS son A = sandra-aliaga y B = KarlaBedregal; los roles del bootloader siguen pendientes de vincular a cuentas. Ser responsable no da exclusividad de edición; acordar archivos antes de trabajar.
+C0/A3 están integrados en `main` mediante PR #29/#30. La rama `feature/preemptive-scheduler` prepara J2 sobre `35a6ddb`, sin modificar el checkout principal. A es sandra-aliaga y B es KarlaBedregal; J2 es compartido. Los roles del loader siguen pendientes de vincular.
 
 ## Próximas tareas recomendadas
 
-1. Leer el contrato v1 y ADR-004 en ambos equipos; coordinar archivos y tareas.
-2. Revisar e integrar el contrato C0 de ADR-008, con D1–D6 aprobados, y revisar la demo cooperativa A3.
-3. Integrar A3 tras C0 y continuar J2, conectando procesos y selección antes de preempción. El equipo del loader debe validar el mismo ELF mediante su ruta propia.
-4. Verificar la protección y los checks obligatorios de `main` según [CI.md](CI.md). Las PRs #25/#26 pasaron ambos jobs antes de integrarse; ese resultado no demuestra ejecución de tareas.
+1. Revisar J2 y sus pruebas de cooperación, preempción, bloqueo/despertar e idle.
+2. Tras integrar J2, B4 añade demos y snapshots de ejecución; J3 estabiliza el primer hito.
+3. El equipo del loader debe validar el mismo ELF mediante su ruta propia.
+4. Verificar protección y checks obligatorios de `main` según [CI.md](CI.md).
 
 ## Interfaces que deben preservarse
 
@@ -100,7 +100,7 @@ Validación B1/J1: `make test` pasó tres suites host, ELF y siete recorridos QE
 
 ## Validación continua
 
-El workflow de [CI.md](CI.md) comprueba formato, contratos, suites host, ELF, análisis y ocho recorridos QEMU en compilaciones limpias con GCC 13/14. Análisis usa Ubuntu 24.04; arranque usa Ubuntu 26.04 con QEMU reciente. El perfil requiere QEMU 9.0 o posterior por la corrección de IRQ PIC con APIC globalmente desactivado. Se reprodujo el bloqueo de QEMU 8.2 y el éxito con QEMU 11.1 usando el mismo ELF de GCC 14 y firmware. Los resultados remotos deben consultarse en los checks del commit publicado. CI conserva ELF y logs como artefactos; la protección de `main` requiere configurar ambos checks como obligatorios en GitHub.
+El workflow de [CI.md](CI.md) comprueba formato, contratos, suites host, ELF, análisis y diez recorridos QEMU en compilaciones limpias con GCC 13/14. Análisis usa Ubuntu 24.04; arranque usa Ubuntu 26.04 con QEMU reciente. El perfil requiere QEMU 9.0 o posterior por la corrección de IRQ PIC con APIC globalmente desactivado. Se reprodujo el bloqueo de QEMU 8.2 y el éxito con QEMU 11.1 usando el mismo ELF de GCC 14 y firmware. Los resultados remotos deben consultarse en los checks del commit publicado. CI conserva ELF y logs como artefactos; la protección de `main` requiere configurar ambos checks como obligatorios en GitHub.
 
 ## B2/B3 integrados y correcciones de validación
 
@@ -121,3 +121,25 @@ recorridos QEMU, incluido el marcador
 El entorno usa GCC 16.2.1 y QEMU 11.1.2; consultar [A3_RUNBOOK.md](boot/A3_RUNBOOK.md).
 La aprobación e integración de las PR y los checks remotos se verifican en GitHub;
 esta evidencia local no acredita todavía J2 ni los runners de CI.
+
+## J2 en revisión (2026-10-17)
+
+Process posee recursos estáticos de tareas y rechaza liberar su pila mientras estén en
+Running. El coordinador aplica estados y liberación después de volver a su pila; RR
+selecciona por la API pública. El PIT solo entrega ticks. El hook posterior al EOI
+suspende la continuación manteniendo vivo el frame IRQ completo y reanuda con `iretq`.
+
+Las demos QEMU de cooperación e IRQ pasaron localmente: la primera comprueba turnos,
+bloqueo/despertar, idle y dos terminaciones; la segunda comprueba una tarea sin yield,
+preservación de registros y dos terminaciones. La suite host nueva comprueba capacidad,
+errores, recursos y rechazo de terminación en Running. Los resultados completos y CI se
+registran en la PR; no se presenta una variante cooperativa como preempción terminada.
+
+La primera integración detectó inicialización global dinámica de RR sin runtime C++;
+se sustituyó por selección explícita y el linker rechaza constructores globales.
+Pilas estáticas sin guarda, una CPU y el espacio de direcciones compartido siguen
+siendo límites del perfil; no hay aislamiento de usuario ni validación del loader propio.
+
+Validación de esta rama: formato, siete suites host, ELF, diez recorridos QEMU y ambos
+hooks pasaron localmente con GCC 16.2.1 y QEMU 11.1.2. El análisis y los checks remotos
+se informan en la PR. Una ejecución local no acredita los runners GCC 13/14.

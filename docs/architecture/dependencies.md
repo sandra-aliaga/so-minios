@@ -1,6 +1,6 @@
 # Dirección de dependencias
 
-En el diagrama, `A -> B` significa que **A puede usar la API pública de B**. Por ejemplo, `scheduler -> process` permite que el planificador llame a funciones públicas del gestor de procesos. La flecha `->` indica esa dependencia; no representa el orden de ejecución ni permite incluir headers privados. Estas son dependencias previstas, todavía no implementadas.
+En el diagrama, `A -> B` significa que **A puede usar la API pública de B**. Por ejemplo, `scheduler -> process` permite que el planificador llame a funciones públicas del gestor de procesos. La flecha `->` indica esa dependencia; no representa el orden de ejecución ni permite incluir headers privados. Las fronteras se conservan al integrar; J2 implementa la ruta scheduler → process/arquitectura/timer de ADR-009.
 
 ```text
 boot/custom o adaptador Limine -> BootInfo compartido
@@ -23,7 +23,7 @@ El código de inicialización coordina los módulos. Los módulos inicializados 
 
 ## Evitar ciclos entre procesos y planificador
 
-El gestor de procesos posee transiciones de estado y publica identificadores y metadatos estables. El mecanismo del planificador coordina el despacho y llama a la API de procesos. Las llamadas que bloquean, operaciones de sincronización y manejadores de interrupciones llegan al planificador mediante una entrada explícita de coordinación; `process` no importa su implementación. Los eventos pueden devolverse al coordinador o entregarse mediante un callback acordado. El protocolo concreto está pendiente y debe documentarse antes de implementar.
+El gestor de procesos posee transiciones de estado y publica identificadores y metadatos estables. El mecanismo del planificador coordina el despacho y llama a la API de procesos. Las llamadas que bloquean, operaciones de sincronización y manejadores de interrupciones llegan al planificador mediante una entrada explícita de coordinación; `process` no importa su implementación. Los eventos pueden devolverse al coordinador o entregarse mediante un callback acordado. ADR-009 concreta el protocolo de J2: frame IRQ retenido, hook posterior al EOI y transiciones en la pila del dispatcher.
 
 Las políticas reciben candidatos elegibles y devuelven una selección. No leen la tabla de procesos, no llaman al monitor y no realizan cambios de contexto. La coordinación de bloqueo y despertar debe preservar atómicamente las invariantes de estados y colas según el contrato de concurrencia futuro.
 

@@ -2,7 +2,7 @@
 
 ## Empezar por el contexto del repositorio
 
-Antes de realizar cambios importantes, leer `README.md`, `CONTRIBUTING.md`, `docs/CURRENT_STATE.md`, los documentos de arquitectura y ADRs relevantes y el README del módulo afectado. Leer `docs/AGENT_HANDOFF.md` al continuar otra sesión. El estado vigente está en docs/CURRENT_STATE.md: A1/A2 y B1/J1 están integrados; B2/B3 están integrados como lógica host y los contratos de A3/J2 siguen pendientes. Los contratos con declaraciones no son implementaciones funcionales y las pruebas host no demuestran ejecución de tareas.
+Antes de realizar cambios importantes, leer `README.md`, `CONTRIBUTING.md`, `docs/CURRENT_STATE.md`, los documentos de arquitectura y ADRs relevantes y el README del módulo afectado. Leer `docs/AGENT_HANDOFF.md` al continuar otra sesión. El estado vigente está en docs/CURRENT_STATE.md: A1/A2 y B1/J1 están integrados; C0/A3 y B2/B3 están integrados; J2 conecta tareas en variantes de cooperación y preempción según ADR-009. Los contratos con declaraciones no son implementaciones funcionales y las pruebas host no demuestran ejecución de tareas.
 
 ## Arquitectura y colaboración
 

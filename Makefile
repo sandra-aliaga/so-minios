@@ -19,7 +19,7 @@ kernel: configure
 	python3 scripts/check-elf.py $(BUILD_DIR)/kernel-normal.elf
 
 smoke: configure
-	$(CMAKE) --build $(BUILD_DIR) --target kernel_normal kernel_bad_magic kernel_bad_map kernel_exception kernel_protection kernel_nmi kernel_page_fault kernel_context
+	$(CMAKE) --build $(BUILD_DIR) --target kernel_normal kernel_bad_magic kernel_bad_map kernel_exception kernel_protection kernel_nmi kernel_page_fault kernel_context kernel_cooperative kernel_preemptive
 	python3 scripts/smoke-qemu.py --build-dir $(BUILD_DIR)
 
 test: check kernel smoke

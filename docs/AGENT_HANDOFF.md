@@ -6,7 +6,7 @@ Leer, en orden, los siguientes archivos desde la raíz del repositorio: `README.
 
 ## Arquitectura y fase
 
-MiniOS es un kernel educativo original x86-64, monolítico modular, en C++ y Assembly, previsto para QEMU. No copiar código xv6. A1/A2 y B1/J1 están integrados: entrada ELF/Limine, BootInfo, COM1, GDT/IDT/TSS/IST, timer, asignador físico y tablas/pila propias. PR #28 corrige el enlace de símbolos y registra reproducción en WSL2. B2/B3 están integrados mediante PR #25/#26 y solo prueban lógica host; no ejecutan tareas. ADR-008 tiene D1–D6 aceptados para C0 y declara el contrato público de contextos de A3. A3 implementa ese contrato en una demo aislada de dos pilas estáticas; consultar `docs/boot/A3_RUNBOOK.md`. El loader propio, programas de usuario y métricas de ejecución real siguen pendientes. El estado y las comprobaciones verificadas están en `docs/CURRENT_STATE.md`.
+MiniOS es un kernel educativo original x86-64, monolítico modular, en C++ y Assembly, previsto para QEMU. No copiar código xv6. A1/A2 y B1/J1 están integrados: entrada ELF/Limine, BootInfo, COM1, GDT/IDT/TSS/IST, timer, asignador físico y tablas/pila propias. PR #28 corrige el enlace de símbolos y registra reproducción en WSL2. B2/B3 están integrados mediante PR #25/#26; J2 conecta su lógica al ejecutable en las variantes de cooperación y preempción. ADR-008 tiene D1–D6 aceptados para C0 y declara el contrato público de contextos de A3. A3 implementa ese contrato en una demo aislada de dos pilas estáticas; consultar `docs/boot/A3_RUNBOOK.md`. El loader propio y programas de usuario siguen pendientes; J2 añade contadores de despachos y preempciones. El estado y las comprobaciones verificadas están en `docs/CURRENT_STATE.md`.
 
 ## APIs públicas
 
@@ -42,7 +42,7 @@ La falta de recursos y las solicitudes inválidas necesitan errores explícitos.
 
 ## Compilación y pruebas
 
-Ejecutar desde la raíz `make format`, `make format-check`, `make check` y `make lint`. Requisitos: Make, CMake, equipo x86-64 con GCC/Clang y headers C++17, Python 3, clang-format, clang-tidy y Ruff. Se compilan headers por separado en modo freestanding y se comprueban offsets y tamaños de arranque. Las pruebas host integradas están en `tests/contracts`, `tests/memory`, `tests/scheduler` y `tests/integration`. Los benchmarks siguen como estructura inicial. `make test` comprueba contratos, suites host, ELF y ocho arranques QEMU. `make check` construye `host_checks`; registrar allí las dependencias de cada suite nueva. Consultar [CI.md](CI.md) para el workflow y su activación en GitHub. `linker.ld` fija el layout ejecutable; consultar A1_RUNBOOK.md.
+Ejecutar desde la raíz `make format`, `make format-check`, `make check` y `make lint`. Requisitos: Make, CMake, equipo x86-64 con GCC/Clang y headers C++17, Python 3, clang-format, clang-tidy y Ruff. Se compilan headers por separado en modo freestanding y se comprueban offsets y tamaños de arranque. Las pruebas host integradas están en `tests/contracts`, `tests/memory`, `tests/scheduler` y `tests/integration`. Los benchmarks siguen como estructura inicial. `make test` comprueba contratos, suites host, ELF y diez arranques QEMU. `make check` construye `host_checks`; registrar allí las dependencias de cada suite nueva. Consultar [CI.md](CI.md) para el workflow y su activación en GitHub. `linker.ld` fija el layout ejecutable; consultar A1_RUNBOOK.md.
 
 El usuario inicializó Git en `main` y registró la base inicial. Instaló el hook local `.git/hooks/pre-commit`, cuya existencia y permiso de ejecución se verificaron. Esta sesión monta `.git` en solo lectura: reinstalar con `make hooks` desde una terminal local con escritura. Ambos hooks pasaron con `prek run --files` sobre los archivos C++/Python, CMakeLists.txt y Makefile, usando `PREK_HOME=/tmp/minios-prek` para la caché. `--all-files` solo comprueba archivos registrados; las guías nuevas necesitan commit para entrar en esa comprobación.
 
@@ -50,7 +50,7 @@ El usuario inicializó Git en `main` y registró la base inicial. Instaló el ho
 
 `boot/custom` y el adaptador Limine de arquitectura pueden avanzar por separado usando BootInfo v1 y el perfil de ADR-004. La entrada común es `_start`; Limine usa su solicitud Entry Point para entrar al adaptador `limine_entry`, que normaliza el contrato antes de saltar a `_start`. Los subsistemas genéricos pueden preparar diseños acotados y pruebas de lógica pura contra contratos documentados; ningún módulo inventa estructuras de otro responsable. Acordar archivos antes de editar en paralelo. Las funciones superiores requieren mecanismos inferiores; no implementar planificación completa antes del cambio de contexto.
 
-Pendiente: integrar las PR de C0/A3, loader propio y ejecución/preempción J2; conexión de B2/B3 al kernel ejecutable; sincronización frente a IRQ, coherencia de métricas, ABI de usuario y experimentos. El timer ya está integrado y PR #28 registra reproducción en WSL2. Registrar decisiones en ADRs, no ocultarlas en código. Actualizar CURRENT_STATE.md después de cada hito relevante.
+C0/A3 están integrados por PR #29/#30. J2 conecta B2/B3 al ejecutable con cooperación, bloqueo/despertar e idle y preempción al retorno de IRQ; consultar ADR-009 y J2_RUNBOOK. Pendiente: revisión/integración de J2, loader propio; sincronización frente a IRQ, coherencia de métricas, ABI de usuario y experimentos. El timer ya está integrado y PR #28 registra reproducción en WSL2. Registrar decisiones en ADRs, no ocultarlas en código. Actualizar CURRENT_STATE.md después de cada hito relevante.
 
 ## Perfil de arranque aceptado
 
@@ -79,3 +79,11 @@ A1 integrado en PR #22. Consultar A2_RUNBOOK.md y ADR-006: GDT/TSS/IST, IRQ y ti
 ## Continuar después de B1/J1
 
 Consultar J1_RUNBOOK.md y ADR-007. El bitmap permanece en Kernel; solo operar memoria de manera serializada (IF=0 en una CPU). La entrada ya abandona tablas/pila heredadas y recupera BootloaderReclaimable después de copiar datos y eliminar respuestas Limine. `boot_snapshot` conserva un mapa histórico, no la lista libre. C0 sigue abierto para contextos/tareas. B2/B3 ya están integrados como lógica host; usar ADR-008, cuyos acuerdos D1–D6 ya están aprobados, para los contratos de A3/J2.
+
+## Continuar después de J2
+
+Leer ADR-009 y J2_RUNBOOK. Los recursos/contextos pertenecen a process; el coordinador
+usa APIs públicas y una pila propia. No liberar una pila Running, no mezclar tareas
+externas al runtime y no cambiar de pila desde el callback PIT. La única ruta IRQ
+permitida es el hook posterior al EOI con frame completo retenido. Las operaciones de
+B2/B3 siguen requiriendo IF=0. Los checks incluyen siete suites host y diez recorridos.

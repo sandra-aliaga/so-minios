@@ -10,6 +10,14 @@ from prepare_image import prepare_image
 from qemu import ROOT, qemu_command, qemu_environment
 
 CASES = {
+    "cooperative": (
+        "MINIOS_BOOT_OK",
+        "MINIOS_SCHED_COOP_OK tasks=2 turns=8 block=ok wake=ok idle=ok exited=2",
+    ),
+    "preemptive": (
+        "MINIOS_BOOT_OK",
+        "MINIOS_PREEMPT_OK tasks=2 no_yield=1 registers=ok states=ok exited=2",
+    ),
     "context": (
         "MINIOS_BOOT_OK",
         "MINIOS_MEMORY_SWITCH_OK",
