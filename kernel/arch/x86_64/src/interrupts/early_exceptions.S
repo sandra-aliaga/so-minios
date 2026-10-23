@@ -152,16 +152,26 @@ exception_31:
     pushq $31
     jmp exception_common
 exception_common:
+    push %rax
+    push %rbx
+    push %rcx
+    push %rdx
+    push %rbp
+    push %rsi
+    push %rdi
+    push %r8
+    push %r9
+    push %r10
+    push %r11
+    push %r12
+    push %r13
+    push %r14
+    push %r15
     cld
-    mov (%rsp), %rdi
-    mov 8(%rsp), %rsi
-    mov 16(%rsp), %rdx
+    mov %rsp, %rdi
     and $-16, %rsp
-    call early_exception_handler
-1:
-    cli
-    hlt
-    jmp 1b
+    call user_fault_dispatch
+    ud2
 .section .rodata
 .global early_exception_stubs
 .align 8

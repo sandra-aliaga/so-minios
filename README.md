@@ -6,7 +6,7 @@ Su filosofía educativa sigue a xv6: subsistemas pequeños, fronteras explícita
 
 ## Estado actual
 
-**Base actual: arranque, memoria propia y tareas de kernel con Round Robin.** A1/A2 y B1/J1 aportan ELF/Limine, BootInfo, COM1, GDT/IDT/TSS, PIT y memoria propia. B2/B3 y A3 están integrados; J2 conecta estados, contextos y selección RR en dos variantes de prueba: cooperación con bloqueo/despertar e idle, y preempción de una tarea sin `yield`. Son tareas de kernel en una CPU, con pilas estáticas y espacio de direcciones compartido. La ejecución de usuario, shell y loader propio siguen pendientes. Consultar [J2_RUNBOOK.md](docs/boot/J2_RUNBOOK.md), [A3_RUNBOOK.md](docs/boot/A3_RUNBOOK.md), [J1_RUNBOOK.md](docs/boot/J1_RUNBOOK.md) y [CURRENT_STATE.md](docs/CURRENT_STATE.md).
+**Base actual: arranque, memoria propia y tareas de kernel con Round Robin.** A1/A2 y B1/J1 aportan ELF/Limine, BootInfo, COM1, GDT/IDT/TSS, PIT y memoria propia. B2/B3 y A3 están integrados; J2 conecta estados, contextos y selección RR en dos variantes de prueba: cooperación con bloqueo/despertar e idle, y preempción de una tarea sin `yield`. Son tareas de kernel en una CPU, con pilas estáticas y espacio de direcciones compartido. A4 añade una demo CPL 3 con llamadas `int 0x80` y fallos de usuario recuperados; procesos de usuario completos, servicios B6, shell y loader propio siguen pendientes. Consultar [A4_RUNBOOK.md](docs/kernel/A4_RUNBOOK.md), [J2_RUNBOOK.md](docs/boot/J2_RUNBOOK.md), [A3_RUNBOOK.md](docs/boot/A3_RUNBOOK.md), [J1_RUNBOOK.md](docs/boot/J1_RUNBOOK.md) y [CURRENT_STATE.md](docs/CURRENT_STATE.md).
 
 ## Arquitectura
 
@@ -76,7 +76,7 @@ make kernel
 make test
 ```
 
-`make format` modifica el formato de los archivos fuente. `make format-check` comprueba sin modificarlos. `make check` incluye aserciones de layout y siete suites host de validación, memoria, procesos, Round Robin y recursos/contextos de tareas. `make kernel` genera y valida el ELF; `make test` añade los diez recorridos reales de QEMU. `make lint` analiza los scripts y las unidades de la base de compilación.
+`make format` modifica el formato de los archivos fuente. `make format-check` comprueba sin modificarlos. `make check` incluye aserciones de layout y ocho suites host de validación, memoria, procesos, Round Robin y recursos/contextos de tareas. `make kernel` genera y valida el ELF; `make test` añade los once recorridos reales de QEMU. `make lint` analiza los scripts y las unidades de la base de compilación.
 
 ```sh
 make image
@@ -84,7 +84,7 @@ make run
 make debug
 ```
 
-Estos comandos preparan la carpeta EFI, ejecutan QEMU o lo dejan pausado para GDB. Limine 12.9.3 y su protocolo están fijados; consultar el runbook para firmware, logs y límites. El arranque del loader UEFI propio sigue pendiente. La ABI de usuario se definirá para las fases de procesos y llamadas al sistema. Consulta la [planificación](docs/planning.md).
+Estos comandos preparan la carpeta EFI, ejecutan QEMU o lo dejan pausado para GDB. Limine 12.9.3 y su protocolo están fijados; consultar el runbook para firmware, logs y límites. El arranque del loader UEFI propio sigue pendiente. ADR-010 concreta la ABI de prueba; B5/B6 completarán procesos y servicios de usuario. Consulta la [planificación](docs/planning.md).
 
 ## Organización del trabajo
 

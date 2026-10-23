@@ -57,3 +57,10 @@ El adaptador de boot actúa como orquestador de entrada: traduce Limine y llama 
 A2 se explica en [ADR-006](../../../docs/decisions/ADR-006-a2-interrupts-and-timer.md) y su [runbook](../../../docs/boot/A2_RUNBOOK.md).
 
 J1 usa `paging.hpp` y callbacks de proveedor conectados por core; no importa el bitmap del asignador. Ver [ADR-007](../../../docs/decisions/ADR-007-physical-pages-and-owned-paging.md).
+
+## Entrada de usuario A4
+
+`user_mode.hpp` publica la entrada aislada CPL 3 y el callback de `int 0x80`. Los registros,
+pilas, selectores y recuperación de fallos pertenecen a arquitectura; B6 define servicios.
+`PagePermissions.user` es false por defecto y el mapeador conserva hojas supervisoras.
+Consultar [ADR-010](../../../docs/decisions/ADR-010-user-entry-and-call-abi.md).

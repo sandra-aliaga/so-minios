@@ -59,6 +59,20 @@ int main() {
            data.permissions.uncached);
     assert(!tables.translate(0).present);
     assert(!tables.translate(0x800000000000ULL).present);
+    assert(!text.permissions.user && !data.permissions.user);
+    assert(!tables.map(kKernel + 8192, 0x102000, {false, true, false, true}));
+    // Promover los ancestros U/S no debe abrir una hoja supervisora vecina.
+    assert(tables.map(0x401000, 0x103000, {true, false, false}));
+    assert(tables.map(0x400000, 0x102000, {false, true, false, true}));
+    const auto user_text = tables.translate(0x400000);
+    assert(user_text.present && user_text.permissions.user && user_text.permissions.executable &&
+           !user_text.permissions.writable);
+    assert(!tables.translate(0x401000).permissions.user);
+    assert(!tables.translate(kKernel).permissions.user);
+    assert(tables.map(0x800000, 0x104000, {true, false, false, true}));
+    const auto user_stack = tables.translate(0x800000);
+    assert(user_stack.permissions.user && user_stack.permissions.writable &&
+           !user_stack.permissions.executable);
     tables.discard();
     assert(pool.live == 0 && tables.root() == 0);
     pool.limit = 2;

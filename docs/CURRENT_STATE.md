@@ -2,11 +2,14 @@
 
 ## Fase actual
 
-A1/A2, B1/J1, B2/B3 y C0/A3 están integrados. PR #29/#30 añadieron contrato y cambio cooperativo, con base `35a6ddb`. J2 conecta process, Round Robin y contextos al kernel en las variantes `cooperative` y `preemptive`; permanece en revisión hasta integrar su PR. La variante normal conserva la demo PIT. Consultar [J2_RUNBOOK.md](boot/J2_RUNBOOK.md) y [ADR-009](decisions/ADR-009-preemptive-runtime.md).
+A1/A2, B1/J1, B2/B3 y C0/A3 están integrados. PR #29/#30 añadieron contrato y cambio cooperativo, con base `35a6ddb`. J2 quedó integrado mediante PR #31 en `0180b43` y conecta process, Round Robin y contextos al kernel en las variantes `cooperative` y `preemptive`. La variante normal conserva la demo PIT. Consultar [J2_RUNBOOK.md](boot/J2_RUNBOOK.md) y [ADR-009](decisions/ADR-009-preemptive-runtime.md).
+
+A4 se implementa para revisión en `feature/user-entry`, con la ABI int 0x80 aprobada;
+consultar [A4_RUNBOOK.md](kernel/A4_RUNBOOK.md).
 
 ## Qué compila
 
-`make check` compila todas las cabeceras públicas y ejecuta siete suites host (validador, asignador físico, paginación, procesos, Round Robin, preparación de contextos y recursos de tareas); `make kernel` produce ELF64 ET_EXEC original desde 0xffffffff80000000 y verifica su layout. GCC 16.2.1, C++17 freestanding, sin libc/libstdc++ enlazadas, excepciones, RTTI, red zone, PIE ni SIMD. Reproducido también en Ubuntu 26.04 (WSL2) con g++-16 y g++-15. Las declaraciones `extern "C"` de símbolos de `linker.ld` o del Assembly deben quedar fuera de namespaces anónimos: dentro, GCC las mangla y el ELF no enlaza; el resultado depende de la versión del compilador (GCC PR c++/70476). clang-tidy analiza C/C++ y sus variantes; Assembly se verifica al ensamblar y ejecutar.
+`make check` compila todas las cabeceras públicas y ejecuta ocho suites host (validador, asignador físico, paginación, procesos, Round Robin, preparación de contextos, recursos de tareas y ABI de usuario); `make kernel` produce ELF64 ET_EXEC original desde 0xffffffff80000000 y verifica su layout. GCC 16.2.1, C++17 freestanding, sin libc/libstdc++ enlazadas, excepciones, RTTI, red zone, PIE ni SIMD. Reproducido también en Ubuntu 26.04 (WSL2) con g++-16 y g++-15. Las declaraciones `extern "C"` de símbolos de `linker.ld` o del Assembly deben quedar fuera de namespaces anónimos: dentro, GCC las mangla y el ELF no enlaza; el resultado depende de la versión del compilador (GCC PR c++/70476). clang-tidy analiza C/C++ y sus variantes; Assembly se verifica al ensamblar y ejecutar.
 
 Los targets del kernel fijan `-march=x86-64 -mtune=generic` para no heredar instrucciones
 como BMI2 del compilador host que `qemu64` no soporta. El límite SIMD por sí solo no fija
@@ -14,11 +17,11 @@ la ISA. Consultar ADR-005 y [CI.md](CI.md) para el diagnóstico observado en Ubu
 
 ## Qué se ejecuta
 
-`make run` muestra salida COM1 real en QEMU q35/TCG, una CPU, 256 MiB y OVMF. `make smoke` prueba diez recorridos: tareas cooperativas, tareas preemptivas, contextos cooperativos aislados, normal, magic inválido, mapa sin reserva, UD2, protección general, vector NMI por software y fallo de página. El caso normal comprueba memoria propia y diez ticks PIT; no demuestra tareas ni preempción. `make image` prepara carpeta EFI, no ISO. `make debug` configura QEMU pausado para GDB; no se afirma una sesión interactiva GDB probada.
+`make run` muestra salida COM1 real en QEMU q35/TCG, una CPU, 256 MiB y OVMF. `make smoke` prueba once recorridos: modo usuario y llamadas, tareas cooperativas, tareas preemptivas, contextos cooperativos aislados, normal, magic inválido, mapa sin reserva, UD2, protección general, vector NMI por software y fallo de página. El caso normal comprueba memoria propia y diez ticks PIT; no demuestra tareas ni preempción. `make image` prepara carpeta EFI, no ISO. `make debug` configura QEMU pausado para GDB; no se afirma una sesión interactiva GDB probada.
 
 ## Subsistemas implementados
 
-Entrada/adaptador Limine, diagnóstico IDT fatal mínimo, COM1, logger con sink reemplazable, pánico/invariantes, validador puro y runtime mínimo memcpy/memset. A2 añade GDT/TSS/IST propias, IRQ PIC y timer PIT. La entrada conserva inicialmente tablas y pila del loader; J1 las abandona antes de recuperar su memoria. B1/J1 añaden asignador físico y paginación propia. B2/B3 implementan lógica de procesos y selección RR probada en host; A3 ejecuta contextos cooperativos en una demo aislada. J2 conecta esos módulos en variantes reales con cooperación y preempción por timer. Shell y ejecución de usuario siguen pendientes.
+Entrada/adaptador Limine, diagnóstico IDT fatal mínimo, COM1, logger con sink reemplazable, pánico/invariantes, validador puro y runtime mínimo memcpy/memset. A2 añade GDT/TSS/IST propias, IRQ PIC y timer PIT. La entrada conserva inicialmente tablas y pila del loader; J1 las abandona antes de recuperar su memoria. B1/J1 añaden asignador físico y paginación propia. B2/B3 implementan lógica de procesos y selección RR probada en host; A3 ejecuta contextos cooperativos en una demo aislada. J2 conecta esos módulos en variantes reales con cooperación y preempción por timer. A4 añade ejecución CPL 3 aislada y frontera de llamadas de prueba; shell, servicios B6 y procesos de usuario B5 siguen pendientes.
 
 ## Subsistemas con declaraciones iniciales
 
@@ -33,12 +36,12 @@ Layout compartido BootInfo; identificadores, estados y métricas de procesos; po
 
 ## Ramas y áreas de trabajo
 
-C0/A3 están integrados en `main` mediante PR #29/#30. La rama `feature/preemptive-scheduler` prepara J2 sobre `35a6ddb`, sin modificar el checkout principal. A es sandra-aliaga y B es KarlaBedregal; J2 es compartido. Los roles del loader siguen pendientes de vincular.
+C0/A3 están integrados en `main` mediante PR #29/#30. J2 está integrado mediante PR #31; la rama `feature/user-entry` prepara A4 sobre `0180b43`. A es sandra-aliaga y B es KarlaBedregal; J2 es compartido. Los roles del loader siguen pendientes de vincular.
 
 ## Próximas tareas recomendadas
 
-1. Revisar J2 y sus pruebas de cooperación, preempción, bloqueo/despertar e idle.
-2. Tras integrar J2, B4 añade demos y snapshots de ejecución; J3 estabiliza el primer hito.
+1. Revisar A4, su contrato `int 0x80` y las pruebas de retorno y fallos de usuario.
+2. B4 puede avanzar en paralelo con demos/snapshots; J3 requiere completar B4.
 3. El equipo del loader debe validar el mismo ELF mediante su ruta propia.
 4. Verificar protección y checks obligatorios de `main` según [CI.md](CI.md).
 
@@ -100,7 +103,7 @@ Validación B1/J1: `make test` pasó tres suites host, ELF y siete recorridos QE
 
 ## Validación continua
 
-El workflow de [CI.md](CI.md) comprueba formato, contratos, suites host, ELF, análisis y diez recorridos QEMU en compilaciones limpias con GCC 13/14. Análisis usa Ubuntu 24.04; arranque usa Ubuntu 26.04 con QEMU reciente. El perfil requiere QEMU 9.0 o posterior por la corrección de IRQ PIC con APIC globalmente desactivado. Se reprodujo el bloqueo de QEMU 8.2 y el éxito con QEMU 11.1 usando el mismo ELF de GCC 14 y firmware. Los resultados remotos deben consultarse en los checks del commit publicado. CI conserva ELF y logs como artefactos; la protección de `main` requiere configurar ambos checks como obligatorios en GitHub.
+El workflow de [CI.md](CI.md) comprueba formato, contratos, suites host, ELF, análisis y once recorridos QEMU en compilaciones limpias con GCC 13/14. Análisis usa Ubuntu 24.04; arranque usa Ubuntu 26.04 con QEMU reciente. El perfil requiere QEMU 9.0 o posterior por la corrección de IRQ PIC con APIC globalmente desactivado. Se reprodujo el bloqueo de QEMU 8.2 y el éxito con QEMU 11.1 usando el mismo ELF de GCC 14 y firmware. Los resultados remotos deben consultarse en los checks del commit publicado. CI conserva ELF y logs como artefactos; la protección de `main` requiere configurar ambos checks como obligatorios en GitHub.
 
 ## B2/B3 integrados y correcciones de validación
 
@@ -122,7 +125,7 @@ El entorno usa GCC 16.2.1 y QEMU 11.1.2; consultar [A3_RUNBOOK.md](boot/A3_RUNBO
 La aprobación e integración de las PR y los checks remotos se verifican en GitHub;
 esta evidencia local no acredita todavía J2 ni los runners de CI.
 
-## J2 en revisión (2026-10-17)
+## J2 integrado y aceptado (2026-10-22)
 
 Process posee recursos estáticos de tareas y rechaza liberar su pila mientras estén en
 Running. El coordinador aplica estados y liberación después de volver a su pila; RR
@@ -143,3 +146,24 @@ siendo límites del perfil; no hay aislamiento de usuario ni validación del loa
 Validación de esta rama: formato, siete suites host, ELF, diez recorridos QEMU y ambos
 hooks pasaron localmente con GCC 16.2.1 y QEMU 11.1.2. El análisis y los checks remotos
 se informan en la PR. Una ejecución local no acredita los runners GCC 13/14.
+
+Aceptación J2: los cuatro criterios del issue #9 están comprobados por las demos de
+cooperación/preempción y la regresión; PR #31 integrada e issue cerrado, Project Done.
+CI del commit de merge `0180b43` pasó ambos jobs. A4 usa `int 0x80` por acuerdo explícito
+del usuario el 2026-10-22; no representa un dispatcher de servicios B6.
+
+## A4: modo usuario en revisión (2026-10-22)
+
+La rama `feature/user-entry` añade GDT de usuario, TSS.RSP0 y puerta DPL 3 en vector 0x80.
+El programa Assembly entra en CPL 3 con código RX y pila RW/NX, conserva registros/flags
+en llamadas y vuelve al supervisor al terminar. Siete casos de fallo de usuario prueban
+recuperación y validación del retorno, manteniendo fatales los fallos de kernel.
+El callback de prueba no es un dispatcher B6; no se conectan procesos de usuario a J2.
+Consultar [ADR-010](decisions/ADR-010-user-entry-and-call-abi.md) y
+[A4_RUNBOOK.md](kernel/A4_RUNBOOK.md). El kernel normal conserva la demo PIT; A4 utiliza
+una variante propia. Las páginas de usuario permanecen asignadas toda la demo y la pila
+de privilegios es estática con canarios; no se afirma gestión completa B5.
+
+Validación A4 local: ocho suites host, ELF, once recorridos QEMU, formato, análisis
+estático y ambos hooks. Se reprodujo con GCC 16.2.1 y QEMU 11.1.2. Los checks del commit
+publicado deben consultarse en la PR; este resultado local no acredita por sí solo CI.

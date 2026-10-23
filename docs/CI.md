@@ -9,7 +9,7 @@ limpio y sin caché de compilación: una prueba cuyo ejecutable no se construye 
 | Check | Entorno | Validación |
 |---|---|---|
 | Formato, contratos y análisis | Ubuntu 24.04, GCC 13, Python 3.12 | Formato, headers, suites host, ELF y clang-tidy 18 |
-| Arranque QEMU con GCC 14 | Ubuntu 26.04, GCC 14, QEMU y OVMF | Suites host, ELF y diez recorridos UEFI con una CPU |
+| Arranque QEMU con GCC 14 | Ubuntu 26.04, GCC 14, QEMU y OVMF | Suites host, ELF y once recorridos UEFI con una CPU |
 
 clang-format 22.1.8 y Ruff 0.16.4 están fijados para evitar diferencias de formato entre
 máquinas. Las acciones oficiales están fijadas a commits; sus versiones figuran en

@@ -78,6 +78,8 @@ set(kernel_sources
     kernel/arch/x86_64/src/paging/paging.cpp
     kernel/arch/x86_64/src/paging/activate.S
     kernel/arch/x86_64/src/cpu/context.cpp
+    kernel/arch/x86_64/src/user/user_mode.cpp
+    kernel/arch/x86_64/src/user/user_entry.S
     kernel/arch/x86_64/src/cpu/context.S
     kernel/core/src/memory_boot.cpp
     kernel/core/src/kernel_entry.cpp
@@ -87,7 +89,7 @@ set(kernel_sources
     kernel/debug/src/log.cpp
     kernel/drivers/terminal/src/serial.cpp
 )
-foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fault context cooperative preemptive)
+foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fault context cooperative preemptive user_mode)
     set(test_mode 0)
     if(mode STREQUAL "bad_magic")
         set(test_mode 1)
@@ -107,6 +109,8 @@ foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fau
         set(test_mode 8)
     elseif(mode STREQUAL "preemptive")
         set(test_mode 9)
+    elseif(mode STREQUAL "user_mode")
+        set(test_mode 10)
     endif()
     add_executable(kernel_${mode} ${kernel_sources})
     if(mode STREQUAL "context")
@@ -118,6 +122,10 @@ foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fau
             kernel/arch/x86_64/src/interrupts/verify_preemption.S
             kernel/process/src/process.cpp kernel/scheduler/src/scheduler.cpp
             kernel/scheduler/src/policies/round_robin.cpp kernel/scheduler/src/runtime.cpp)
+    endif()
+    if(mode STREQUAL "user_mode")
+        target_sources(kernel_${mode} PRIVATE kernel/core/src/user_demo.cpp
+            user/programs/demos/user_entry.S)
     endif()
     set_target_properties(kernel_${mode} PROPERTIES
         OUTPUT_NAME "kernel-${mode}" SUFFIX ".elf"
@@ -190,3 +198,9 @@ target_link_libraries(kernel_task_tests PRIVATE minios_contracts)
 target_compile_options(kernel_task_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
 add_test(NAME kernel_task COMMAND kernel_task_tests)
 add_dependencies(host_checks kernel_task_tests)
+
+add_executable(user_abi_tests tests/syscall/user_abi.cpp)
+target_link_libraries(user_abi_tests PRIVATE minios_contracts)
+target_compile_options(user_abi_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+add_test(NAME user_abi COMMAND user_abi_tests)
+add_dependencies(host_checks user_abi_tests)
