@@ -12,6 +12,7 @@ Los ADRs registran decisiones relevantes para que estudiantes y agentes no depen
 | [ADR-007](ADR-007-physical-pages-and-owned-paging.md) | Aceptado e integrado | Bitmap físico, tablas/pila propias y recuperación segura |
 | [ADR-006](ADR-006-a2-interrupts-and-timer.md) | Aceptado | GDT/TSS/IST propias, IRQ PIC y temporizador PIT |
 | [ADR-008](ADR-008-runtime-interfaces.md) | Aceptado e integrado | Contextos cooperativos, frame IRQ, estados y propiedad de pilas |
-| [ADR-009](ADR-009-preemptive-runtime.md) | Implementado para revisión | Coordinador, recursos de tareas y preempción al retorno de IRQ |
+| [ADR-009](ADR-009-preemptive-runtime.md) | Aceptado e integrado | Coordinador, recursos de tareas y preempción al retorno de IRQ |
+| [ADR-010](ADR-010-user-entry-and-call-abi.md) | ABI aprobada; implementación en revisión | Entrada CPL 3, int 0x80 y fallos de usuario |
 
-Usar [ADR-template.md](ADR-template.md) para nuevas decisiones relevantes. Marcar propuestas pendientes como `Propuesto`, no `Aceptado`. El toolchain de producción, modelo de concurrencia y ABI de llamadas al sistema siguen pendientes; consulta la [planificación](../planning.md). Los ADRs, las plantillas y toda la documentación se escriben en español.
+Usar [ADR-template.md](ADR-template.md) para nuevas decisiones relevantes. Marcar propuestas pendientes como `Propuesto`, no `Aceptado`. El toolchain de producción, modelo SMP y servicios completos de llamadas al sistema siguen pendientes; consulta la [planificación](../planning.md). Los ADRs, las plantillas y toda la documentación se escriben en español.

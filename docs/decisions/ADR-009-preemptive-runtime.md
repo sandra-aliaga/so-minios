@@ -2,7 +2,8 @@
 
 ## Estado
 
-Implementado para revisión en J2 / issue #9. Concreta la integración prevista por
+Aceptado e integrado mediante PR #31; aceptación verificada el 2026-10-22 para J2 / issue #9.
+Concreta la integración prevista por
 ADR-008 sin cambiar BootInfo ni convertir el contexto cooperativo en frame de IRQ.
 
 ## Propiedad y dependencias

@@ -18,11 +18,12 @@ struct __attribute__((packed)) Descriptor {
 static_assert(sizeof(Tss) == 104);
 static_assert(offsetof(Tss, ist) == 36);
 alignas(16) Tss tss;
-alignas(16) std::uint64_t gdt[5];
+alignas(16) std::uint64_t gdt[7];
 alignas(16) std::uint8_t double_fault_stack[16384];
 alignas(16) std::uint8_t nmi_stack[16384];
 extern "C" void load_kernel_gdt(const Descriptor* descriptor);
 } // namespace
+void set_privilege_stack(std::uint64_t stack_top) { tss.rsp[0] = stack_top; }
 void install_kernel_gdt() {
     tss = {};
     tss.ist[0] = reinterpret_cast<std::uint64_t>(double_fault_stack + sizeof(double_fault_stack));
@@ -35,6 +36,8 @@ void install_kernel_gdt() {
     gdt[2] = 0x00cf92000000ffffULL;
     gdt[3] = kLimit | ((base & 0xffffff) << 16) | (0x89ULL << 40) | (((base >> 24) & 0xff) << 56);
     gdt[4] = base >> 32;
+    gdt[5] = 0x00cff2000000ffffULL;
+    gdt[6] = 0x00affa000000ffffULL;
     const Descriptor descriptor{sizeof(gdt) - 1, reinterpret_cast<std::uint64_t>(gdt)};
     load_kernel_gdt(&descriptor);
 }

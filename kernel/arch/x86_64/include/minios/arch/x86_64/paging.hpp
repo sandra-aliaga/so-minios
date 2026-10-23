@@ -5,6 +5,7 @@ struct PagePermissions {
     bool writable;
     bool executable;
     bool uncached;
+    bool user = false;
 };
 struct PageTranslation {
     std::uint64_t physical;

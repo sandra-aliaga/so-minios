@@ -6,6 +6,7 @@ namespace minios::arch::x86_64 {
 // early_exceptions.S define esta tabla. Queda fuera del namespace anónimo para que GCC
 // no mangle el símbolo y el enlazado lo resuelva.
 extern "C" void* early_exception_stubs[32];
+extern "C" void user_call_entry();
 namespace {
 struct __attribute__((packed)) IdtEntry {
     std::uint16_t offset_low;
@@ -22,10 +23,20 @@ struct __attribute__((packed)) IdtDescriptor {
 };
 static_assert(sizeof(IdtEntry) == 16);
 static_assert(sizeof(IdtDescriptor) == 10);
-alignas(16) IdtEntry entries[48];
+alignas(16) IdtEntry entries[256];
 ExceptionSink exception_sink;
 } // namespace
 
+void install_user_gate() {
+    const auto address = reinterpret_cast<std::uint64_t>(user_call_entry);
+    entries[0x80] = {static_cast<std::uint16_t>(address),
+                     8,
+                     0,
+                     0xee,
+                     static_cast<std::uint16_t>(address >> 16),
+                     static_cast<std::uint32_t>(address >> 32),
+                     0};
+}
 void install_irq_gates() {
     extern void* irq_stubs[16] asm("irq_stubs");
     for (std::size_t i = 0; i < 48; ++i) {

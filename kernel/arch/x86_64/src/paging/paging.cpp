@@ -37,7 +37,8 @@ bool PageTables::initialize(TableProvider provider) {
 }
 bool PageTables::map(std::uint64_t va, std::uint64_t physical, PagePermissions permissions) {
     if (root_ == 0 || !canonical(va) || (va & 4095) != 0 || (physical & ~kAddress) != 0 ||
-        (permissions.writable && permissions.executable)) {
+        (permissions.writable && permissions.executable) ||
+        (permissions.user && va >= (1ULL << 47))) {
         return false;
     }
     auto current = root_;
@@ -54,6 +55,9 @@ bool PageTables::map(std::uint64_t va, std::uint64_t physical, PagePermissions p
             }
             entry = child | 3;
         }
+        if (permissions.user) {
+            entry |= 4;
+        }
         current = entry & kAddress;
     }
     auto* table = static_cast<std::uint64_t*>(provider_.access(provider_.context, current));
@@ -63,7 +67,7 @@ bool PageTables::map(std::uint64_t va, std::uint64_t physical, PagePermissions p
     auto& entry = table[(va >> 12) & 511];
     const auto value = physical | 1 | (permissions.writable ? 2ULL : 0ULL) |
                        (permissions.executable ? 0ULL : kNx) |
-                       (permissions.uncached ? 0x18ULL : 0ULL);
+                       (permissions.uncached ? 0x18ULL : 0ULL) | (permissions.user ? 4ULL : 0ULL);
     if ((entry & 1) != 0 && entry != value) {
         return false;
     }
@@ -75,6 +79,7 @@ PageTranslation PageTables::translate(std::uint64_t va) const {
         return {};
     }
     auto current = root_;
+    bool user = true;
     for (unsigned level = 4; level > 0; --level) {
         const auto* table =
             static_cast<const std::uint64_t*>(provider_.access(provider_.context, current));
@@ -85,9 +90,10 @@ PageTranslation PageTables::translate(std::uint64_t va) const {
         if ((entry & 1) == 0) {
             return {};
         }
+        user = user && (entry & 4) != 0;
         if (level == 1) {
             return {(entry & kAddress) | (va & 4095),
-                    {(entry & 2) != 0, (entry & kNx) == 0, (entry & 0x18) != 0},
+                    {(entry & 2) != 0, (entry & kNx) == 0, (entry & 0x18) != 0, user},
                     true};
         }
         current = entry & kAddress;
