@@ -4,12 +4,12 @@
 
 A1/A2, B1/J1, B2/B3 y C0/A3 están integrados. PR #29/#30 añadieron contrato y cambio cooperativo, con base `35a6ddb`. J2 quedó integrado mediante PR #31 en `0180b43` y conecta process, Round Robin y contextos al kernel en las variantes `cooperative` y `preemptive`. La variante normal conserva la demo PIT. Consultar [J2_RUNBOOK.md](boot/J2_RUNBOOK.md) y [ADR-009](decisions/ADR-009-preemptive-runtime.md).
 
-A4 se implementa para revisión en `feature/user-entry`, con la ABI int 0x80 aprobada;
+A4 quedó integrada mediante PR #32 en `2108362`, con la ABI int 0x80 aprobada;
 consultar [A4_RUNBOOK.md](kernel/A4_RUNBOOK.md).
 
 ## Qué compila
 
-`make check` compila todas las cabeceras públicas y ejecuta ocho suites host (validador, asignador físico, paginación, procesos, Round Robin, preparación de contextos, recursos de tareas y ABI de usuario); `make kernel` produce ELF64 ET_EXEC original desde 0xffffffff80000000 y verifica su layout. GCC 16.2.1, C++17 freestanding, sin libc/libstdc++ enlazadas, excepciones, RTTI, red zone, PIE ni SIMD. Reproducido también en Ubuntu 26.04 (WSL2) con g++-16 y g++-15. Las declaraciones `extern "C"` de símbolos de `linker.ld` o del Assembly deben quedar fuera de namespaces anónimos: dentro, GCC las mangla y el ELF no enlaza; el resultado depende de la versión del compilador (GCC PR c++/70476). clang-tidy analiza C/C++ y sus variantes; Assembly se verifica al ensamblar y ejecutar.
+`make check` compila todas las cabeceras públicas y ejecuta nueve suites host (validador, asignador físico, paginación, procesos, Round Robin, preparación de contextos, recursos de tareas, ABI de usuario y monitor); `make kernel` produce ELF64 ET_EXEC original desde 0xffffffff80000000 y verifica su layout. GCC 16.2.1, C++17 freestanding, sin libc/libstdc++ enlazadas, excepciones, RTTI, red zone, PIE ni SIMD. Reproducido también en Ubuntu 26.04 (WSL2) con g++-16 y g++-15. Las declaraciones `extern "C"` de símbolos de `linker.ld` o del Assembly deben quedar fuera de namespaces anónimos: dentro, GCC las mangla y el ELF no enlaza; el resultado depende de la versión del compilador (GCC PR c++/70476). clang-tidy analiza C/C++ y sus variantes; Assembly se verifica al ensamblar y ejecutar.
 
 Los targets del kernel fijan `-march=x86-64 -mtune=generic` para no heredar instrucciones
 como BMI2 del compilador host que `qemu64` no soporta. El límite SIMD por sí solo no fija
@@ -17,7 +17,7 @@ la ISA. Consultar ADR-005 y [CI.md](CI.md) para el diagnóstico observado en Ubu
 
 ## Qué se ejecuta
 
-`make run` muestra salida COM1 real en QEMU q35/TCG, una CPU, 256 MiB y OVMF. `make smoke` prueba once recorridos: modo usuario y llamadas, tareas cooperativas, tareas preemptivas, contextos cooperativos aislados, normal, magic inválido, mapa sin reserva, UD2, protección general, vector NMI por software y fallo de página. El caso normal comprueba memoria propia y diez ticks PIT; no demuestra tareas ni preempción. `make image` prepara carpeta EFI, no ISO. `make debug` configura QEMU pausado para GDB; no se afirma una sesión interactiva GDB probada.
+`make run` muestra salida COM1 real en QEMU q35/TCG, una CPU, 256 MiB y OVMF. `make smoke` prueba doce recorridos: observación B4, modo usuario y llamadas, tareas cooperativas, tareas preemptivas, contextos cooperativos aislados, normal, magic inválido, mapa sin reserva, UD2, protección general, vector NMI por software y fallo de página. El caso normal comprueba memoria propia y diez ticks PIT; no demuestra tareas ni preempción. `make image` prepara carpeta EFI, no ISO. `make debug` configura QEMU pausado para GDB; no se afirma una sesión interactiva GDB probada.
 
 ## Subsistemas implementados
 
@@ -32,7 +32,7 @@ Layout compartido BootInfo; identificadores, estados y métricas de procesos; po
 - Git y el hook ejecutable están inicializados; el usuario instaló el hook localmente. Esta sesión monta `.git` en solo lectura, así que las reinstalaciones requieren una terminal con escritura. Ambos hooks pasaron sobre archivos explícitos. La base ya está registrada en Git; `prek run --all-files` comprueba los archivos versionados. Las guías nuevas deben incluirse en el siguiente commit.
 - El contrato v1 se probó mediante Limine; el loader UEFI propio y pruebas entre ambas rutas siguen pendientes. El consumidor actual limita a 512 regiones y deja los opcionales sin publicar.
 - La carpeta FAT/QEMU es un artefacto de desarrollo; el empaquetado portable sigue pendiente. La reproducción en Windows mediante WSL2 ya se verificó: los siete recorridos QEMU pasan con OVMF de Ubuntu 26.04.
-- Sincronización, coherencia de instantáneas, eventos de procesos y ABI de usuario siguen abiertos; no pueden validarse mediante declaraciones.
+- Sincronización, eventos de procesos y servicios de usuario siguen abiertos; B4 concreta instantáneas en una CPU y A4 la ABI de entrada; no pueden validarse mediante declaraciones.
 
 ## Ramas y áreas de trabajo
 
@@ -41,7 +41,7 @@ C0/A3 están integrados en `main` mediante PR #29/#30. J2 está integrado median
 ## Próximas tareas recomendadas
 
 1. Revisar A4, su contrato `int 0x80` y las pruebas de retorno y fallos de usuario.
-2. B4 puede avanzar en paralelo con demos/snapshots; J3 requiere completar B4.
+2. B4 prepara demos/snapshots para revisión en feature/kernel-demo; J3 requiere su aceptación.
 3. El equipo del loader debe validar el mismo ELF mediante su ruta propia.
 4. Verificar protección y checks obligatorios de `main` según [CI.md](CI.md).
 
@@ -103,7 +103,7 @@ Validación B1/J1: `make test` pasó tres suites host, ELF y siete recorridos QE
 
 ## Validación continua
 
-El workflow de [CI.md](CI.md) comprueba formato, contratos, suites host, ELF, análisis y once recorridos QEMU en compilaciones limpias con GCC 13/14. Análisis usa Ubuntu 24.04; arranque usa Ubuntu 26.04 con QEMU reciente. El perfil requiere QEMU 9.0 o posterior por la corrección de IRQ PIC con APIC globalmente desactivado. Se reprodujo el bloqueo de QEMU 8.2 y el éxito con QEMU 11.1 usando el mismo ELF de GCC 14 y firmware. Los resultados remotos deben consultarse en los checks del commit publicado. CI conserva ELF y logs como artefactos; la protección de `main` requiere configurar ambos checks como obligatorios en GitHub.
+El workflow de [CI.md](CI.md) comprueba formato, contratos, suites host, ELF, análisis y doce recorridos QEMU en compilaciones limpias con GCC 13/14. Análisis usa Ubuntu 24.04; arranque usa Ubuntu 26.04 con QEMU reciente. El perfil requiere QEMU 9.0 o posterior por la corrección de IRQ PIC con APIC globalmente desactivado. Se reprodujo el bloqueo de QEMU 8.2 y el éxito con QEMU 11.1 usando el mismo ELF de GCC 14 y firmware. Los resultados remotos deben consultarse en los checks del commit publicado. CI conserva ELF y logs como artefactos; la protección de `main` requiere configurar ambos checks como obligatorios en GitHub.
 
 ## B2/B3 integrados y correcciones de validación
 
@@ -152,7 +152,7 @@ cooperación/preempción y la regresión; PR #31 integrada e issue cerrado, Proj
 CI del commit de merge `0180b43` pasó ambos jobs. A4 usa `int 0x80` por acuerdo explícito
 del usuario el 2026-10-22; no representa un dispatcher de servicios B6.
 
-## A4: modo usuario en revisión (2026-10-22)
+## A4: modo usuario integrado (2026-10-23)
 
 La rama `feature/user-entry` añade GDT de usuario, TSS.RSP0 y puerta DPL 3 en vector 0x80.
 El programa Assembly entra en CPL 3 con código RX y pila RW/NX, conserva registros/flags
@@ -167,3 +167,21 @@ de privilegios es estática con canarios; no se afirma gestión completa B5.
 Validación A4 local: ocho suites host, ELF, once recorridos QEMU, formato, análisis
 estático y ambos hooks. Se reprodujo con GCC 16.2.1 y QEMU 11.1.2. Los checks del commit
 publicado deben consultarse en la PR; este resultado local no acredita por sí solo CI.
+
+## B4: observación de ejecución para revisión
+
+`feature/kernel-demo` añade instantáneas públicas coherentes de memoria física, procesos,
+selección RR, ejecución y timer. La captura conserva IF, admite hasta 32 IDs y no hace
+salida. El presentador posterior devuelve errores de argumentos/sink sin pánico; COM1
+expone `try_write` sin cambiar los consumidores existentes. Ver ADR-011 y
+[el procedimiento B4](experiments/B4_OBSERVATION.md).
+
+La variante `observe` recorre ocho puntos con dos tareas reales: Runnable/Running,
+bloqueo/despertar explícito, sueño de dos ticks con idle, retorno y liberación de una
+página. Compara deltas y contadores contra la carga conocida. No es shell ni comparación
+de rendimiento. Su aceptación e integración se registran en la PR/Project.
+
+Validación B4 local: nueve suites host, ELF, doce recorridos QEMU, formato y ambos hooks
+pasaron con GCC 16.2.1 y QEMU 11.1.2. La demo observe se repitió en una VM nueva con
+el mismo oráculo de estados/contadores. Los resultados del análisis estático y de los
+checks GCC 13/14 se registran en la PR, sin equiparar ejecución local y CI.

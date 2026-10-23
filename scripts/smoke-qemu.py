@@ -10,6 +10,10 @@ from prepare_image import prepare_image
 from qemu import ROOT, qemu_command, qemu_environment
 
 CASES = {
+    "observe": (
+        "MINIOS_BOOT_OK",
+        "MINIOS_OBSERVE_OK tasks=2 snapshots=8 dispatches=5 block=ok wake=ok pages=ok errors=ok",
+    ),
     "user_mode": (
         "MINIOS_BOOT_OK",
         "MINIOS_USER_CALL_OK cpl=3 registers=ok flags=ok unknown=ok returned=1",

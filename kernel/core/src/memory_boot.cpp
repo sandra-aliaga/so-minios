@@ -16,6 +16,9 @@
 #if MINIOS_BOOT_TEST_MODE == 10
 #include "user_demo.hpp"
 #endif
+#if MINIOS_BOOT_TEST_MODE == 11
+#include "observation_demo.hpp"
+#endif
 namespace minios::core {
 // linker.ld define estos símbolos. Deben quedar fuera del namespace anónimo: dentro,
 // GCC los mangla con el nombre del namespace y el ELF del kernel no enlaza.
@@ -183,6 +186,8 @@ void verify_alias(std::uint64_t physical) {
     run_scheduler_demo(MINIOS_BOOT_TEST_MODE == 9);
 #elif MINIOS_BOOT_TEST_MODE == 10
     run_user_demo(tables);
+#elif MINIOS_BOOT_TEST_MODE == 11
+    benchmarks::run_observation_demo();
 #else
     run_timer_demo();
 #endif

@@ -6,7 +6,7 @@ Leer, en orden, los siguientes archivos desde la raíz del repositorio: `README.
 
 ## Arquitectura y fase
 
-MiniOS es un kernel educativo original x86-64, monolítico modular, en C++ y Assembly, previsto para QEMU. No copiar código xv6. A1/A2 y B1/J1 están integrados: entrada ELF/Limine, BootInfo, COM1, GDT/IDT/TSS/IST, timer, asignador físico y tablas/pila propias. PR #28 corrige el enlace de símbolos y registra reproducción en WSL2. B2/B3 están integrados mediante PR #25/#26; J2 conecta su lógica al ejecutable en las variantes de cooperación y preempción. ADR-008 tiene D1–D6 aceptados para C0 y declara el contrato público de contextos de A3. A3 implementa ese contrato en una demo aislada de dos pilas estáticas; consultar `docs/boot/A3_RUNBOOK.md`. El loader propio sigue pendiente; A4 añade un programa de prueba CPL 3 según ADR-010, sin procesos B5 ni servicios B6; J2 añade contadores de despachos y preempciones. El estado y las comprobaciones verificadas están en `docs/CURRENT_STATE.md`.
+MiniOS es un kernel educativo original x86-64, monolítico modular, en C++ y Assembly, previsto para QEMU. No copiar código xv6. A1/A2 y B1/J1 están integrados: entrada ELF/Limine, BootInfo, COM1, GDT/IDT/TSS/IST, timer, asignador físico y tablas/pila propias. PR #28 corrige el enlace de símbolos y registra reproducción en WSL2. B2/B3 están integrados mediante PR #25/#26; J2 conecta su lógica al ejecutable en las variantes de cooperación y preempción. ADR-008 tiene D1–D6 aceptados para C0 y declara el contrato público de contextos de A3. A3 implementa ese contrato en una demo aislada de dos pilas estáticas; consultar `docs/boot/A3_RUNBOOK.md`. A4 está integrada en PR #32 (`2108362`). El loader propio sigue pendiente; A4 añade un programa de prueba CPL 3 según ADR-010, sin procesos B5 ni servicios B6; J2 añade contadores de despachos y preempciones. El estado y las comprobaciones verificadas están en `docs/CURRENT_STATE.md`.
 
 ## APIs públicas
 
@@ -24,7 +24,7 @@ MiniOS es un kernel educativo original x86-64, monolítico modular, en C++ y Ass
 | kernel/core/include/minios/core/config.hpp | Valores educativos provisionales de compilación |
 | kernel/debug/include/minios/debug/log.hpp | Severidad y registro independiente del dispositivo |
 
-Estas APIs C++ son internas del kernel, no una ABI de llamadas de usuario. Las métricas son instantáneas por valor sin referencias privadas. Todos los contadores son uint64; acordar unidades, desbordamiento, coherencia, bloqueos y precondiciones de inicialización antes de implementar. Los conteos representan eventos u objetos según su nombre. La demo PIT solicita 100 Hz, aproximados por divisor; aún no hay un quantum de ejecución ni preempción integrados.
+Estas APIs C++ son internas del kernel, no una ABI de llamadas de usuario. Las métricas son instantáneas por valor sin referencias privadas. Todos los contadores son uint64; acordar unidades, desbordamiento, coherencia, bloqueos y precondiciones de inicialización antes de implementar. Los conteos representan eventos u objetos según su nombre. La demo PIT solicita 100 Hz, aproximados por divisor; J2 integra quantum y preempción en su variante propia; la variante normal solo demuestra ticks.
 
 Los callbacks de políticas toman prestados los candidatos durante la selección, devuelven un ID elegible o cero y no pueden esperar, asignar memoria, acceder a hardware ni modificar procesos. Esta propuesta usa selectores sin estado: el mecanismo aporta orden y el llamador aporta aleatoriedad. B2 actualiza `ready_sequence` al activar o ceder una tarea; RR elige la secuencia menor. Acordar la validación de tickets antes de implementar Lottery. El callback no realiza cambio de contexto.
 
@@ -42,7 +42,7 @@ La falta de recursos y las solicitudes inválidas necesitan errores explícitos.
 
 ## Compilación y pruebas
 
-Ejecutar desde la raíz `make format`, `make format-check`, `make check` y `make lint`. Requisitos: Make, CMake, equipo x86-64 con GCC/Clang y headers C++17, Python 3, clang-format, clang-tidy y Ruff. Se compilan headers por separado en modo freestanding y se comprueban offsets y tamaños de arranque. Las pruebas host integradas están en `tests/contracts`, `tests/memory`, `tests/scheduler` y `tests/integration`. Los benchmarks siguen como estructura inicial. `make test` comprueba contratos, suites host, ELF y once arranques QEMU. `make check` construye `host_checks`; registrar allí las dependencias de cada suite nueva. Consultar [CI.md](CI.md) para el workflow y su activación en GitHub. `linker.ld` fija el layout ejecutable; consultar A1_RUNBOOK.md.
+Ejecutar desde la raíz `make format`, `make format-check`, `make check` y `make lint`. Requisitos: Make, CMake, equipo x86-64 con GCC/Clang y headers C++17, Python 3, clang-format, clang-tidy y Ruff. Se compilan headers por separado en modo freestanding y se comprueban offsets y tamaños de arranque. Las pruebas host integradas están en `tests/contracts`, `tests/memory`, `tests/scheduler`, `tests/integration`, `tests/syscall` y `tests/monitor`. B4 añade una demo de corrección bajo benchmarks/scheduler. `make test` comprueba contratos, suites host, ELF y doce arranques QEMU. `make check` construye `host_checks`; registrar allí las dependencias de cada suite nueva. Consultar [CI.md](CI.md) para el workflow y su activación en GitHub. `linker.ld` fija el layout ejecutable; consultar A1_RUNBOOK.md.
 
 El usuario inicializó Git en `main` y registró la base inicial. Instaló el hook local `.git/hooks/pre-commit`, cuya existencia y permiso de ejecución se verificaron. Esta sesión monta `.git` en solo lectura: reinstalar con `make hooks` desde una terminal local con escritura. Ambos hooks pasaron con `prek run --files` sobre los archivos C++/Python, CMakeLists.txt y Makefile, usando `PREK_HOME=/tmp/minios-prek` para la caché. `--all-files` solo comprueba archivos registrados; las guías nuevas necesitan commit para entrar en esa comprobación.
 
@@ -50,7 +50,7 @@ El usuario inicializó Git en `main` y registró la base inicial. Instaló el ho
 
 `boot/custom` y el adaptador Limine de arquitectura pueden avanzar por separado usando BootInfo v1 y el perfil de ADR-004. La entrada común es `_start`; Limine usa su solicitud Entry Point para entrar al adaptador `limine_entry`, que normaliza el contrato antes de saltar a `_start`. Los subsistemas genéricos pueden preparar diseños acotados y pruebas de lógica pura contra contratos documentados; ningún módulo inventa estructuras de otro responsable. Acordar archivos antes de editar en paralelo. Las funciones superiores requieren mecanismos inferiores; no implementar planificación completa antes del cambio de contexto.
 
-C0/A3 están integrados por PR #29/#30. J2 conecta B2/B3 al ejecutable con cooperación, bloqueo/despertar e idle y preempción al retorno de IRQ; consultar ADR-009 y J2_RUNBOOK. J2 quedó integrado en PR #31 y aceptado; pendiente: revisión/integración de A4, loader propio; sincronización frente a IRQ, coherencia de métricas, ABI de usuario y experimentos. El timer ya está integrado y PR #28 registra reproducción en WSL2. Registrar decisiones en ADRs, no ocultarlas en código. Actualizar CURRENT_STATE.md después de cada hito relevante.
+C0/A3 están integrados por PR #29/#30. J2 conecta B2/B3 al ejecutable con cooperación, bloqueo/despertar e idle y preempción al retorno de IRQ; consultar ADR-009 y J2_RUNBOOK. J2 quedó integrado en PR #31 y aceptado; pendiente: loader propio, servicios B6, sincronización y experimentos. B4 añade observación acotada en una CPU con IRQ suspendidas según ADR-011. El timer ya está integrado y PR #28 registra reproducción en WSL2. Registrar decisiones en ADRs, no ocultarlas en código. Actualizar CURRENT_STATE.md después de cada hito relevante.
 
 ## Perfil de arranque aceptado
 
@@ -96,3 +96,13 @@ Leer ADR-010 antes de integrar B5/B6: el perfil de usuario actual usa mapeos fij
 pila de privilegios estática y no comparte ejecución con J2. No convertir los handlers
 de prueba en servicios reales ni liberar páginas todavía mapeadas. PagePermissions.user
 es false por defecto para consumidores existentes; los mapeos se construyen inactivos.
+
+## Continuar después de B4
+
+Leer ADR-011 y docs/experiments/B4_OBSERVATION.md. El monitor captura solo por APIs
+públicas y no posee procesos ni recursos. Los IDs de filas se seleccionan explícitamente;
+los agregados siguen siendo globales. No imprimir durante la captura ni asumir soporte
+SMP. La variante observe comprueba ocho instantáneas y cinco despachos con dos tareas.
+Nueve suites host y doce recorridos forman la validación ampliada. B4 queda para revisión;
+J3 necesita también reproducción por otra persona antes de aceptarse. No confundir esta
+demo cooperativa con comparación de políticas o soporte de procesos de usuario.

@@ -41,7 +41,7 @@ Las áreas principales del kernel son:
 | `fs`, `drivers` | VFS/RAMFS; terminal, teclado y temporizador |
 | `deadlock`, `monitor` | Relaciones entre recursos; observación educativa y controles |
 
-El planificador separa el mecanismo de las políticas. Round Robin ya tiene selección lógica; FCFS y Lottery siguen previstos. El reemplazo de páginas podrá comparar FIFO y CLOCK en una etapa posterior. El monitor educativo consultará instantáneas de solo lectura y solicitará cambios mediante APIs de control separadas; nunca modificará colas o tablas privadas. La shell pertenecerá al espacio de usuario y accederá al kernel mediante llamadas al sistema.
+El planificador separa el mecanismo de las políticas. Round Robin ya tiene selección lógica; FCFS y Lottery siguen previstos. El reemplazo de páginas podrá comparar FIFO y CLOCK en una etapa posterior. B4 añade instantáneas coherentes de solo lectura y una demo de estados/páginas; el monitor solicitará futuros cambios mediante APIs de control separadas; nunca modificará colas o tablas privadas. La shell pertenecerá al espacio de usuario y accederá al kernel mediante llamadas al sistema.
 
 ## Organización del repositorio
 
@@ -76,7 +76,7 @@ make kernel
 make test
 ```
 
-`make format` modifica el formato de los archivos fuente. `make format-check` comprueba sin modificarlos. `make check` incluye aserciones de layout y ocho suites host de validación, memoria, procesos, Round Robin y recursos/contextos de tareas. `make kernel` genera y valida el ELF; `make test` añade los once recorridos reales de QEMU. `make lint` analiza los scripts y las unidades de la base de compilación.
+`make format` modifica el formato de los archivos fuente. `make format-check` comprueba sin modificarlos. `make check` incluye aserciones de layout y nueve suites host de validación, memoria, procesos, Round Robin, recursos/contextos de tareas, ABI de usuario y monitor. `make kernel` genera y valida el ELF; `make test` añade los doce recorridos reales de QEMU. `make lint` analiza los scripts y las unidades de la base de compilación.
 
 ```sh
 make image

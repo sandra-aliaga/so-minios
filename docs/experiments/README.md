@@ -1,6 +1,9 @@
 # Experimentos educativos
 
-Todavía no hay resultados de benchmarks. Las cargas pertenecen a `benchmarks/` y las futuras demos a `user/programs/demos/`. Registrar aquí procedimientos y resultados solo cuando puedan reproducirse.
+La [demo B4 de observación](B4_OBSERVATION.md) comprueba corrección con dos tareas del
+kernel y ocho instantáneas. No hay comparaciones de rendimiento todavía. Las cargas
+pertenecen a `benchmarks/` y las demos de usuario a `user/programs/demos/`. Registrar
+procedimientos y resultados solo cuando puedan reproducirse.
 
 | Área | Comparación futura | Mediciones |
 |---|---|---|
