@@ -14,5 +14,6 @@ Los ADRs registran decisiones relevantes para que estudiantes y agentes no depen
 | [ADR-008](ADR-008-runtime-interfaces.md) | Aceptado e integrado | Contextos cooperativos, frame IRQ, estados y propiedad de pilas |
 | [ADR-009](ADR-009-preemptive-runtime.md) | Aceptado e integrado | Coordinador, recursos de tareas y preempción al retorno de IRQ |
 | [ADR-010](ADR-010-user-entry-and-call-abi.md) | ABI aprobada; implementación en revisión | Entrada CPL 3, int 0x80 y fallos de usuario |
+| [ADR-012](ADR-012-process-thread-ownership.md) | Aceptado; implementación en revisión | PCB dueño de recursos y ThreadId con contexto/pilas propios |
 
 Usar [ADR-template.md](ADR-template.md) para nuevas decisiones relevantes. Marcar propuestas pendientes como `Propuesto`, no `Aceptado`. El toolchain de producción, modelo SMP y servicios completos de llamadas al sistema siguen pendientes; consulta la [planificación](../planning.md). Los ADRs, las plantillas y toda la documentación se escriben en español.

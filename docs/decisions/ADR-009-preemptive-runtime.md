@@ -96,3 +96,11 @@ La demo verifica que el incremento de selecciones coincida con los despachos y q
 no queden estados ejecutables ni contextos accesibles al terminar. Consultar
 [J2_RUNBOOK.md](../boot/J2_RUNBOOK.md) para comandos y evidencia. Una CPU y tareas de
 kernel no acreditan SMP, threads de usuario, aislamiento, FPU/SIMD ni loader propio.
+
+## Evolución B5
+
+ADR-012 separa PCB y ThreadId planificable; las referencias a ProcessId como unidad de
+J2 describen el modelo histórico. El runtime actual selecciona threads, conserva el mismo
+protocolo de retorno IRQ y cambia raíz/contexto de usuario mediante arquitectura. Vuelve
+al supervisor antes de terminar el thread. El PCB conserva recursos mientras haya otros
+threads o préstamos. El perfil de kernel J2 conserva sus demos de regresión.

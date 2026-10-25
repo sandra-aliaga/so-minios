@@ -1,78 +1,63 @@
 #pragma once
-
 #include <cstddef>
 #include <cstdint>
-
+#include <minios/memory/user_space.hpp>
 namespace minios::process {
-
-using ProcessId = std::uint64_t;
-inline constexpr ProcessId kInvalidProcessId = 0;
+struct ProcessId {
+    std::uint64_t value;
+};
+struct ThreadId {
+    std::uint64_t value;
+};
+constexpr bool operator==(ProcessId a, ProcessId b) { return a.value == b.value; }
+constexpr bool operator!=(ProcessId a, ProcessId b) { return !(a == b); }
+constexpr bool operator==(ThreadId a, ThreadId b) { return a.value == b.value; }
+constexpr bool operator!=(ThreadId a, ThreadId b) { return !(a == b); }
+constexpr bool operator<(ThreadId a, ThreadId b) { return a.value < b.value; }
+constexpr bool operator>(ThreadId a, ThreadId b) { return b < a; }
+inline constexpr ProcessId kInvalidProcessId{};
+inline constexpr ThreadId kInvalidThreadId{};
 inline constexpr std::size_t kMaxProcesses = 32;
-
-enum class ProcessState : std::uint8_t { New, Runnable, Running, Blocked, Terminated };
-
+inline constexpr std::size_t kMaxThreads = 32;
 enum class ProcessError : std::uint8_t {
     None,
     InvalidId,
     InvalidTransition,
     TableFull,
     InvalidArgument,
-    ContextPreparationFailed
+    ContextPreparationFailed,
+    Busy,
+    MemoryFailure,
+    IdentifierExhausted
 };
-
-struct ProcessMetrics {
-    std::uint64_t runnable_count;
-    std::uint64_t running_count;
-    std::uint64_t blocked_count;
-};
-
-// Instantánea inmutable de un proceso; no expone el descriptor interno.
-struct ProcessSnapshot {
-    ProcessId id;
-    ProcessState state;
-};
-
 struct CreateResult {
     ProcessId id;
     ProcessError error;
 };
-
-struct SnapshotResult {
+struct ProcessSnapshot {
+    ProcessId id;
+    std::uint64_t thread_count;
+    std::uint64_t references;
+    bool user;
+    std::uint64_t page_root;
+};
+struct ProcessSnapshotResult {
     ProcessSnapshot snapshot;
     ProcessError error;
 };
-
-// Entrada para el mecanismo de planificación; excluye el descriptor privado.
-struct RunnableEntry {
-    ProcessId id;
-    // Número de secuencia asignado al volverse ejecutable; permite ordenar por antigüedad.
-    std::uint64_t ready_sequence;
+struct ProcessMetrics {
+    std::uint64_t process_count;
+    std::uint64_t thread_count;
 };
-
-// Ciclo de vida -----------------------------------------------------------------
-
+// Una CPU, IF=0. El PCB posee recursos; no es una unidad planificable.
 CreateResult create_process();
-
-// New | Blocked → Runnable
-ProcessError make_runnable(ProcessId id);
-// Runnable → Running
-ProcessError start_running(ProcessId id);
-// Running → Runnable (cesión voluntaria)
-ProcessError yield_process(ProcessId id);
-// Running → Blocked
-ProcessError block_process(ProcessId id);
-// Libera la ranura; una tarea con pila propia en Running debe volver al dispatcher primero.
+CreateResult create_user_process(memory::UserMemory provider, memory::UserImage image);
+// Rechaza threads/préstamos vivos y espacios activos; no mata threads implícitamente.
 ProcessError terminate_process(ProcessId id);
-
-// Observación ------------------------------------------------------------------
-
-SnapshotResult get_snapshot(ProcessId id);
-
-// Rellena buffer con hasta 'capacity' entradas ejecutables; devuelve el total escrito.
-// Devuelve 0 si buffer es nulo o capacity es 0.
-std::size_t get_runnable_entries(RunnableEntry* buffer, std::size_t capacity);
-
-// Los descriptores y las transiciones de estado son privados del gestor de procesos.
-ProcessMetrics get_metrics();
-
+ProcessError retain_process(ProcessId id);
+ProcessError release_process(ProcessId id);
+ProcessSnapshotResult get_process_snapshot(ProcessId id);
+ProcessMetrics get_process_metrics();
+// Préstamo de solo observación; el llamador retiene el proceso durante su uso.
+arch::x86_64::PageTranslation user_mapping(ProcessId id, std::uint64_t address);
 } // namespace minios::process

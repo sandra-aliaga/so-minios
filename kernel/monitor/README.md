@@ -9,8 +9,8 @@ ni shell de usuario. Los subsistemas conservan la propiedad de sus datos y recur
 La captura usa únicamente APIs públicas de procesos, planificador, runtime, timer y
 asignador físico; no devuelve referencias a PCB, pilas, colas ni tablas de páginas.
 
-El llamador indica hasta 32 IDs distintos aún vivos. Esta selección no es una enumeración
-de todos los procesos: los agregados incluyen los estados del sistema completo y las
+El llamador indica hasta 32 ThreadId distintos aún vivos. Esta selección no es una enumeración
+de todos los procesos: los agregados de threads incluyen los estados del sistema completo y las
 filas incluyen solo los IDs solicitados. Cero IDs permite observar solo agregados.
 
 ## Coherencia y concurrencia
@@ -47,3 +47,12 @@ No se observan métricas todavía declarativas de sincronización, syscalls, IPC
 No se interpreta `page_faults` como medición de fallos reales. El monitor no controla estados
 ni políticas; los futuros controles deben pasar por sus APIs responsables. Un consumidor
 de usuario necesitará B6 y reglas de copia/autorización; no puede incluir headers del kernel.
+
+## Esquema B5
+
+La selección usa ThreadId y las filas incluyen su ProcessId propietario. `threads` contiene
+estados planificables; `processes` cuenta PCB activos y sus threads vivos, incluidos New.
+La presentación añade MINIOS_PROCESSES y el campo process en MINIOS_TASK; MINIOS_STATES
+cuenta threads. `user_faults` es un evento del runtime, distinto de page_faults. El esquema
+B4 anterior a B5 no debe mezclarse con este sin revisar unidades/campos. La capacidad de
+filas sigue siendo 32; no hay enumeración privada de PCB ni pérdida de coherencia IF.

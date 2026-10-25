@@ -4,14 +4,14 @@ B3 implementado: mecanismo Round Robin con selección pura y métricas.
 
 ## Propósito
 
-Seleccionar el siguiente proceso ejecutable, coordinar la transición a Running
+Seleccionar el siguiente thread ejecutable, coordinar la transición a Running
 y contar selecciones exitosas. La política es intercambiable sin modificar el mecanismo.
 
 ## Responsabilidades
 
 - Consultar candidatos ejecutables al módulo `process` (`get_runnable_entries`).
 - Construir el contexto de selección y delegar en la política activa.
-- Llamar a `process::start_running()` con el proceso elegido.
+- Llamar a `process::start_running()` con el thread elegido.
 - Registrar selecciones exitosas y política activa en `SchedulerMetrics`.
 - Gestionar el registro de políticas disponibles.
 
@@ -24,12 +24,12 @@ contexto directamente en la política o permitir acceso del monitor a colas priv
 
 | Función | Descripción |
 |---|---|
-| `schedule()` | Selecciona el siguiente Runnable y lo pone en Running; devuelve su `ProcessId` o `kInvalidProcessId` |
+| `schedule()` | Selecciona el siguiente Runnable y lo pone en Running; devuelve su `ThreadId` o `kInvalidThreadId` |
 | `set_policy(PolicyId)` | Cambia la política activa; devuelve `Applied`, `Unsupported` o `Busy` |
 | `get_metrics()` | Instantánea de política activa, selecciones exitosas y ejecutables actuales |
 
-El llamador debe asegurarse de que ningún proceso esté en Running antes de llamar a
-`schedule()` (ceder con `process::yield_process()` primero en modo cooperativo).
+El llamador debe asegurarse de que ningún thread esté en Running antes de llamar a
+`schedule()` (ceder con `process::yield_thread()` primero en modo cooperativo).
 
 `runnable_count` consulta las métricas actuales de `process`, también después de despertar,
 ceder, bloquear o terminar tareas sin una nueva selección. Por compatibilidad el campo
@@ -70,7 +70,7 @@ operaciones de tareas, restaura su IF al reanudar y despacha desde una pila prop
 ## Validación
 
 `tests/scheduler/scheduler_rr.cpp`: 10 suites de prueba que cubren tabla vacía,
-proceso único, orden de selección, rotación, bloqueados excluidos, terminados
+thread único, orden de selección, rotación, bloqueados excluidos, terminados
 excluidos, métricas tras transiciones, cambio de política y determinismo. `make check`
 construye todas las suites host desde cero. Para repetir solo este caso tras compilar,
 usar `ctest --test-dir build -R scheduler_rr --output-on-failure`.
@@ -93,3 +93,17 @@ Sin ejecutables espera IRQ si quedan bloqueados; sin tareas retorna.
 esperas idle. `context_switches` de B3 sigue contando selecciones. Consultar
 [ADR-009](../../docs/decisions/ADR-009-preemptive-runtime.md) y
 [J2_RUNBOOK](../../docs/boot/J2_RUNBOOK.md) para contratos, métricas y límites.
+
+## Evolución B5
+
+La unidad planificable es ThreadId y las políticas reciben `RunnableThread`. `create_task`
+conserva su interfaz de callback, pero devuelve ThreadCreateResult y usa un PCB de kernel
+propio de la ejecución, liberado al finalizar. `create_user_task` recibe un PCB de usuario
+preparado, entrada relativa y handler de prueba. Todas las creaciones preceden a run_tasks.
+
+Antes de despachar se seleccionan raíz y contexto de usuario, incluida TSS.RSP0 por thread.
+Al volver se desconecta el contexto y se restaura la raíz supervisora antes de modificar
+estados/liberar recursos. La continuación IRQ permanece en la pila de privilegios del
+thread interrumpido. `RuntimeSnapshot.user_faults` cuenta salidas por fallo CPL 3, no todos
+los fallos de página. Los callbacks de prueba siguen con IF=0 y no bloquean ni cambian
+contexto; el dispatcher de servicios corresponde a B6. Ver ADR-012 y B5_RUNBOOK.

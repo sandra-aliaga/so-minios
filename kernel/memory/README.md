@@ -1,6 +1,6 @@
 # Gestión de memoria
 
-B1 implementa asignación/liberación de páginas físicas y métricas. J1 usa tablas y pila propias en QEMU. No hay heap ni espacios virtuales de usuario.
+B1 implementa asignación/liberación de páginas físicas y métricas. J1 usa tablas y pila propias en QEMU. B5 añade espacios de usuario acotados; no hay heap general.
 
 ## Propósito
 
@@ -53,3 +53,23 @@ Asignador físico, mapeos, heap del kernel, fallos de página y experimentos FIF
 ## Trabajo en paralelo y vista visual
 
 Consultar el [plan del OS](../../docs/OS_WORK_PLAN.md) para responsabilidades y prerrequisitos, y los [diagramas de comportamiento](../../docs/architecture/diagrams.md) para arranque y asignación/mapeo (apartados 2 y 5). Son recorridos esperados, no funcionalidad implementada.
+
+## Espacios de usuario B5
+
+`user_space.hpp` define una imagen integrada de hasta 4096 bytes y capacidad de 1..8 threads.
+`UserAddressSpace` posee páginas de código RX en 0x400000, datos compartidos RW/NX en
+0x600000 y cuatro páginas de pila RW/NX por slot desde 0x800000, con separación de 64 KiB.
+La página anterior y la posterior a cada rango no se mapean. Los datos nuevos se ponen
+siempre a cero antes de publicar el espacio. No hay carga ELF ni asignación dinámica.
+
+El proveedor presta acceso estable a páginas y a la raíz supervisora, que debe vivir
+más tiempo que los procesos. `PageTables::initialize_user` crea raíz nueva, presta la
+mitad alta supervisora y prohíbe modificarla; la mitad baja y sus tablas son propias.
+La recuperación omite la mitad alta prestada. La copia del kernel no permite U/S en sus
+entradas altas. Arquitectura conserva las operaciones CR3 y el formato de tablas.
+
+Preparar inactivo, con IF=0 y una CPU. `discard` rechaza la raíz activa. La creación
+fallida descarta tablas y páginas parciales; solo el PCB, después del último thread y
+préstamo, descarta el espacio terminado. Las pilas de usuario se retienen hasta ese punto,
+aunque su thread ya haya salido. El rango virtual de un thread no se recicla durante
+la vida del PCB. El monitor observa copias de métricas; no posee páginas ni tablas.

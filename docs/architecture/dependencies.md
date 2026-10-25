@@ -45,3 +45,11 @@ ADR-011 concreta la observación en una CPU: el monitor copia APIs públicas con
 suspendidas y restaura IF; la presentación posterior usa un callback sin depender de COM1.
 La demo en `benchmarks/scheduler` coordina runtime, captura y salida serial. No introduce
 dependencias desde procesos, memoria o scheduler hacia monitor ni acceso a sus privados.
+
+## PCB y threads B5
+
+ADR-012 separa propiedad de recursos (PCB) y unidad ejecutable (ThreadId). Scheduler
+consume APIs públicas de threads y arquitectura para raíz/contexto por despacho. Process
+usa UserAddressSpace para sus páginas y tablas; no importa scheduler. Monitor observa
+copias separadas de procesos/threads. Solo el coordinador retiene préstamos de contexto,
+y vuelve a raíz/pila supervisora antes de liberar; no se añaden dependencias circulares.

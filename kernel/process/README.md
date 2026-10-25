@@ -1,89 +1,61 @@
-# Gestión de procesos
+# Procesos y threads
 
-B2 implementado: descriptores privados, máquina de estados y ciclo de vida completo.
+B5 separa PCB y ejecución: `ProcessId` y `ThreadId` son tipos distintos, sin conversión
+implícita. Un proceso posee recursos y varios threads pueden compartirlos. El thread
+posee estado planificable, contexto y pilas. Una CPU, capacidades fijas y sin heap.
 
-## Propósito
+## APIs públicas y propiedad
 
-Gestionar los procesos del kernel monolítico modular de MiniOS: identificadores, estados,
-transiciones de ciclo de vida y observación sin exponer el descriptor interno.
+`process.hpp` publica creación de PCB kernel/usuario, snapshots y métricas de procesos,
+préstamos `retain_process`/`release_process` y `terminate_process`. El PCB no tiene estado
+Running: `ProcessSnapshot.thread_count` incluye todos sus threads vivos, también New;
+`references` cuenta préstamos explícitos, separados de las referencias de threads.
 
-## Responsabilidades
+`thread.hpp` publica creación lógica, New/Runnable/Running/Blocked, transiciones,
+terminación, snapshots y candidatos. Los estados y `ThreadMetrics` corresponden a threads.
+`create_thread(owner)` incrementa la referencia al PCB; `terminate_thread` la elimina.
+IDs cero son inválidos, los contadores son monotónicos y el agotamiento del identificador
+rechaza nuevas creaciones. No se reutiliza un ID. Máximo: 32 PCB y 32 threads globales.
 
-- Identificadores únicos y monotónicos (nunca se reutilizan).
-- Tabla de descriptores privados con capacidad fija (`kMaxProcesses = 32`).
-- Máquina de estados: New → Runnable ↔ Running ↔ Blocked; cualquier estado → Terminated.
-- Métricas en tiempo real de procesos ejecutables, en ejecución y bloqueados.
-- Entradas ejecutables para el mecanismo de planificación (`get_runnable_entries`).
+`kernel_task.hpp` añade contexto y pila estática kernel de 16 KiB. `create_kernel_task`
+recibe un propietario explícito. `create_user_thread` añade contexto de entrada CPL 3,
+una pila de privilegios propia de 16 KiB y el rango de pila de usuario asignado por su PCB.
+`kernel_context` y `user_context` prestan estado exclusivamente al coordinador; el préstamo
+caduca al terminar el ThreadId. No hay PCB mutable expuesto al monitor.
 
-## Fuera de su alcance
+## Memoria de usuario y liberación
 
-Elegir la política de planificación, ejecutar instrucciones de cambio de contexto,
-gestionar recursos de procesos de usuario (B5) o dar formato a la salida de la shell.
+`create_user_process` prepara un espacio inactivo mediante `memory::UserAddressSpace`.
+Cada proceso tiene raíz propia, código RX, datos RW/NX y hasta ocho rangos de pila de
+usuario de cuatro páginas. Los threads comparten esos mapeos, incluidas sus pilas de
+usuario (no hay aislamiento entre threads). Tienen RSP, continuación y pila de privilegios
+independientes. Los recursos físicos de todos los rangos quedan retenidos por el PCB
+hasta destruir el proceso; terminar un thread no devuelve esas páginas a otro proceso.
 
-## API pública
+Los rangos se reservan por adelantado al crear el PCB. Se asignan secuencialmente y no
+se reutilizan hasta destruirlo; el perfil no crea threads durante una ejecución del runtime.
+La capacidad de usuario indicada al crear la imagen limita las creaciones totales de esa
+vida del PCB. No hay crecimiento dinámico, fork, loader ELF de usuario ni FPU/SIMD.
 
-`include/minios/process/process.hpp` define el ciclo de vida completo:
+`terminate_process` devuelve Busy si quedan threads, préstamos o el espacio está activo.
+No mata threads ni libera memoria compartida por sorpresa. El coordinador vuelve a su
+propia pila y a la raíz supervisora antes de terminar el thread. Cuando no hay referencias,
+el llamador destruye el PCB y devuelve las páginas y tablas propias; nunca libera las
+tablas altas prestadas del kernel. La creación fallida revierte recursos antes de publicar
+un ID utilizable. Los errores de entrada/capacidad/memoria no requieren pánico.
 
-| Función | Transición |
-|---|---|
-| `create_process()` | → New |
-| `make_runnable(id)` | New \| Blocked → Runnable |
-| `start_running(id)` | Runnable → Running |
-| `yield_process(id)` | Running → Runnable |
-| `block_process(id)` | Running → Blocked |
-| `terminate_process(id)` | cualquier activo → libera ranura |
-| `get_snapshot(id)` | lectura por valor; no expone PCB |
-| `get_runnable_entries(buf, cap)` | vista para el mecanismo de planificación |
-| `get_metrics()` | contadores de estado en tiempo real |
+## Concurrencia y observación
 
-Las transiciones inválidas devuelven `ProcessError::InvalidTransition`. Los IDs
-desconocidos devuelven `ProcessError::InvalidId`. La tabla llena devuelve
-`ProcessError::TableFull`.
-
-## Dependencias
-
-No depende del planificador ni de la arquitectura. El planificador consume
-`RunnableEntry` sin conocer el descriptor interno. Los contextos de ejecución
-(A3/J2) se conectarán al descriptor en la siguiente fase.
-
-## Estado bajo su responsabilidad
-
-Tabla global `g_table[kMaxProcesses]`, contador de IDs `g_next_id` y métricas
-`g_metrics`. Todo acceso desde una sola CPU con IF=0 en esta fase.
-
-## Invariantes
-
-- Cada proceso en estado Running pertenece a una sola CPU.
-- Un proceso Blocked no aparece en `get_runnable_entries`.
-- Un ID devuelto por `terminate_process` no es válido después de la llamada.
-- Los contadores de métricas reflejan exactamente los estados activos.
-
-## Modelo de concurrencia
-
-Una CPU, sin interrupciones activas durante las transiciones en esta fase.
-Antes de usar desde contextos con IF=1 o SMP habrá que añadir secciones críticas.
+Todas las operaciones requieren IF=0 y una CPU. Los llamadores de estado/recursos deben
+cumplirlo; el runtime preserva IF en sus operaciones de tarea. No hay seguridad SMP.
+`user_mapping` devuelve un mapeo por valor para observación de kernel; retener el proceso
+mientras se use el recurso físico. El código de usuario no incluye estos headers.
 
 ## Validación
 
-`tests/scheduler/process_lifecycle.cpp`: ocho suites de prueba que cubren el ciclo
-completo, transiciones inválidas, IDs incorrectos, tabla llena, métricas, entradas
-ejecutables y orden de secuencia. `make check` construye la suite desde cero. Para repetir solo este caso tras compilar,
-usar `ctest --test-dir build -R process_lifecycle --output-on-failure`.
-
-## Trabajo futuro
-
-B3 ya está integrado y consume `get_runnable_entries` mediante el mecanismo Round Robin. La propuesta ADR-008 de C0 rige la conexión futura de contextos.
-B5: separación real de PCB y thread, recursos de proceso de usuario.
-J2: conexión de contextos de arquitectura (A3) con el ciclo de vida de procesos.
-
-## Recursos de tareas J2
-
-`kernel_task.hpp` añade creación con pila estática de 16 KiB y contexto propio,
-metadatos de entrada, préstamo del contexto al coordinador y comprobación de canarios.
-La capacidad sigue siendo 32. Las nuevas tareas salen New; el coordinador las publica
-Runnable. Los callbacks inválidos y la tabla llena dejan errores sin ID utilizable.
-`terminate_process` rechaza Running si hay contexto; el dispatcher vuelve a su pila
-antes de bloquear y liberar la ranura. Los préstamos caducan al terminar el ID.
-B2 conserva los descriptores lógicos para sus pruebas. No hay dependencia hacia scheduler.
-Todas las operaciones requieren una CPU e IF=0; las pilas no tienen guardas.
-Consultar [ADR-009](../../docs/decisions/ADR-009-preemptive-runtime.md).
+Las suites host comprueban ciclo de vida de threads, RR, contextos/pilas, recursos de PCB,
+IDs incompatibles, memoria compartida y distinta entre procesos, referencias vivas,
+espacio activo y reversión de todos los puntos de agotamiento de la creación de usuario.
+La variante QEMU `threads` demuestra CPL 3, preempción, estado por thread, memoria
+compartida y terminación local por fallo sin destruir al thread superviviente.
+Consultar [B5_RUNBOOK.md](../../docs/kernel/B5_RUNBOOK.md) y ADR-012.

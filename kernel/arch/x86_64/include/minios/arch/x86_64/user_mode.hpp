@@ -20,6 +20,21 @@ struct UserRunResult {
     UserExitReason reason;
     std::uint64_t vector, error, address, instruction, code_selector, value;
 };
+// Estado de entrada por thread. Arquitectura posee el formato; process conserva su vida.
+struct UserContext {
+    std::uint64_t return_stack = 0;
+    std::uint64_t instruction = 0;
+    std::uint64_t stack_top = 0;
+    std::uint64_t privilege_stack_top = 0;
+    UserCallHandler handler = nullptr;
+    UserRunResult result{};
+    bool active = false;
+};
+// Exclusivo del coordinador, IF=0: retiene la continuación de cada thread al cambiar.
+void select_user_context(UserContext* context);
+// El contexto y la pila de privilegios pertenecen al thread y permanecen vivos.
+// El coordinador selecciona contexto y CR3 antes de entrar; callback sigue sin bloquear.
+UserRunResult run_user(UserContext& context);
 // Una CPU, IF=0, GDT/IDT propias instaladas y sin timer/tareas concurrentes.
 // El llamador posee los mapeos de código RX y pila RW/NX con U/S de usuario.
 // Entrada Assembly sin dirección de retorno; el callback Stop o un fallo vuelve al llamador.
