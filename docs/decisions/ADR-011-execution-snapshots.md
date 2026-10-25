@@ -2,7 +2,7 @@
 
 ## Estado
 
-Implementado para revisión en B4, sobre las precondiciones de una CPU de ADR-007/009.
+Aceptado e integrado en B4 mediante PR #33 (`9daedc4`), sobre las precondiciones de una CPU de ADR-007/009.
 
 ## Contexto
 
