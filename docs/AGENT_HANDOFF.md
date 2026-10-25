@@ -106,3 +106,12 @@ SMP. La variante observe comprueba ocho instantáneas y cinco despachos con dos 
 Nueve suites host y doce recorridos forman la validación ampliada. B4 queda para revisión;
 J3 necesita también reproducción por otra persona antes de aceptarse. No confundir esta
 demo cooperativa con comparación de políticas o soporte de procesos de usuario.
+
+## Diseño B5 pendiente de acuerdo
+
+[ADR-012](decisions/ADR-012-process-thread-ownership.md) propone separar recursos del
+proceso y ejecución por ThreadId, con memoria compartida y pilas/contextos propios.
+La integración CPL 3 necesita sustituir el estado y pila de privilegios únicos de A4;
+no usar run_user con timer concurrente bajo su contrato actual. La propuesta se consulta
+al usuario antes de modificar APIs compartidas. B5 está In progress por el trabajo de
+diseño; no hay implementación de threads ni aceptación de sus criterios todavía.
