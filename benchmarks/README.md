@@ -1,6 +1,9 @@
 # Benchmarks
 
-Fase 0: solo existen directorios para las cargas de trabajo. No hay benchmarks ejecutados ni resultados.
+B4 añade la demo de corrección `scheduler/observation_demo.cpp`, ejecutada como variante
+`observe` del kernel. Comprueba estados, despachos, bloqueo/despertar y páginas mediante
+instantáneas públicas; no es una comparación de rendimiento entre políticas. Consultar
+[el procedimiento](../docs/experiments/B4_OBSERVATION.md). Los demás experimentos siguen pendientes.
 
 Las comparaciones de planificación pertenecen a `scheduler`, los experimentos de memoria a `memory` y los de contención a `synchronization`. Documentar los procedimientos en `docs/experiments`.
 

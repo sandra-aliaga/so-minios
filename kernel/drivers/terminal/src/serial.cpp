@@ -49,19 +49,22 @@ bool initialize() {
     return initialized;
 }
 
-void write(const char* message) {
-    if (message == nullptr) {
-        return;
+bool try_write(const char* message) {
+    if (message == nullptr || !initialized) {
+        return false;
     }
     for (; *message != '\0'; ++message) {
         if (*message == '\n' && !write_character('\r')) {
-            return;
+            return false;
         }
         if (!write_character(*message)) {
-            return;
+            return false;
         }
     }
+    return true;
 }
+
+void write(const char* message) { (void)try_write(message); }
 
 void write_hex(std::uint64_t value) {
     constexpr char kDigits[] = "0123456789abcdef";

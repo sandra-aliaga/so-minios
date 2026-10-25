@@ -16,7 +16,11 @@ Algoritmos de planificación, comandos de shell y detalles de hardware innecesar
 
 ## API pública
 
-terminal/include/minios/drivers/serial.hpp publica inicialización, escritura y números. COM1 usa sondeo acotado y no asigna memoria; futuros dispositivos tendrán sus propias interfaces.
+terminal/include/minios/drivers/serial.hpp publica inicialización, escritura y números. COM1 usa sondeo acotado y no asigna memoria. B4 añade `serial::try_write`: devuelve
+false ante argumento nulo, falta de inicialización o timeout y puede dejar salida parcial.
+`write` conserva el comportamiento previo de descartar el resto. El llamador serializa
+el dispositivo; la demo B4 imprime con IF=0 al terminar tareas. Futuros dispositivos
+tendrán sus propias interfaces.
 
 ## Dependencias
 

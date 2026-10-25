@@ -89,7 +89,7 @@ set(kernel_sources
     kernel/debug/src/log.cpp
     kernel/drivers/terminal/src/serial.cpp
 )
-foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fault context cooperative preemptive user_mode)
+foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fault context cooperative preemptive user_mode observe)
     set(test_mode 0)
     if(mode STREQUAL "bad_magic")
         set(test_mode 1)
@@ -111,6 +111,8 @@ foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fau
         set(test_mode 9)
     elseif(mode STREQUAL "user_mode")
         set(test_mode 10)
+    elseif(mode STREQUAL "observe")
+        set(test_mode 11)
     endif()
     add_executable(kernel_${mode} ${kernel_sources})
     if(mode STREQUAL "context")
@@ -122,6 +124,13 @@ foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fau
             kernel/arch/x86_64/src/interrupts/verify_preemption.S
             kernel/process/src/process.cpp kernel/scheduler/src/scheduler.cpp
             kernel/scheduler/src/policies/round_robin.cpp kernel/scheduler/src/runtime.cpp)
+    endif()
+    if(mode STREQUAL "observe")
+        target_sources(kernel_${mode} PRIVATE benchmarks/scheduler/observation_demo.cpp
+            kernel/monitor/src/snapshot.cpp kernel/monitor/src/output.cpp
+            kernel/process/src/process.cpp kernel/scheduler/src/scheduler.cpp
+            kernel/scheduler/src/policies/round_robin.cpp kernel/scheduler/src/runtime.cpp)
+        target_include_directories(kernel_${mode} PRIVATE benchmarks/scheduler)
     endif()
     if(mode STREQUAL "user_mode")
         target_sources(kernel_${mode} PRIVATE kernel/core/src/user_demo.cpp
@@ -204,3 +213,13 @@ target_link_libraries(user_abi_tests PRIVATE minios_contracts)
 target_compile_options(user_abi_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
 add_test(NAME user_abi COMMAND user_abi_tests)
 add_dependencies(host_checks user_abi_tests)
+
+add_executable(monitor_snapshot_tests tests/monitor/snapshot.cpp
+    kernel/monitor/src/snapshot.cpp kernel/monitor/src/output.cpp
+    kernel/memory/physical/physical.cpp kernel/process/src/process.cpp
+    kernel/scheduler/src/scheduler.cpp kernel/scheduler/src/policies/round_robin.cpp
+    kernel/arch/x86_64/src/cpu/context.cpp kernel/arch/x86_64/src/cpu/context.S)
+target_link_libraries(monitor_snapshot_tests PRIVATE minios_contracts)
+target_compile_options(monitor_snapshot_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+add_test(NAME monitor_snapshot COMMAND monitor_snapshot_tests)
+add_dependencies(host_checks monitor_snapshot_tests)

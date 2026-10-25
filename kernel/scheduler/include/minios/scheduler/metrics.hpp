@@ -7,7 +7,7 @@ namespace minios::scheduler {
 
 struct SchedulerMetrics {
     PolicyId active_policy;
-    // En B3 cuenta selecciones exitosas; el cambio físico de contexto se integra en J2.
+    // Cuenta selecciones exitosas; RuntimeSnapshot cuenta las entradas reales a tareas.
     std::uint64_t context_switches;
     std::uint64_t runnable_count;
 };

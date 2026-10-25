@@ -15,7 +15,7 @@ heap                          -> APIs de asignación de memoria
 políticas de reemplazo        -> tipos públicos de candidatos de memory
 RAMFS                         -> contrato público VFS, memory
 syscall                       -> APIs públicas de process, IPC, VFS, sync, monitor
-monitor                       -> APIs de observación y control de subsistemas
+monitor                       -> APIs públicas de observación, arch (exclusión IRQ), sink de salida
 shell / demos de usuario      -> futura ABI de llamadas al sistema
 ```
 
@@ -35,6 +35,13 @@ Las métricas son instantáneas por valor o copias acotadas documentadas, no obj
 
 ## Futura frontera de ABI
 
-La ABI de usuario está pendiente y es distinta de las declaraciones C++ internas. Exponer el monitor requiere autorización, validación y reglas de copia de instantáneas mediante llamadas al sistema. La fase 6 puede preparar el monitor, pero una shell de usuario necesita los fundamentos de llamadas y ejecución previstos para la fase 7. No introducir una shell dentro del kernel como atajo sin documentar.
+La ABI de entrada int 0x80 está implementada en A4 según ADR-010 y es distinta de las declaraciones C++ internas. Los servicios B6 siguen pendientes. Exponer el monitor requiere autorización, validación y reglas de copia de instantáneas mediante llamadas al sistema. La fase 6 puede preparar el monitor, pero una shell de usuario necesita los fundamentos de llamadas y ejecución previstos para la fase 7. No introducir una shell dentro del kernel como atajo sin documentar.
 
 Revisar nuevas dependencias con la [lista de revisión](../CODE_REVIEW_CHECKLIST.md). Registrar cambios importantes en ADRs y actualizar los README afectados.
+
+## Captura B4
+
+ADR-011 concreta la observación en una CPU: el monitor copia APIs públicas con IRQ
+suspendidas y restaura IF; la presentación posterior usa un callback sin depender de COM1.
+La demo en `benchmarks/scheduler` coordina runtime, captura y salida serial. No introduce
+dependencias desde procesos, memoria o scheduler hacia monitor ni acceso a sus privados.

@@ -1,55 +1,49 @@
 # Monitor educativo
 
-Fase 0: solo existe la base del repositorio. No hay implementación ejecutable.
-
-## Propósito
-
-Hacer observable el comportamiento de MiniOS para fines educativos.
-
-## Responsabilidades
-
-Observaciones comprensibles de solo lectura, solicitudes de control soportadas y futuros resultados de benchmarks durante la ejecución.
-
-## Fuera de su alcance
-
-Registro de depuración, propiedad de datos de subsistemas, acceso a colas privadas y análisis de comandos de la shell de usuario.
+B4 implementa captura y presentación de ejecución del kernel. No hay parser de comandos
+ni shell de usuario. Los subsistemas conservan la propiedad de sus datos y recursos.
 
 ## API pública
 
-No hay API de comandos. Los futuros comandos pertenecen a `src/commands`; los headers de métricas delimitan la observación de subsistemas.
+`include/minios/monitor/snapshot.hpp` define `ExecutionSnapshot`, `capture` y `emit`.
+La captura usa únicamente APIs públicas de procesos, planificador, runtime, timer y
+asignador físico; no devuelve referencias a PCB, pilas, colas ni tablas de páginas.
 
-## Dependencias
+El llamador indica hasta 32 IDs distintos aún vivos. Esta selección no es una enumeración
+de todos los procesos: los agregados incluyen los estados del sistema completo y las
+filas incluyen solo los IDs solicitados. Cero IDs permite observar solo agregados.
 
-Instantáneas públicas y APIs de control de proceso, planificador, memoria, sincronización, llamadas, IPC, archivos e interbloqueos a medida que existan.
+## Coherencia y concurrencia
 
-## Estado bajo su responsabilidad
+Capturar después de inicializar memoria e IRQ, en una CPU. `capture` deshabilita IRQ,
+copia todos los valores y restaura el IF previo, también ante IDs inválidos o duplicados.
+Las fuentes actuales solo se modifican en esta CPU; NMI no debe escribirlas. La captura
+es coherente durante ese intervalo, pero queda histórica al restaurar IF. No proporciona
+seguridad SMP. La búsqueda es acotada por 32 IDs y la tabla pública de capacidad fija.
+No asigna memoria, imprime, espera ni retiene bloqueos privados.
 
-Futuro registro de comandos y estado de presentación. Cada subsistema conserva su propio estado.
+El llamador conserva válidos los buffers y no comparte la salida con otro escritor.
+En error `output` queda intacto; los IDs terminados dan `InvalidProcess`. No reintentar
+indefinidamente: descartar el ID o recopilar solo agregados. La captura no reinicia nada.
 
-## Invariantes
+## Presentación y errores
 
-Observar no modifica estructuras privadas. El control usa solicitudes soportadas, como elegir política. La shell usa la futura ABI de llamadas al sistema.
+`emit` consume una copia por referencia constante y un `OutputSink`; no consulta estado
+vivo. El callback consume la cadena temporal antes de retornar y no la retiene. El llamador
+serializa el dispositivo y emite después de la captura. Una fase inválida, callback nulo,
+exceso de filas o estado desconocido devuelve `InvalidArgument` antes de emitir. El
+formato usa buffers fijos de 384 bytes por línea y no asigna memoria. `OutputFailed`
+detiene la emisión; puede haber líneas anteriores completas o una línea parcial. No hay
+pánico ni reintento automático. `serial::try_write` permite propagar el fallo COM1.
 
-## Modelo de concurrencia
+Consultar [B4_OBSERVATION.md](../../docs/experiments/B4_OBSERVATION.md) para el esquema,
+unidades, reinicio y demo de bloqueo/despertar. La salida serial de la demo se realiza
+con IF=0 después de terminar las tareas; no mide coste de impresión ni seguridad de
+escrituras concurrentes desde tareas preemptivas.
 
-Las instantáneas necesitan coherencia documentada. No retener bloqueos privados al dar formato o solicitar control. Definir serialización, restricciones de IRQ, obligaciones del llamador y esperas.
+## Límites y ampliación
 
-## Métricas expuestas
-
-Sin métricas propias todavía. Presentar instantáneas con unidades y límites de recopilación, sin inventar contadores.
-
-## Comportamiento ante errores
-
-Comandos desconocidos, controles no soportados e instantáneas no disponibles devuelven errores legibles. Un fallo de formato no justifica pánico.
-
-## Cómo ampliar el módulo
-
-Añadir comandos solo mediante APIs públicas de observación y control, con ejemplos reproducibles y sin punteros a PCB o colas.
-
-## Trabajo futuro
-
-Vistas ps/pcb/mem/scheduler, trazas, bloqueos, IPC, interbloqueos y presentación de benchmarks.
-
-## Trabajo en paralelo y vista visual
-
-Consultar el [plan del OS](../../docs/OS_WORK_PLAN.md) para responsabilidades y prerrequisitos, y los [diagramas de comportamiento](../../docs/architecture/diagrams.md) para observación y controles (apartado 6). Son recorridos esperados, no funcionalidad implementada.
+No se observan métricas todavía declarativas de sincronización, syscalls, IPC ni deadlocks.
+No se interpreta `page_faults` como medición de fallos reales. El monitor no controla estados
+ni políticas; los futuros controles deben pasar por sus APIs responsables. Un consumidor
+de usuario necesitará B6 y reglas de copia/autorización; no puede incluir headers del kernel.
