@@ -3,7 +3,7 @@
 ## Estado
 
 `int 0x80` y el contrato de registros fueron aprobados explícitamente por el usuario
-el 2026-10-22 para A4 / issue #12. Implementación para revisión; B5/B6 ampliarán recursos
+el 2026-10-22 para A4 / issue #12. Implementación integrada mediante PR #32 (`2108362`); B5/B6 ampliarán recursos
 y servicios. No cambia BootInfo v1 ni convierte los handlers de prueba en servicios reales.
 
 ## Alcance y dependencias

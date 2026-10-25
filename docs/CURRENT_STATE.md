@@ -5,7 +5,9 @@
 A1/A2, B1/J1, B2/B3 y C0/A3 están integrados. PR #29/#30 añadieron contrato y cambio cooperativo, con base `35a6ddb`. J2 quedó integrado mediante PR #31 en `0180b43` y conecta process, Round Robin y contextos al kernel en las variantes `cooperative` y `preemptive`. La variante normal conserva la demo PIT. Consultar [J2_RUNBOOK.md](boot/J2_RUNBOOK.md) y [ADR-009](decisions/ADR-009-preemptive-runtime.md).
 
 A4 quedó integrada mediante PR #32 en `2108362`, con la ABI int 0x80 aprobada;
-consultar [A4_RUNBOOK.md](kernel/A4_RUNBOOK.md).
+consultar [A4_RUNBOOK.md](kernel/A4_RUNBOOK.md). B4 quedó integrada mediante PR #33 en `9daedc4`;
+[ADR-011](decisions/ADR-011-execution-snapshots.md) y [la demo B4](experiments/B4_OBSERVATION.md)
+concretan las instantáneas públicas. J3 prepara la reproducción del hito en un clon limpio.
 
 ## Qué compila
 
@@ -36,12 +38,12 @@ Layout compartido BootInfo; identificadores, estados y métricas de procesos; po
 
 ## Ramas y áreas de trabajo
 
-C0/A3 están integrados en `main` mediante PR #29/#30. J2 está integrado mediante PR #31; la rama `feature/user-entry` prepara A4 sobre `0180b43`. A es sandra-aliaga y B es KarlaBedregal; J2 es compartido. Los roles del loader siguen pendientes de vincular.
+C0/A3 están integrados en `main` mediante PR #29/#30. J2 está integrado mediante PR #31; A4 y B4 están integradas mediante PR #32/#33. A es sandra-aliaga y B es KarlaBedregal; J2 es compartido. Los roles del loader siguen pendientes de vincular.
 
 ## Próximas tareas recomendadas
 
-1. Revisar A4, su contrato `int 0x80` y las pruebas de retorno y fallos de usuario.
-2. B4 prepara demos/snapshots para revisión en feature/kernel-demo; J3 requiere su aceptación.
+1. J3: repetir el hito siguiendo [J3_RUNBOOK.md](boot/J3_RUNBOOK.md) y obtener reproducción por otra integrante.
+2. B5: concretar propiedad del PCB y recursos/contextos por thread; coordinar APIs con scheduler, monitor y arquitectura antes de implementarlas.
 3. El equipo del loader debe validar el mismo ELF mediante su ruta propia.
 4. Verificar protección y checks obligatorios de `main` según [CI.md](CI.md).
 
@@ -168,9 +170,9 @@ Validación A4 local: ocho suites host, ELF, once recorridos QEMU, formato, aná
 estático y ambos hooks. Se reprodujo con GCC 16.2.1 y QEMU 11.1.2. Los checks del commit
 publicado deben consultarse en la PR; este resultado local no acredita por sí solo CI.
 
-## B4: observación de ejecución para revisión
+## B4: observación de ejecución integrada
 
-`feature/kernel-demo` añade instantáneas públicas coherentes de memoria física, procesos,
+PR #33 integró `feature/kernel-demo` en `9daedc4`; añade instantáneas públicas coherentes de memoria física, procesos,
 selección RR, ejecución y timer. La captura conserva IF, admite hasta 32 IDs y no hace
 salida. El presentador posterior devuelve errores de argumentos/sink sin pánico; COM1
 expone `try_write` sin cambiar los consumidores existentes. Ver ADR-011 y
@@ -185,3 +187,21 @@ Validación B4 local: nueve suites host, ELF, doce recorridos QEMU, formato y am
 pasaron con GCC 16.2.1 y QEMU 11.1.2. La demo observe se repitió en una VM nueva con
 el mismo oráculo de estados/contadores. Los resultados del análisis estático y de los
 checks GCC 13/14 se registran en la PR, sin equiparar ejecución local y CI.
+
+## J3: preparación de reproducción del primer hito
+
+La rama `docs/kernel-milestone` parte de `9daedc4` mediante un clon nuevo de GitHub,
+sin builds ni cachés de Limine previos. El procedimiento y el registro de evidencia están
+en [J3_RUNBOOK.md](boot/J3_RUNBOOK.md). No cambia código, ABI, toolchain ni configuración
+de compilación. Se actualizan las referencias de A4/B4 y la preparación del entorno.
+
+J3 no queda Done por una ejecución del agente o de CI: falta que otra integrante
+reproduzca imagen y demos con estas instrucciones y registre su propia evidencia.
+El loader propio, procesos/threads de usuario B5, servicios B6, shell, VFS/RAMFS,
+sincronización, deadlocks y comparaciones de políticas siguen pendientes.
+
+Validación J3 sobre `9daedc4`: clon nuevo desde GitHub, descarga Limine verificada,
+formato con clang-format 22.1.8/Ruff 0.16.4, nueve suites host, ELF, doce recorridos QEMU,
+análisis estático, ambos hooks y carpeta EFI comprobados. Entorno Arch con GCC 16.2.1,
+QEMU 11.1.2 y clang-tidy 23.1.1. Es reproducción automatizada en la misma máquina;
+la aceptación por otra integrante sigue pendiente.

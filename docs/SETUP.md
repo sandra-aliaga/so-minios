@@ -1,6 +1,6 @@
 # Instalación del entorno de desarrollo
 
-Esta guía indica qué instala **cada integrante en su propia máquina**. No instala el miniOS ni genera una imagen arrancable: A1 ya ofrece comprobaciones, kernel ELF y primer arranque serie; consultar A1_RUNBOOK.md. El [estado actual](CURRENT_STATE.md) distingue lo implementado de lo pendiente.
+Esta guía indica qué instala **cada integrante en su propia máquina**. La instalación de herramientas no genera por sí sola la imagen: `make image` prepara una carpeta EFI arrancable mediante Limine y `make test` ejecuta el hito completo; consultar [J3_RUNBOOK.md](boot/J3_RUNBOOK.md). El [estado actual](CURRENT_STATE.md) distingue lo implementado de lo pendiente.
 
 El entorno de comprobación actual requiere x86-64. Para Windows, la ruta propuesta es WSL2 con Ubuntu, usando las herramientas Linux dentro de WSL. La ruta verificada de A1 es GCC nativo x86-64 en Linux, freestanding y sin librerías del host enlazadas. PR #28 registra reproducción en Ubuntu 26.04 sobre WSL2 con GCC 15/16 y siete recorridos QEMU; no hay flujo nativo MSVC.
 
@@ -45,7 +45,7 @@ Instalar la base de desarrollo:
 
 ```sh
 sudo apt update
-sudo apt install git build-essential cmake python3 pipx clang-format clang-tidy
+sudo apt install git build-essential cmake python3 python3-venv pipx clang-format clang-tidy
 ```
 
 `build-essential` aporta compilador, Make y headers de desarrollo. Ruff y prek se instalan como herramientas aisladas mediante pipx:
@@ -105,11 +105,10 @@ Referencias de paquetes: [clang](https://archlinux.org/packages/extra/x86_64/cla
 
 ## 5. Clonar y activar el flujo del proyecto
 
-Cuando el equipo comparta la URL real del remoto, introducirla en la terminal Bash:
+Clonar el repositorio del equipo (requiere acceso si es privado):
 
-```bash
-read -r -p "URL del repositorio: " minios_repo_url
-git clone -- "$minios_repo_url" minios
+```sh
+git clone https://github.com/sandra-aliaga/so-minios.git minios
 cd minios
 ```
 
@@ -156,7 +155,7 @@ La configuración requiere CMake 3.16 o posterior y C++17. CI fija clang-format 
 make CLANG_FORMAT=clang-format-22 format-check
 ```
 
-Ese ejemplo solo corresponde a quien tenga instalado ese ejecutable en la versión acordada. También puede instalarse de forma aislada con `pipx install clang-format==22.1.8`. OS-A registra las versiones finalmente elegidas junto al primer build del kernel. Las recetas de instalación se contrastaron con fuentes oficiales; no se ejecutaron aquí instalaciones de Ubuntu/WSL ni una prueba de arranque con QEMU.
+Ese ejemplo solo corresponde a quien tenga instalado ese ejecutable en la versión acordada. También puede instalarse de forma aislada con `pipx install clang-format==22.1.8`. El [runbook J3](boot/J3_RUNBOOK.md) registra las versiones de su reproducción y una alternativa aislada para ejecutar las versiones exactas de formato. No se instalaron Ubuntu/WSL durante J3. La regresión QEMU actual en Arch y la reproducción histórica en WSL2 se documentan por separado en el runbook.
 
 ## 7. Qué falta instalar o fijar para el arranque
 
@@ -179,6 +178,10 @@ No instalar un compilador cruzado, NASM o un SDK UEFI arbitrarios solo por apare
 | `--all-files` omite comprobaciones | Solo toma archivos registrados en Git; para archivos nuevos sin registrar usar `prek run --files <rutas>` |
 | No arranca `make run` | Verificar QEMU/OVMF y consultar el log y el runbook A1; hoy debe alcanzar MINIOS_BOOT_OK |
 
-## 9. Primer trabajo de cada integrante
+## 9. Continuar desde el hito integrado
 
-Después de preparar herramientas, leer [el reparto](TEAM.md), [el plan paralelo](OS_WORK_PLAN.md) y el README del módulo. OS-A puede empezar A1; OS-B puede empezar B1 con pruebas de lógica; el equipo del bootloader puede avanzar con su aplicación UEFI y el contrato compartido. Dejar en el repositorio cualquier versión o paso adicional necesario para que los demás reproduzcan el trabajo.
+Después de preparar herramientas, leer [el reparto](TEAM.md), [el estado actual](CURRENT_STATE.md)
+y [el runbook J3](boot/J3_RUNBOOK.md). A1/A2, B1/J1, B2/B3, C0/A3, J2, A4 y B4 están
+integrados. J3 requiere reproducción por otra integrante; B5 prepara procesos/threads de
+usuario y B6 los servicios necesarios para la shell A5. El equipo del loader puede validar
+el mismo ELF por su ruta propia. Registrar pasos adicionales y resultados reales.

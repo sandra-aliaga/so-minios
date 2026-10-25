@@ -99,10 +99,23 @@ es false por defecto para consumidores existentes; los mapeos se construyen inac
 
 ## Continuar después de B4
 
-Leer ADR-011 y docs/experiments/B4_OBSERVATION.md. El monitor captura solo por APIs
+Leer ADR-011 y docs/experiments/B4_OBSERVATION.md. J3_RUNBOOK.md contiene la reproducción completa del hito. El monitor captura solo por APIs
 públicas y no posee procesos ni recursos. Los IDs de filas se seleccionan explícitamente;
 los agregados siguen siendo globales. No imprimir durante la captura ni asumir soporte
 SMP. La variante observe comprueba ocho instantáneas y cinco despachos con dos tareas.
-Nueve suites host y doce recorridos forman la validación ampliada. B4 queda para revisión;
+Nueve suites host y doce recorridos forman la validación ampliada. B4 quedó integrada en PR #33 (`9daedc4`);
 J3 necesita también reproducción por otra persona antes de aceptarse. No confundir esta
 demo cooperativa con comparación de políticas o soporte de procesos de usuario.
+
+## Continuar J3 y B5
+
+La base integrada de J3 es `9daedc4` (A4/B4 incluidas). Seguir
+[el runbook J3](boot/J3_RUNBOOK.md) en un clon nuevo, registrar versiones, revisión,
+comandos, resultados y fallos reales. No convertir la regresión automática en evidencia
+de reproducción por otra persona. Esa aceptación sigue pendiente hasta recibir su registro.
+
+La próxima tarea de código independiente es B5 (#13): separar PCB y thread, IDs y
+recursos compartidos frente a pilas/contextos propios. ADR-010 prohíbe usar `run_user`
+con timer/tareas concurrentes y usa estado/pila de privilegios globales; no basta con
+renombrar ProcessId a ThreadId para integrar threads de usuario. Coordinar el contrato
+con arquitectura/scheduler/monitor, registrar decisiones y conservar los doce recorridos.

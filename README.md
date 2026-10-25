@@ -6,7 +6,7 @@ Su filosofía educativa sigue a xv6: subsistemas pequeños, fronteras explícita
 
 ## Estado actual
 
-**Base actual: arranque, memoria propia y tareas de kernel con Round Robin.** A1/A2 y B1/J1 aportan ELF/Limine, BootInfo, COM1, GDT/IDT/TSS, PIT y memoria propia. B2/B3 y A3 están integrados; J2 conecta estados, contextos y selección RR en dos variantes de prueba: cooperación con bloqueo/despertar e idle, y preempción de una tarea sin `yield`. Son tareas de kernel en una CPU, con pilas estáticas y espacio de direcciones compartido. A4 añade una demo CPL 3 con llamadas `int 0x80` y fallos de usuario recuperados; procesos de usuario completos, servicios B6, shell y loader propio siguen pendientes. Consultar [A4_RUNBOOK.md](docs/kernel/A4_RUNBOOK.md), [J2_RUNBOOK.md](docs/boot/J2_RUNBOOK.md), [A3_RUNBOOK.md](docs/boot/A3_RUNBOOK.md), [J1_RUNBOOK.md](docs/boot/J1_RUNBOOK.md) y [CURRENT_STATE.md](docs/CURRENT_STATE.md).
+**Base actual: arranque, memoria propia y tareas de kernel con Round Robin.** A1/A2 y B1/J1 aportan ELF/Limine, BootInfo, COM1, GDT/IDT/TSS, PIT y memoria propia. B2/B3 y A3 están integrados; J2 conecta estados, contextos y selección RR en dos variantes de prueba: cooperación con bloqueo/despertar e idle, y preempción de una tarea sin `yield`. Son tareas de kernel en una CPU, con pilas estáticas y espacio de direcciones compartido. A4 añade una demo CPL 3 con llamadas `int 0x80` y fallos de usuario recuperados; procesos de usuario completos, servicios B6, shell y loader propio siguen pendientes. B4 está integrada en PR #33 (`9daedc4`) y añade observación pública de ejecución. Consultar [J3_RUNBOOK.md](docs/boot/J3_RUNBOOK.md) para reproducir el hito completo, [A4_RUNBOOK.md](docs/kernel/A4_RUNBOOK.md), [J2_RUNBOOK.md](docs/boot/J2_RUNBOOK.md), [A3_RUNBOOK.md](docs/boot/A3_RUNBOOK.md), [J1_RUNBOOK.md](docs/boot/J1_RUNBOOK.md) y [CURRENT_STATE.md](docs/CURRENT_STATE.md).
 
 ## Arquitectura
 
@@ -50,22 +50,22 @@ boot/          Rutas de UEFI propio e integración con Limine
 shared/        Contratos compartidos de arranque
 kernel/        Arquitectura y fronteras públicas/privadas de subsistemas
 user/          Futura shell y demostraciones educativas
-tests/         Comprobaciones de contratos y futuras pruebas de integración
-benchmarks/    Futuras cargas reproducibles y resultados
+tests/         Contratos, lógica host e integración de contextos/recursos
+benchmarks/    Demo de observación y futuras comparaciones de políticas
 docs/          Arquitectura, arranque, ADRs, equipo y notas de traspaso
-scripts/       Formato, comprobaciones y scripts pendientes de QEMU e imágenes
-third_party/   Futuras dependencias externas documentadas
+scripts/       Formato, análisis, imágenes EFI y recorridos QEMU
+third_party/   Headers de Limine y dependencias documentadas
 ```
 
 El [árbol completo del repositorio](docs/REPOSITORY_TREE.md) incluye los archivos fuente y los marcadores de directorios vacíos.
 
 ## Instalación del entorno
 
-Cada integrante prepara sus herramientas siguiendo [docs/SETUP.md](docs/SETUP.md): Ubuntu, Arch Linux o Windows mediante WSL2, instalación de herramientas, activación de hooks y primera comprobación del clon. La guía distingue las comprobaciones actuales de las dependencias de arranque pendientes.
+Cada integrante prepara sus herramientas siguiendo [docs/SETUP.md](docs/SETUP.md): Ubuntu, Arch Linux o Windows mediante WSL2, instalación de herramientas, activación de hooks y primera comprobación del clon. La guía distingue el arranque Limine disponible de la ruta UEFI propia pendiente.
 
-## Comprobaciones locales y futura ejecución
+## Compilación y ejecución
 
-La validación inicial usa CMake, Make y un compilador C++17 local para compilar cada header público por separado en modo freestanding y comprobar propiedades del ABI de arranque. `make check` comprueba contratos y lógica host; el kernel se enlaza por separado con `make kernel` y sus flags freestanding. Requiere un equipo x86-64 con GCC o Clang. El formato y el análisis también requieren `clang-format`, `clang-tidy` y `ruff` para los dos scripts de Python; estos necesitan Python 3.
+La validación inicial usa CMake, Make y un compilador C++17 local para compilar cada header público por separado en modo freestanding y comprobar propiedades del ABI de arranque. `make check` comprueba contratos y lógica host; el kernel se enlaza por separado con `make kernel` y sus flags freestanding. Requiere un equipo x86-64 con GCC o Clang. El formato y el análisis también requieren `clang-format`, `clang-tidy` y `ruff` para los scripts de Python; estos necesitan Python 3.
 
 ```sh
 make check
