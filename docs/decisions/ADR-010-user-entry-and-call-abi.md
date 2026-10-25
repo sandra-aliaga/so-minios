@@ -91,3 +91,12 @@ CPL 3, preservación de registros/CF/DF, llamada desconocida y recuperación de 
 memoria supervisora, escritura en código RX, ejecución de pila NX, CLI, UD2 y RSP no canónico.
 La regresión conserva los diez recorridos anteriores y distingue fallos de usuario de los
 fallos fatales del kernel. No acredita SMP, FPU/SIMD, servicios de B6, shell ni loader propio.
+
+## Evolución B5
+
+El overload `run_user(instruction, stack_top, handler)` conserva el perfil aislado A4
+con pila de privilegios estática y sin timer concurrente. ADR-012 añade `run_user(UserContext&)`
+para el coordinador B5, con continuación, callback, resultado y pila de privilegios por
+thread, selección de TSS.RSP0 y raíz por despacho. No usar el overload A4 como atajo para
+threads concurrentes. La ABI int 0x80 y las restricciones del callback permanecen iguales;
+los servicios y la validación de punteros pertenecen a B6.

@@ -100,3 +100,12 @@ coherencia con procesos y memoria reales, bloqueo/despertar, ausencia de copias 
 formato de contadores de 64 bits, 32 filas y errores del sink. Modela IF y las fuentes de
 timer/runtime sin ejecutar instrucciones privilegiadas; QEMU verifica la integración real.
 Una prueba host no demuestra cambio físico de contexto.
+
+## Evolución del esquema en B5
+
+B5 conserva esta carga y su oráculo de transiciones, pero la unidad seleccionada es
+ThreadId. MINIOS_PROCESSES añade PCB activos/threads vivos; MINIOS_TASK añade el ProcessId
+propietario y MINIOS_STATES cuenta threads. La captura devuelve InvalidThread o
+DuplicateThread, y RuntimeSnapshot añade user_faults. Consultar B5_RUNBOOK para el esquema
+vigente. Los ejemplos anteriores documentan la base de B4 y no deben mezclarse con
+mediciones de revisiones diferentes sin adaptar el consumidor.

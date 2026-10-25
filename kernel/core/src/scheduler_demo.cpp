@@ -10,7 +10,7 @@
 namespace minios::core {
 extern "C" bool verify_preempted_registers(const volatile std::uint64_t* stop);
 namespace {
-process::ProcessId first_id;
+process::ThreadId first_id{};
 unsigned sequence;
 volatile std::uint64_t stop_worker;
 volatile bool worker_started;
@@ -28,7 +28,7 @@ void verify_running() {
     const auto id = scheduler::current_task();
     const auto snapshot = process::get_snapshot(id);
     require(metrics.running_count == 1 && snapshot.error == process::ProcessError::None &&
-            snapshot.snapshot.state == process::ProcessState::Running &&
+            snapshot.snapshot.state == process::ThreadState::Running &&
             process::kernel_stack_intact(id));
     arch::x86_64::restore_interrupts(flags);
 }
@@ -52,7 +52,7 @@ void cooperative_worker(void* argument) {
         const auto flags = arch::x86_64::save_and_disable_interrupts();
         const auto first = process::get_snapshot(first_id);
         require(first.error == process::ProcessError::None &&
-                first.snapshot.state == process::ProcessState::Blocked);
+                first.snapshot.state == process::ThreadState::Blocked);
         arch::x86_64::restore_interrupts(flags);
         require(scheduler::wake_task(first_id) == process::ProcessError::None);
         // Permitir que la primera tarea duerma antes de terminar la segunda.

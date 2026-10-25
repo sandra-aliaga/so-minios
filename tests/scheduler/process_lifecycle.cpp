@@ -1,97 +1,101 @@
 #include <cassert>
 #include <cstddef>
-#include <minios/process/process.hpp>
+#include <minios/process/thread.hpp>
 
-// Pruebas del gestor de procesos: estados, transiciones, IDs, métricas y observación.
-// Cada función limpia todos los procesos que crea; el estado global queda consistente.
+// Pruebas del gestor de threads: estados, transiciones, IDs, métricas y observación.
+// Cada función limpia todos los threads que crea; el estado global queda consistente.
 
 using namespace minios;
+
+namespace {
+minios::process::ProcessId owner;
+}
 
 namespace {
 
 void test_create_and_lifecycle() {
     // Creación básica y ciclo completo de estados.
-    const auto r = process::create_process();
+    const auto r = process::create_thread(owner);
     assert(r.error == process::ProcessError::None);
-    assert(r.id != process::kInvalidProcessId);
+    assert(r.id != process::kInvalidThreadId);
 
     // Estado inicial es New.
     const auto snap_new = process::get_snapshot(r.id);
     assert(snap_new.error == process::ProcessError::None);
     assert(snap_new.snapshot.id == r.id);
-    assert(snap_new.snapshot.state == process::ProcessState::New);
+    assert(snap_new.snapshot.state == process::ThreadState::New);
 
     // New → Runnable.
     assert(process::make_runnable(r.id) == process::ProcessError::None);
-    assert(process::get_snapshot(r.id).snapshot.state == process::ProcessState::Runnable);
+    assert(process::get_snapshot(r.id).snapshot.state == process::ThreadState::Runnable);
 
     // Runnable → Running.
     assert(process::start_running(r.id) == process::ProcessError::None);
-    assert(process::get_snapshot(r.id).snapshot.state == process::ProcessState::Running);
+    assert(process::get_snapshot(r.id).snapshot.state == process::ThreadState::Running);
 
     // Running → Runnable (yield).
-    assert(process::yield_process(r.id) == process::ProcessError::None);
-    assert(process::get_snapshot(r.id).snapshot.state == process::ProcessState::Runnable);
+    assert(process::yield_thread(r.id) == process::ProcessError::None);
+    assert(process::get_snapshot(r.id).snapshot.state == process::ThreadState::Runnable);
 
     // Runnable → Running de nuevo.
     assert(process::start_running(r.id) == process::ProcessError::None);
 
     // Running → Blocked.
-    assert(process::block_process(r.id) == process::ProcessError::None);
-    assert(process::get_snapshot(r.id).snapshot.state == process::ProcessState::Blocked);
+    assert(process::block_thread(r.id) == process::ProcessError::None);
+    assert(process::get_snapshot(r.id).snapshot.state == process::ThreadState::Blocked);
 
     // Blocked → Runnable (despertar).
     assert(process::make_runnable(r.id) == process::ProcessError::None);
-    assert(process::get_snapshot(r.id).snapshot.state == process::ProcessState::Runnable);
+    assert(process::get_snapshot(r.id).snapshot.state == process::ThreadState::Runnable);
 
     // Terminar desde Runnable libera la ranura.
-    assert(process::terminate_process(r.id) == process::ProcessError::None);
+    assert(process::terminate_thread(r.id) == process::ProcessError::None);
 
     // El ID ya no existe en la tabla.
     assert(process::get_snapshot(r.id).error == process::ProcessError::InvalidId);
 }
 
 void test_terminate_from_all_active_states() {
-    // terminate_process acepta cualquier estado activo.
-    auto r = process::create_process();
+    // terminate_thread acepta cualquier estado activo.
+    auto r = process::create_thread(owner);
     assert(r.error == process::ProcessError::None);
     // Terminar desde New.
-    assert(process::terminate_process(r.id) == process::ProcessError::None);
+    assert(process::terminate_thread(r.id) == process::ProcessError::None);
 
-    r = process::create_process();
+    r = process::create_thread(owner);
     process::make_runnable(r.id);
     // Terminar desde Runnable.
-    assert(process::terminate_process(r.id) == process::ProcessError::None);
+    assert(process::terminate_thread(r.id) == process::ProcessError::None);
 
-    r = process::create_process();
+    r = process::create_thread(owner);
     process::make_runnable(r.id);
     process::start_running(r.id);
     // Terminar desde Running.
-    assert(process::terminate_process(r.id) == process::ProcessError::None);
+    assert(process::terminate_thread(r.id) == process::ProcessError::None);
 
-    r = process::create_process();
+    r = process::create_thread(owner);
     process::make_runnable(r.id);
     process::start_running(r.id);
-    process::block_process(r.id);
+    process::block_thread(r.id);
     // Terminar desde Blocked.
-    assert(process::terminate_process(r.id) == process::ProcessError::None);
+    assert(process::terminate_thread(r.id) == process::ProcessError::None);
 }
 
 void test_invalid_transitions() {
-    const auto r = process::create_process();
+    const auto r = process::create_thread(owner);
     assert(r.error == process::ProcessError::None);
 
     // Desde New: solo make_runnable es válido.
     assert(process::start_running(r.id) == process::ProcessError::InvalidTransition);
-    assert(process::block_process(r.id) == process::ProcessError::InvalidTransition);
-    assert(process::yield_process(r.id) == process::ProcessError::InvalidTransition);
+    assert(process::block_thread(r.id) == process::ProcessError::InvalidTransition);
+    assert(process::yield_thread(r.id) == process::ProcessError::InvalidTransition);
 
     assert(process::make_runnable(r.id) == process::ProcessError::None);
 
     // Desde Runnable: solo start_running es válido.
     assert(process::make_runnable(r.id) == process::ProcessError::InvalidTransition);
-    assert(process::block_process(r.id) == process::ProcessError::InvalidTransition);
-    assert(process::yield_process(r.id) == process::ProcessError::InvalidTransition);
+    assert(process::block_thread(r.id) == process::ProcessError::InvalidTransition);
+    assert(process::yield_thread(r.id) == process::ProcessError::InvalidTransition);
 
     assert(process::start_running(r.id) == process::ProcessError::None);
 
@@ -99,36 +103,36 @@ void test_invalid_transitions() {
     assert(process::start_running(r.id) == process::ProcessError::InvalidTransition);
     assert(process::make_runnable(r.id) == process::ProcessError::InvalidTransition);
 
-    assert(process::block_process(r.id) == process::ProcessError::None);
+    assert(process::block_thread(r.id) == process::ProcessError::None);
 
     // Desde Blocked: solo make_runnable o terminate son válidos.
     assert(process::start_running(r.id) == process::ProcessError::InvalidTransition);
-    assert(process::block_process(r.id) == process::ProcessError::InvalidTransition);
-    assert(process::yield_process(r.id) == process::ProcessError::InvalidTransition);
+    assert(process::block_thread(r.id) == process::ProcessError::InvalidTransition);
+    assert(process::yield_thread(r.id) == process::ProcessError::InvalidTransition);
 
-    assert(process::terminate_process(r.id) == process::ProcessError::None);
+    assert(process::terminate_thread(r.id) == process::ProcessError::None);
 }
 
 void test_invalid_id() {
     // Operaciones sobre ID nulo o inexistente.
-    assert(process::make_runnable(process::kInvalidProcessId) == process::ProcessError::InvalidId);
-    assert(process::start_running(process::kInvalidProcessId) == process::ProcessError::InvalidId);
-    assert(process::yield_process(process::kInvalidProcessId) == process::ProcessError::InvalidId);
-    assert(process::block_process(process::kInvalidProcessId) == process::ProcessError::InvalidId);
-    assert(process::terminate_process(process::kInvalidProcessId) ==
+    assert(process::make_runnable(process::kInvalidThreadId) == process::ProcessError::InvalidId);
+    assert(process::start_running(process::kInvalidThreadId) == process::ProcessError::InvalidId);
+    assert(process::yield_thread(process::kInvalidThreadId) == process::ProcessError::InvalidId);
+    assert(process::block_thread(process::kInvalidThreadId) == process::ProcessError::InvalidId);
+    assert(process::terminate_thread(process::kInvalidThreadId) ==
            process::ProcessError::InvalidId);
-    assert(process::get_snapshot(process::kInvalidProcessId).error ==
+    assert(process::get_snapshot(process::kInvalidThreadId).error ==
            process::ProcessError::InvalidId);
 
     // ID alto que nunca fue asignado.
-    constexpr process::ProcessId kNeverAssigned = 0xffff;
+    constexpr process::ThreadId kNeverAssigned{0xffff};
     assert(process::make_runnable(kNeverAssigned) == process::ProcessError::InvalidId);
     assert(process::get_snapshot(kNeverAssigned).error == process::ProcessError::InvalidId);
 
-    // ID de proceso terminado: ya no existe en la tabla.
-    const auto r = process::create_process();
+    // ID de thread terminado: ya no existe en la tabla.
+    const auto r = process::create_thread(owner);
     const auto terminated_id = r.id;
-    assert(process::terminate_process(terminated_id) == process::ProcessError::None);
+    assert(process::terminate_thread(terminated_id) == process::ProcessError::None);
     assert(process::make_runnable(terminated_id) == process::ProcessError::InvalidId);
     assert(process::get_snapshot(terminated_id).error == process::ProcessError::InvalidId);
 }
@@ -136,31 +140,31 @@ void test_invalid_id() {
 void test_table_full() {
     const auto base = process::get_metrics();
 
-    process::ProcessId ids[process::kMaxProcesses];
-    for (std::size_t i = 0; i < process::kMaxProcesses; ++i) {
-        const auto r = process::create_process();
+    process::ThreadId ids[process::kMaxThreads];
+    for (std::size_t i = 0; i < process::kMaxThreads; ++i) {
+        const auto r = process::create_thread(owner);
         assert(r.error == process::ProcessError::None);
-        assert(r.id != process::kInvalidProcessId);
+        assert(r.id != process::kInvalidThreadId);
         ids[i] = r.id;
     }
 
-    // Un proceso adicional debe fallar con TableFull.
-    const auto extra = process::create_process();
+    // Un thread adicional debe fallar con TableFull.
+    const auto extra = process::create_thread(owner);
     assert(extra.error == process::ProcessError::TableFull);
-    assert(extra.id == process::kInvalidProcessId);
+    assert(extra.id == process::kInvalidThreadId);
 
     // El intento fallido no dejó una ranura corrupta: el ID devuelto es inválido.
     assert(process::get_snapshot(extra.id).error == process::ProcessError::InvalidId);
 
-    // Liberar un proceso deja espacio para otro.
-    assert(process::terminate_process(ids[0]) == process::ProcessError::None);
-    const auto r2 = process::create_process();
+    // Liberar un thread deja espacio para otro.
+    assert(process::terminate_thread(ids[0]) == process::ProcessError::None);
+    const auto r2 = process::create_thread(owner);
     assert(r2.error == process::ProcessError::None);
     ids[0] = r2.id;
 
     // Liberar todos.
-    for (std::size_t i = 0; i < process::kMaxProcesses; ++i) {
-        assert(process::terminate_process(ids[i]) == process::ProcessError::None);
+    for (std::size_t i = 0; i < process::kMaxThreads; ++i) {
+        assert(process::terminate_thread(ids[i]) == process::ProcessError::None);
     }
 
     // Los contadores vuelven al estado inicial.
@@ -173,8 +177,8 @@ void test_table_full() {
 void test_metrics_correctness() {
     const auto before = process::get_metrics();
 
-    const auto a = process::create_process();
-    const auto b = process::create_process();
+    const auto a = process::create_thread(owner);
+    const auto b = process::create_thread(owner);
 
     // New no incrementa ningún contador.
     {
@@ -199,7 +203,7 @@ void test_metrics_correctness() {
         assert(m.running_count == before.running_count + 1);
     }
 
-    process::block_process(a.id);
+    process::block_thread(a.id);
     {
         const auto m = process::get_metrics();
         assert(m.running_count == before.running_count);
@@ -213,8 +217,8 @@ void test_metrics_correctness() {
         assert(m.blocked_count == before.blocked_count);
     }
 
-    process::terminate_process(a.id);
-    process::terminate_process(b.id);
+    process::terminate_thread(a.id);
+    process::terminate_thread(b.id);
 
     const auto after = process::get_metrics();
     assert(after.runnable_count == before.runnable_count);
@@ -223,9 +227,9 @@ void test_metrics_correctness() {
 }
 
 void test_runnable_entries() {
-    const auto a = process::create_process();
-    const auto b = process::create_process();
-    const auto c = process::create_process();
+    const auto a = process::create_thread(owner);
+    const auto b = process::create_thread(owner);
+    const auto c = process::create_thread(owner);
 
     process::make_runnable(a.id);
     process::make_runnable(b.id);
@@ -234,8 +238,8 @@ void test_runnable_entries() {
     // Mover a a Running; ya no es candidato ejecutable.
     process::start_running(a.id);
 
-    process::RunnableEntry buf[process::kMaxProcesses];
-    const auto count = process::get_runnable_entries(buf, process::kMaxProcesses);
+    process::RunnableEntry buf[process::kMaxThreads];
+    const auto count = process::get_runnable_entries(buf, process::kMaxThreads);
     assert(count == 2);
 
     bool found_b = false, found_c = false;
@@ -250,27 +254,27 @@ void test_runnable_entries() {
     assert(found_b && found_c);
 
     // Bloqueado tampoco es candidato ejecutable.
-    process::block_process(a.id);
-    const auto count2 = process::get_runnable_entries(buf, process::kMaxProcesses);
+    process::block_thread(a.id);
+    const auto count2 = process::get_runnable_entries(buf, process::kMaxThreads);
     assert(count2 == 2);
 
     // Capacidad 0 y buffer nulo devuelven 0.
-    assert(process::get_runnable_entries(nullptr, process::kMaxProcesses) == 0);
+    assert(process::get_runnable_entries(nullptr, process::kMaxThreads) == 0);
     assert(process::get_runnable_entries(buf, 0) == 0);
 
     // Capacidad menor que el total devuelve solo lo que cabe.
     const auto count1 = process::get_runnable_entries(buf, 1);
     assert(count1 == 1);
 
-    process::terminate_process(a.id);
-    process::terminate_process(b.id);
-    process::terminate_process(c.id);
+    process::terminate_thread(a.id);
+    process::terminate_thread(b.id);
+    process::terminate_thread(c.id);
 }
 
 void test_ready_sequence_ordering() {
-    // El proceso que se activa primero tiene menor ready_sequence.
-    const auto a = process::create_process();
-    const auto b = process::create_process();
+    // El thread que se activa primero tiene menor ready_sequence.
+    const auto a = process::create_thread(owner);
+    const auto b = process::create_thread(owner);
 
     process::make_runnable(a.id);
     process::make_runnable(b.id);
@@ -292,7 +296,7 @@ void test_ready_sequence_ordering() {
 
     // Yield actualiza ready_sequence: a cede y vuelve al final de la cola.
     process::start_running(a.id);
-    process::yield_process(a.id);
+    process::yield_thread(a.id);
 
     assert(process::get_runnable_entries(buf, 2) == 2);
     for (const auto& e : buf) {
@@ -304,13 +308,14 @@ void test_ready_sequence_ordering() {
     // Después del yield, a tiene una secuencia mayor que b.
     assert(ea.ready_sequence > eb.ready_sequence);
 
-    process::terminate_process(a.id);
-    process::terminate_process(b.id);
+    process::terminate_thread(a.id);
+    process::terminate_thread(b.id);
 }
 
 } // namespace
 
 int main() {
+    owner = process::create_process().id;
     test_create_and_lifecycle();
     test_terminate_from_all_active_states();
     test_invalid_transitions();

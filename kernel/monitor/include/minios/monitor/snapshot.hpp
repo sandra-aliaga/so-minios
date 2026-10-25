@@ -3,25 +3,26 @@
 #include <cstddef>
 #include <minios/drivers/timer.hpp>
 #include <minios/memory/physical.hpp>
-#include <minios/process/process.hpp>
+#include <minios/process/thread.hpp>
 #include <minios/scheduler/metrics.hpp>
 #include <minios/scheduler/runtime.hpp>
 
 namespace minios::monitor {
-enum class SnapshotError { None, InvalidArgument, InvalidProcess, DuplicateProcess };
+enum class SnapshotError { None, InvalidArgument, InvalidThread, DuplicateThread };
 struct ExecutionSnapshot {
     drivers::timer::Snapshot timer;
     memory::PhysicalMetrics memory;
     process::ProcessMetrics processes;
+    process::ThreadMetrics threads;
     scheduler::SchedulerMetrics scheduler;
     scheduler::RuntimeSnapshot runtime;
     std::size_t task_count;
-    process::ProcessSnapshot tasks[process::kMaxProcesses];
+    process::ThreadSnapshot tasks[process::kMaxThreads];
 };
 // Una CPU, después de inicializar memoria/IRQ. Conserva IF; no imprime ni asigna.
 // Copia coherente de APIs públicas. IDs seleccionados, únicos y aún vivos; máximo 32.
 // En error no modifica output. count=0 admite ids=nullptr y recoge solo agregados.
-SnapshotError capture(const process::ProcessId* ids, std::size_t count, ExecutionSnapshot& output);
+SnapshotError capture(const process::ThreadId* ids, std::size_t count, ExecutionSnapshot& output);
 
 struct OutputSink {
     void* context;

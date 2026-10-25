@@ -52,17 +52,17 @@ bool valid_phase(const char* phase) {
     }
     return false;
 }
-const char* state_name(process::ProcessState state) {
+const char* state_name(process::ThreadState state) {
     switch (state) {
-    case process::ProcessState::New:
+    case process::ThreadState::New:
         return "New";
-    case process::ProcessState::Runnable:
+    case process::ThreadState::Runnable:
         return "Runnable";
-    case process::ProcessState::Running:
+    case process::ThreadState::Running:
         return "Running";
-    case process::ProcessState::Blocked:
+    case process::ThreadState::Blocked:
         return "Blocked";
-    case process::ProcessState::Terminated:
+    case process::ThreadState::Terminated:
         return "Terminated";
     }
     return nullptr;
@@ -70,7 +70,7 @@ const char* state_name(process::ProcessState state) {
 } // namespace
 OutputError emit(const ExecutionSnapshot& snapshot, const char* phase, OutputSink sink) {
     if (sink.write == nullptr || !valid_phase(phase) ||
-        snapshot.task_count > process::kMaxProcesses) {
+        snapshot.task_count > process::kMaxThreads) {
         return OutputError::InvalidArgument;
     }
     for (std::size_t i = 0; i < snapshot.task_count; ++i) {
@@ -95,10 +95,16 @@ OutputError emit(const ExecutionSnapshot& snapshot, const char* phase, OutputSin
     if (!memory.send(sink)) {
         return OutputError::OutputFailed;
     }
+    Line owners("MINIOS_PROCESSES");
+    owners.number(" active=", snapshot.processes.process_count);
+    owners.number(" threads=", snapshot.processes.thread_count);
+    if (!owners.send(sink)) {
+        return OutputError::OutputFailed;
+    }
     Line states("MINIOS_STATES");
-    states.number(" runnable=", snapshot.processes.runnable_count);
-    states.number(" running=", snapshot.processes.running_count);
-    states.number(" blocked=", snapshot.processes.blocked_count);
+    states.number(" runnable=", snapshot.threads.runnable_count);
+    states.number(" running=", snapshot.threads.running_count);
+    states.number(" blocked=", snapshot.threads.blocked_count);
     states.number(" selections=", snapshot.scheduler.context_switches);
     states.number(" policy=", static_cast<std::uint64_t>(snapshot.scheduler.active_policy));
     states.number(" scheduler_runnable=", snapshot.scheduler.runnable_count);
@@ -112,12 +118,14 @@ OutputError emit(const ExecutionSnapshot& snapshot, const char* phase, OutputSin
     runtime.number(" blocks=", snapshot.runtime.blocks);
     runtime.number(" exits=", snapshot.runtime.exits);
     runtime.number(" idle_waits=", snapshot.runtime.idle_waits);
+    runtime.number(" user_faults=", snapshot.runtime.user_faults);
     if (!runtime.send(sink)) {
         return OutputError::OutputFailed;
     }
     for (std::size_t i = 0; i < snapshot.task_count; ++i) {
         Line task("MINIOS_TASK");
-        task.number(" id=", snapshot.tasks[i].id);
+        task.number(" id=", snapshot.tasks[i].id.value);
+        task.number(" process=", snapshot.tasks[i].process.value);
         task.append(" state=");
         task.append(state_name(snapshot.tasks[i].state));
         if (!task.send(sink)) {

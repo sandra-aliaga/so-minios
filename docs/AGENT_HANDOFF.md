@@ -13,7 +13,8 @@ MiniOS es un kernel educativo original x86-64, monolítico modular, en C++ y Ass
 | Header desde la raíz | Frontera declarada |
 |---|---|
 | shared/include/minios/boot/boot_info.hpp | ABI v1 aceptado de 128 bytes: campos físicos, argumento HHDM, offset y reserva de imagen |
-| kernel/process/include/minios/process/process.hpp | IDs, errores, creación/transiciones, snapshots y candidatos ejecutables B2 |
+| kernel/process/include/minios/process/process.hpp | PCB, ProcessId, recursos y referencias B5 |
+| kernel/process/include/minios/process/thread.hpp | ThreadId, estados, transiciones, snapshots y candidatos ejecutables |
 | kernel/scheduler/include/minios/scheduler/scheduler_policy.hpp | PolicyId, candidatos inmutables y callback de selección |
 | kernel/scheduler/include/minios/scheduler/scheduler.hpp | Selección lógica schedule y control de política B3; no cambia contexto |
 | kernel/scheduler/include/minios/scheduler/metrics.hpp | Observación SchedulerMetrics |
@@ -42,7 +43,7 @@ La falta de recursos y las solicitudes inválidas necesitan errores explícitos.
 
 ## Compilación y pruebas
 
-Ejecutar desde la raíz `make format`, `make format-check`, `make check` y `make lint`. Requisitos: Make, CMake, equipo x86-64 con GCC/Clang y headers C++17, Python 3, clang-format, clang-tidy y Ruff. Se compilan headers por separado en modo freestanding y se comprueban offsets y tamaños de arranque. Las pruebas host integradas están en `tests/contracts`, `tests/memory`, `tests/scheduler`, `tests/integration`, `tests/syscall` y `tests/monitor`. B4 añade una demo de corrección bajo benchmarks/scheduler. `make test` comprueba contratos, suites host, ELF y doce arranques QEMU. `make check` construye `host_checks`; registrar allí las dependencias de cada suite nueva. Consultar [CI.md](CI.md) para el workflow y su activación en GitHub. `linker.ld` fija el layout ejecutable; consultar A1_RUNBOOK.md.
+Ejecutar desde la raíz `make format`, `make format-check`, `make check` y `make lint`. Requisitos: Make, CMake, equipo x86-64 con GCC/Clang y headers C++17, Python 3, clang-format, clang-tidy y Ruff. Se compilan headers por separado en modo freestanding y se comprueban offsets y tamaños de arranque. Las pruebas host integradas están en `tests/contracts`, `tests/memory`, `tests/scheduler`, `tests/integration`, `tests/syscall` y `tests/monitor`. B4 añade una demo de corrección bajo benchmarks/scheduler. `make test` comprueba contratos, suites host, ELF y trece arranques QEMU. `make check` construye `host_checks`; registrar allí las dependencias de cada suite nueva. Consultar [CI.md](CI.md) para el workflow y su activación en GitHub. `linker.ld` fija el layout ejecutable; consultar A1_RUNBOOK.md.
 
 El usuario inicializó Git en `main` y registró la base inicial. Instaló el hook local `.git/hooks/pre-commit`, cuya existencia y permiso de ejecución se verificaron. Esta sesión monta `.git` en solo lectura: reinstalar con `make hooks` desde una terminal local con escritura. Ambos hooks pasaron con `prek run --files` sobre los archivos C++/Python, CMakeLists.txt y Makefile, usando `PREK_HOME=/tmp/minios-prek` para la caché. `--all-files` solo comprueba archivos registrados; las guías nuevas necesitan commit para entrar en esa comprobación.
 
@@ -103,15 +104,21 @@ Leer ADR-011 y docs/experiments/B4_OBSERVATION.md. El monitor captura solo por A
 públicas y no posee procesos ni recursos. Los IDs de filas se seleccionan explícitamente;
 los agregados siguen siendo globales. No imprimir durante la captura ni asumir soporte
 SMP. La variante observe comprueba ocho instantáneas y cinco despachos con dos tareas.
-Nueve suites host y doce recorridos forman la validación ampliada. B4 queda para revisión;
+Nueve suites host y doce recorridos forman la validación ampliada. B4 está integrada mediante PR #33;
 J3 necesita también reproducción por otra persona antes de aceptarse. No confundir esta
 demo cooperativa con comparación de políticas o soporte de procesos de usuario.
 
-## Diseño B5 pendiente de acuerdo
+## B5: contrato acordado e implementación
 
 [ADR-012](decisions/ADR-012-process-thread-ownership.md) propone separar recursos del
 proceso y ejecución por ThreadId, con memoria compartida y pilas/contextos propios.
 La integración CPL 3 necesita sustituir el estado y pila de privilegios únicos de A4;
-no usar run_user con timer concurrente bajo su contrato actual. La propuesta se consulta
-al usuario antes de modificar APIs compartidas. B5 está In progress por el trabajo de
-diseño; no hay implementación de threads ni aceptación de sus criterios todavía.
+no usar run_user con timer concurrente bajo su contrato actual. El usuario aprobó este contrato antes de implementar.
+B5 añade PCB/threads, espacios propios y una demo CPL 3; su aceptación sigue pendiente
+de revisión. Seguir B5_RUNBOOK para el estado vigente; el perfil aislado A4 se conserva.
+
+B5 migra APIs de estado/candidatos a thread.hpp y ThreadId; ProcessId identifica al PCB
+propietario. No usar ProcessId en schedule ni convertir IDs por conveniencia. Consultar
+ADR-012 y B5_RUNBOOK antes de ampliar memoria, contextos o B6. Diez suites host y trece
+recorridos forman la validación ampliada. La reproducción de otra integrante para J3
+sigue pendiente en PR #34; no cerrarla por CI o por esta implementación.
