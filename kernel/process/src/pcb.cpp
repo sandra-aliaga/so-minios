@@ -124,4 +124,18 @@ UserThreadResources next_user_resources(ProcessId id, std::uint64_t offset) {
                       : UserThreadResources{memory::kUserCode + offset, stack};
 }
 void commit_user_slot(ProcessId id) { ++find(id)->next_slot; }
+bool validate_user_buffer(ProcessId id, std::uint64_t address, std::size_t bytes, bool writable) {
+    const auto* process = find(id);
+    return process != nullptr && process->user &&
+           process->space.validate_buffer(address, bytes, writable);
+}
+bool copy_from_user(ProcessId id, void* destination, std::uint64_t address, std::size_t bytes) {
+    const auto* process = find(id);
+    return process != nullptr && process->user &&
+           process->space.copy_from(destination, address, bytes);
+}
+bool copy_to_user(ProcessId id, std::uint64_t address, const void* source, std::size_t bytes) {
+    const auto* process = find(id);
+    return process != nullptr && process->user && process->space.copy_to(address, source, bytes);
+}
 } // namespace minios::process

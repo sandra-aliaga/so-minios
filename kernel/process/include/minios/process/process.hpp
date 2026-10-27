@@ -60,4 +60,9 @@ ProcessSnapshotResult get_process_snapshot(ProcessId id);
 ProcessMetrics get_process_metrics();
 // Préstamo de solo observación; el llamador retiene el proceso durante su uso.
 arch::x86_64::PageTranslation user_mapping(ProcessId id, std::uint64_t address);
+// Una CPU, IF=0 y proceso retenido por el thread o por retain_process.
+// Las copias validan todo el rango antes de modificar el destino; bytes=0 no accede.
+bool validate_user_buffer(ProcessId id, std::uint64_t address, std::size_t bytes, bool writable);
+bool copy_from_user(ProcessId id, void* destination, std::uint64_t address, std::size_t bytes);
+bool copy_to_user(ProcessId id, std::uint64_t address, const void* source, std::size_t bytes);
 } // namespace minios::process

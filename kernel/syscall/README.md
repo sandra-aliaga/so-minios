@@ -1,51 +1,36 @@
 # Llamadas al sistema
 
-Fase 0: solo existe la base del repositorio. No hay implementación ejecutable.
+B6 implementa el dispatcher conectado al handler de entrada A4/B5. Ofrece Read, Write,
+Exit del thread, ProcessId, ThreadId y SystemInfo mediante int 0x80. Los números, errores
+y layouts compartidos están en shared/include/minios/user; no se mezclan con BootInfo.
 
-## Propósito
+## Fronteras y vida
 
-Establecer las llamadas al sistema de MiniOS.
+Core instala Console una vez, con callbacks de entrada/salida acotados. El dispatcher
+resuelve el PCB desde ThreadId actual y llama a APIs públicas de process, memory, timer
+y consola. No inspecciona tablas privadas, no parsea comandos ni recibe un PCB del usuario.
+Read valida el destino completo antes de consumir entrada. Write copia a un buffer kernel
+antes de invocar el backend. El proceso permanece vivo por la referencia de su thread.
 
-## Responsabilidades
+Las copias rechazan rangos fuera de usuario, páginas no mapeadas y permisos incorrectos.
+Máximo 256 bytes por Read/Write; se comprueban argumentos no usados y tamaño de SystemInfo.
+Una solicitud inválida devuelve error, sin pánico. Exit solo solicita Stop; la liberación
+se realiza después en el coordinador. No termina todo el proceso ni libera recursos vivos.
 
-Frontera usuario/kernel, tabla de despacho, identificadores, validación de argumentos, estadísticas y trazas opcionales.
+## Concurrencia y errores
 
-## Fuera de su alcance
+Una CPU, IF=0 durante initialize/dispatch/copias. Los callbacks no esperan, retienen buffers,
+habilitan IRQ ni cambian contexto. Console es no bloqueante: prefijo transferido, Again
+si falta disponibilidad, Io si falla sin transferir nada. COM1 transfiere bytes crudos,
+sin conversión de saltos de línea. Los diagnósticos conservan su API anterior.
 
-Analizar comandos de la shell, implementar algoritmos del planificador o duplicar otros subsistemas.
+## Observación y validación
 
-## API pública
+metrics.hpp ofrece totales y conteos por servicio que conservan IF. rejected_calls cuenta
+resultados negativos, incluidos reintentos Again. SystemInfo copia un resumen público de
+procesos/threads, páginas, timer y llamadas, sin direcciones privadas. No hay tracing.
 
-`include/minios/syscall/metrics.hpp` define `SyscallMetrics`. No hay números de llamadas, ABI de usuario, despachador ni trazas implementadas.
-
-## Dependencias
-
-Futura entrada de excepciones de arquitectura e interfaces públicas de proceso, memoria, archivos, IPC y monitor según necesidad.
-
-## Estado bajo su responsabilidad
-
-Futura tabla de despacho, estadísticas por proceso y configuración acotada de trazas.
-
-## Invariantes
-
-Validar punteros y argumentos de usuario antes de acceder. El usuario usa una ABI compartida, no headers privados. Las trazas no pueden omitir validación.
-
-## Modelo de concurrencia
-
-Definir reentrada del despachador, protección de búferes de trazas, estado por CPU, IRQ, bloqueos del llamador y llamadas que pueden esperar antes de implementar.
-
-## Métricas expuestas
-
-`SyscallMetrics` declara contadores de actividad; las instantáneas por proceso y flujos de trazas son APIs futuras.
-
-## Comportamiento ante errores
-
-Números de llamada y solicitudes inválidas devuelven errores documentados; normalmente no provocan pánico. Las invariantes rotas siguen las reglas de `core`.
-
-## Cómo ampliar el módulo
-
-Documentar ABI, validación y errores de cada llamada; despachar al subsistema responsable mediante su API pública.
-
-## Trabajo futuro
-
-Decisión de ABI, despachador, argumentos validados, contadores por proceso y trazas acotadas.
+Consultar [B6_RUNBOOK.md](../../docs/kernel/B6_RUNBOOK.md) y ADR-013 para el contrato, orden
+de validación, errores y límites. Host prueba la lógica con proveedores y compila wrappers;
+la variante QEMU syscalls verifica CPL 3, UART, entrada real y errores. A5 implementará la
+shell; B6 no incorpora parser, teclado, espera bloqueante, fork, VFS ni loader ELF de usuario.

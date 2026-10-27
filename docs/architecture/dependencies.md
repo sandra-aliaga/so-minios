@@ -35,7 +35,7 @@ Las métricas son instantáneas por valor o copias acotadas documentadas, no obj
 
 ## Futura frontera de ABI
 
-La ABI de entrada int 0x80 está implementada en A4 según ADR-010 y es distinta de las declaraciones C++ internas. Los servicios B6 siguen pendientes. Exponer el monitor requiere autorización, validación y reglas de copia de instantáneas mediante llamadas al sistema. La fase 6 puede preparar el monitor, pero una shell de usuario necesita los fundamentos de llamadas y ejecución previstos para la fase 7. No introducir una shell dentro del kernel como atajo sin documentar.
+La ABI de entrada int 0x80 está implementada en A4 según ADR-010 y es distinta de las declaraciones C++ internas. B6 implementa servicios mínimos según ADR-013, para revisión. Exponer el monitor requiere autorización, validación y reglas de copia de instantáneas mediante llamadas al sistema. La fase 6 puede preparar el monitor, pero una shell de usuario necesita los fundamentos de llamadas y ejecución previstos para la fase 7. No introducir una shell dentro del kernel como atajo sin documentar.
 
 Revisar nuevas dependencias con la [lista de revisión](../CODE_REVIEW_CHECKLIST.md). Registrar cambios importantes en ADRs y actualizar los README afectados.
 
@@ -53,3 +53,12 @@ consume APIs públicas de threads y arquitectura para raíz/contexto por despach
 usa UserAddressSpace para sus páginas y tablas; no importa scheduler. Monitor observa
 copias separadas de procesos/threads. Solo el coordinador retiene préstamos de contexto,
 y vuelve a raíz/pila supervisora antes de liberar; no se añaden dependencias circulares.
+
+## Servicios B6
+
+Syscall resuelve el proceso desde el thread actual; no recibe PCB ni direcciones privadas
+del usuario. Process/memory validan y copian buffers por sus APIs públicas. Core conecta
+Console a los accesos públicos COM1; el backend recibe buffers kernel, sin referencias
+retenidas. El usuario solo incluye contratos compartidos y wrappers int 0x80. Exit retorna
+al coordinador por Stop; no introduce dependencia de process hacia syscall ni callbacks
+que bloqueen. ADR-013 mantiene una CPU/IF=0 y consola no bloqueante.

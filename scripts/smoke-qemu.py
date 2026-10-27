@@ -10,6 +10,11 @@ from prepare_image import prepare_image
 from qemu import ROOT, qemu_command, qemu_environment
 
 CASES = {
+    "syscalls": (
+        "MINIOS_SYSCALL_USER_OK",
+        "MINIOS_SYSCALL_OK services=6 cpl=3 read=real write=real buffers=ok "
+        "errors=ok exit=ok reclaimed=ok",
+    ),
     "threads": (
         "MINIOS_BOOT_OK",
         "MINIOS_USER_THREADS_OK processes=2 threads=2 cpl=3 shared=ok isolated=ok "
@@ -89,13 +94,22 @@ def run_case(build_dir: Path, mode: str, timeout: float):
     log = case_dir / "serial.log"
     with log.open("wb") as output:
         process = subprocess.Popen(
-            command, stdout=output, stderr=subprocess.STDOUT, env=qemu_environment(build_dir)
+            command,
+            stdout=output,
+            stderr=subprocess.STDOUT,
+            env=qemu_environment(build_dir),
+            stdin=subprocess.PIPE if mode == "syscalls" else None,
         )
         deadline = time.monotonic() + timeout
         passed = False
+        input_sent = False
         try:
             while time.monotonic() < deadline:
                 text = log.read_text(errors="replace")
+                if mode == "syscalls" and not input_sent and "MINIOS_SYSCALL_INPUT_READY" in text:
+                    process.stdin.write(b"Z")
+                    process.stdin.flush()
+                    input_sent = True
                 if all(marker in text for marker in CASES[mode]):
                     if mode in ("bad_magic", "bad_map", "exception") and "MINIOS_BOOT_OK" in text:
                         raise RuntimeError("El kernel aceptó datos que debía rechazar")
@@ -112,6 +126,8 @@ def run_case(build_dir: Path, mode: str, timeout: float):
                 except subprocess.TimeoutExpired:
                     process.kill()
                     process.wait(timeout=5)
+            if process.stdin is not None:
+                process.stdin.close()
     if not passed:
         raise RuntimeError(f"Falló {mode}; consultar {log}\n{log.read_text(errors='replace')}")
     print(f"QEMU {mode}: correcto; log={log}", flush=True)

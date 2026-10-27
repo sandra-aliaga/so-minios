@@ -1,6 +1,6 @@
 # Espacio de usuario
 
-A4 añade una demo Assembly en CPL 3 y una ABI inicial int 0x80. El cargador de ejecutables, procesos completos, servicios y shell siguen pendientes.
+A4 añade la entrada CPL 3 e int 0x80; B5 integra PCB/threads de usuario y B6 implementa servicios mínimos para revisión. El loader ELF de usuario y la shell A5 siguen pendientes.
 
 La futura shell pertenece a `shell`. Los programas educativos controlados pertenecen a `programs/demos`: trabajo de CPU, E/S, contención, presión de memoria, trazas e interbloqueos intencionales.
 
@@ -14,3 +14,12 @@ Antes de implementar, acordar formato de ejecutables, soporte de inicio y ejecuc
 User/RX. Comprueba int 0x80, registros y errores controlados con pila User/RW/NX.
 Es un payload de prueba sin loader ELF de usuario; no es shell ni servicio B6.
 Consultar [A4_RUNBOOK](../docs/kernel/A4_RUNBOOK.md).
+
+## API mínima B6
+
+include/minios/user/calls.hpp ofrece wrappers de usuario para Read/Write, IDs, SystemInfo
+y Exit del thread sobre los contratos de shared/include/minios/user. Solo se incluyen
+headers compartidos; los wrappers no llaman APIs C++ del kernel. Se manejan longitudes,
+resultados negativos, Again y transferencias parciales. La demo programs/demos/syscalls.S
+prueba servicios reales e intercambio de entrada con QEMU; todavía no hay shell A5.
+Consultar docs/kernel/B6_RUNBOOK.md desde la raíz para el contrato completo.

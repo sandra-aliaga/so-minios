@@ -43,7 +43,7 @@ La falta de recursos y las solicitudes inválidas necesitan errores explícitos.
 
 ## Compilación y pruebas
 
-Ejecutar desde la raíz `make format`, `make format-check`, `make check` y `make lint`. Requisitos: Make, CMake, equipo x86-64 con GCC/Clang y headers C++17, Python 3, clang-format, clang-tidy y Ruff. Se compilan headers por separado en modo freestanding y se comprueban offsets y tamaños de arranque. Las pruebas host integradas están en `tests/contracts`, `tests/memory`, `tests/scheduler`, `tests/integration`, `tests/syscall` y `tests/monitor`. B4 añade una demo de corrección bajo benchmarks/scheduler. `make test` comprueba contratos, suites host, ELF y trece arranques QEMU. `make check` construye `host_checks`; registrar allí las dependencias de cada suite nueva. Consultar [CI.md](CI.md) para el workflow y su activación en GitHub. `linker.ld` fija el layout ejecutable; consultar A1_RUNBOOK.md.
+Ejecutar desde la raíz `make format`, `make format-check`, `make check` y `make lint`. Requisitos: Make, CMake, equipo x86-64 con GCC/Clang y headers C++17, Python 3, clang-format, clang-tidy y Ruff. Se compilan headers por separado en modo freestanding y se comprueban offsets y tamaños de arranque. Las pruebas host integradas están en `tests/contracts`, `tests/memory`, `tests/scheduler`, `tests/integration`, `tests/syscall` y `tests/monitor`. B4 añade una demo de corrección bajo benchmarks/scheduler. `make test` comprueba contratos, suites host, ELF y catorce arranques QEMU. `make check` construye `host_checks`; registrar allí las dependencias de cada suite nueva. Consultar [CI.md](CI.md) para el workflow y su activación en GitHub. `linker.ld` fija el layout ejecutable; consultar A1_RUNBOOK.md.
 
 El usuario inicializó Git en `main` y registró la base inicial. Instaló el hook local `.git/hooks/pre-commit`, cuya existencia y permiso de ejecución se verificaron. Esta sesión monta `.git` en solo lectura: reinstalar con `make hooks` desde una terminal local con escritura. Ambos hooks pasaron con `prek run --files` sobre los archivos C++/Python, CMakeLists.txt y Makefile, usando `PREK_HOME=/tmp/minios-prek` para la caché. `--all-files` solo comprueba archivos registrados; las guías nuevas necesitan commit para entrar en esa comprobación.
 
@@ -122,3 +122,18 @@ propietario. No usar ProcessId en schedule ni convertir IDs por conveniencia. Co
 ADR-012 y B5_RUNBOOK antes de ampliar memoria, contextos o B6. Diez suites host y trece
 recorridos forman la validación ampliada. La reproducción de otra integrante para J3
 sigue pendiente en PR #34; no cerrarla por CI o por esta implementación.
+
+## Continuar después de B6
+
+B5 está integrada en PR #35 (`cbab9e2`). B6 publica el contrato de servicios en services.hpp
+/service_numbers.h y wrappers en user/include. Leer ADR-013 y B6_RUNBOOK antes de A5.
+Consola cruda no bloqueante, transferencias <=256 bytes, Again/prefijos parciales y Exit
+del thread vía Stop. Los argumentos reservados deben ser cero. SystemInfo no contiene
+punteros de kernel. El callback no bloquea ni cambia contexto. Process/memory validan
+y copian páginas completas con IF=0; no sustituirlo por casts de direcciones del usuario.
+
+Once suites host y catorce recorridos QEMU forman la regresión ampliada; user_api_checks
+solo compila wrappers. El caso syscalls recibe entrada real del runner después de
+MINIOS_SYSCALL_INPUT_READY. No afirmar que haya shell o lectura bloqueante implementadas.
+J3 permanece pendiente en Backlog, PR #34 borrador, por decisión del usuario. No cerrarla
+por CI o por las demos nuevas. B7/B9 pueden avanzar independientemente según sus issues.

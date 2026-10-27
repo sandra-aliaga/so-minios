@@ -49,6 +49,49 @@ bool initialize() {
     return initialized;
 }
 
+Transfer read_bytes(std::uint8_t* buffer, std::size_t capacity) {
+    if (capacity == 0) {
+        return {0, false};
+    }
+    if (!initialized || buffer == nullptr) {
+        return {0, true};
+    }
+    std::size_t count = 0;
+    while (count < capacity) {
+        const auto status = arch::x86_64::read_port8(kCom1 + 5);
+        if (status == 0xff || (status & 0x1e) != 0) {
+            if (status != 0xff && (status & 1) != 0) {
+                (void)arch::x86_64::read_port8(kCom1);
+            }
+            return {count, true};
+        }
+        if ((status & 1) == 0) {
+            break;
+        }
+        buffer[count++] = arch::x86_64::read_port8(kCom1);
+    }
+    return {count, false};
+}
+Transfer write_bytes(const std::uint8_t* buffer, std::size_t bytes) {
+    if (bytes == 0) {
+        return {0, false};
+    }
+    if (!initialized || buffer == nullptr) {
+        return {0, true};
+    }
+    std::size_t count = 0;
+    while (count < bytes) {
+        const auto status = arch::x86_64::read_port8(kCom1 + 5);
+        if (status == 0xff) {
+            return {count, true};
+        }
+        if ((status & 0x20) == 0) {
+            break;
+        }
+        arch::x86_64::write_port8(kCom1, buffer[count++]);
+    }
+    return {count, false};
+}
 bool try_write(const char* message) {
     if (message == nullptr || !initialized) {
         return false;

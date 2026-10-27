@@ -69,4 +69,67 @@ std::uint64_t UserAddressSpace::stack_top(std::size_t slot) const {
 arch::x86_64::PageTranslation UserAddressSpace::translate(std::uint64_t address) const {
     return tables_.translate(address);
 }
+bool UserAddressSpace::validate_buffer(std::uint64_t address, std::size_t bytes,
+                                       bool writable) const {
+    if (bytes == 0) {
+        return true;
+    }
+    constexpr std::uint64_t kUserLimit = 1ULL << 47;
+    if (root() == 0 || address < 4096 || address >= kUserLimit || bytes > kUserLimit - address) {
+        return false;
+    }
+    const auto end = address + bytes;
+    for (auto page = address & ~4095ULL; page < end; page += 4096) {
+        const auto mapping = translate(page);
+        if (!mapping.present || !mapping.permissions.user ||
+            (writable && !mapping.permissions.writable) ||
+            provider_.pages.access(provider_.pages.context, mapping.physical) == nullptr) {
+            return false;
+        }
+    }
+    return true;
+}
+bool UserAddressSpace::copy_from(void* destination, std::uint64_t address,
+                                 std::size_t bytes) const {
+    if ((bytes != 0 && destination == nullptr) || !validate_buffer(address, bytes, false)) {
+        return false;
+    }
+    auto* output = static_cast<std::uint8_t*>(destination);
+    for (std::size_t done = 0; done < bytes;) {
+        const auto mapping = translate(address + done);
+        const auto offset = mapping.physical & 4095;
+        const auto* page = static_cast<const std::uint8_t*>(
+            provider_.pages.access(provider_.pages.context, mapping.physical - offset));
+        auto count = 4096 - offset;
+        if (count > bytes - done) {
+            count = bytes - done;
+        }
+        for (std::size_t i = 0; i < count; ++i) {
+            output[done + i] = page[offset + i];
+        }
+        done += count;
+    }
+    return true;
+}
+bool UserAddressSpace::copy_to(std::uint64_t address, const void* source, std::size_t bytes) const {
+    if ((bytes != 0 && source == nullptr) || !validate_buffer(address, bytes, true)) {
+        return false;
+    }
+    const auto* input = static_cast<const std::uint8_t*>(source);
+    for (std::size_t done = 0; done < bytes;) {
+        const auto mapping = translate(address + done);
+        const auto offset = mapping.physical & 4095;
+        auto* page = static_cast<std::uint8_t*>(
+            provider_.pages.access(provider_.pages.context, mapping.physical - offset));
+        auto count = 4096 - offset;
+        if (count > bytes - done) {
+            count = bytes - done;
+        }
+        for (std::size_t i = 0; i < count; ++i) {
+            page[offset + i] = input[done + i];
+        }
+        done += count;
+    }
+    return true;
+}
 } // namespace minios::memory

@@ -22,6 +22,10 @@ class UserAddressSpace {
   public:
     bool initialize(UserMemory provider, UserImage image);
     bool discard();
+    // Valida el rango completo antes de copiar; no admite hojas supervisoras.
+    bool validate_buffer(std::uint64_t address, std::size_t bytes, bool writable) const;
+    bool copy_from(void* destination, std::uint64_t address, std::size_t bytes) const;
+    bool copy_to(std::uint64_t address, const void* source, std::size_t bytes) const;
     std::uint64_t root() const { return tables_.root(); }
     std::size_t capacity() const { return capacity_; }
     std::uint64_t stack_top(std::size_t slot) const;

@@ -9,7 +9,7 @@ consultar [A4_RUNBOOK.md](kernel/A4_RUNBOOK.md).
 
 ## Qué compila
 
-`make check` compila todas las cabeceras públicas y ejecuta diez suites host (validador, asignador físico, paginación, procesos, Round Robin, preparación de contextos, recursos de tareas, ABI de usuario, monitor y recursos de procesos/threads); `make kernel` produce ELF64 ET_EXEC original desde 0xffffffff80000000 y verifica su layout. GCC 16.2.1, C++17 freestanding, sin libc/libstdc++ enlazadas, excepciones, RTTI, red zone, PIE ni SIMD. Reproducido también en Ubuntu 26.04 (WSL2) con g++-16 y g++-15. Las declaraciones `extern "C"` de símbolos de `linker.ld` o del Assembly deben quedar fuera de namespaces anónimos: dentro, GCC las mangla y el ELF no enlaza; el resultado depende de la versión del compilador (GCC PR c++/70476). clang-tidy analiza C/C++ y sus variantes; Assembly se verifica al ensamblar y ejecutar.
+`make check` compila todas las cabeceras públicas y ejecuta once suites host (validador, asignador físico, paginación, procesos, Round Robin, preparación de contextos, recursos de tareas, ABI de usuario, monitor, recursos de procesos/threads y dispatcher de servicios); `make kernel` produce ELF64 ET_EXEC original desde 0xffffffff80000000 y verifica su layout. GCC 16.2.1, C++17 freestanding, sin libc/libstdc++ enlazadas, excepciones, RTTI, red zone, PIE ni SIMD. Reproducido también en Ubuntu 26.04 (WSL2) con g++-16 y g++-15. Las declaraciones `extern "C"` de símbolos de `linker.ld` o del Assembly deben quedar fuera de namespaces anónimos: dentro, GCC las mangla y el ELF no enlaza; el resultado depende de la versión del compilador (GCC PR c++/70476). clang-tidy analiza C/C++ y sus variantes; Assembly se verifica al ensamblar y ejecutar.
 
 Los targets del kernel fijan `-march=x86-64 -mtune=generic` para no heredar instrucciones
 como BMI2 del compilador host que `qemu64` no soporta. El límite SIMD por sí solo no fija
@@ -17,11 +17,11 @@ la ISA. Consultar ADR-005 y [CI.md](CI.md) para el diagnóstico observado en Ubu
 
 ## Qué se ejecuta
 
-`make run` muestra salida COM1 real en QEMU q35/TCG, una CPU, 256 MiB y OVMF. `make smoke` prueba trece recorridos: threads de usuario, observación B4, modo usuario y llamadas, tareas cooperativas, tareas preemptivas, contextos cooperativos aislados, normal, magic inválido, mapa sin reserva, UD2, protección general, vector NMI por software y fallo de página. El caso normal comprueba memoria propia y diez ticks PIT; no demuestra tareas ni preempción. `make image` prepara carpeta EFI, no ISO. `make debug` configura QEMU pausado para GDB; no se afirma una sesión interactiva GDB probada.
+`make run` muestra salida COM1 real en QEMU q35/TCG, una CPU, 256 MiB y OVMF. `make smoke` prueba catorce recorridos: servicios de usuario, threads de usuario, observación B4, modo usuario y llamadas, tareas cooperativas, tareas preemptivas, contextos cooperativos aislados, normal, magic inválido, mapa sin reserva, UD2, protección general, vector NMI por software y fallo de página. El caso normal comprueba memoria propia y diez ticks PIT; no demuestra tareas ni preempción. `make image` prepara carpeta EFI, no ISO. `make debug` configura QEMU pausado para GDB; no se afirma una sesión interactiva GDB probada.
 
 ## Subsistemas implementados
 
-Entrada/adaptador Limine, diagnóstico IDT fatal mínimo, COM1, logger con sink reemplazable, pánico/invariantes, validador puro y runtime mínimo memcpy/memset. A2 añade GDT/TSS/IST propias, IRQ PIC y timer PIT. La entrada conserva inicialmente tablas y pila del loader; J1 las abandona antes de recuperar su memoria. B1/J1 añaden asignador físico y paginación propia. B2/B3 implementan lógica de procesos y selección RR probada en host; A3 ejecuta contextos cooperativos en una demo aislada. J2 conecta esos módulos en variantes reales con cooperación y preempción por timer. A4 añade ejecución CPL 3 aislada y frontera de llamadas de prueba; B5 añade PCB/threads de usuario con recursos acotados; shell y servicios B6 siguen pendientes.
+Entrada/adaptador Limine, diagnóstico IDT fatal mínimo, COM1, logger con sink reemplazable, pánico/invariantes, validador puro y runtime mínimo memcpy/memset. A2 añade GDT/TSS/IST propias, IRQ PIC y timer PIT. La entrada conserva inicialmente tablas y pila del loader; J1 las abandona antes de recuperar su memoria. B1/J1 añaden asignador físico y paginación propia. B2/B3 implementan lógica de procesos y selección RR probada en host; A3 ejecuta contextos cooperativos en una demo aislada. J2 conecta esos módulos en variantes reales con cooperación y preempción por timer. A4 añade ejecución CPL 3 aislada y frontera de llamadas de prueba; B5 añade PCB/threads de usuario con recursos acotados; B6 añade servicios mínimos para revisión; la shell A5 sigue pendiente.
 
 ## Subsistemas con declaraciones iniciales
 
@@ -40,8 +40,8 @@ C0/A3 están integrados en `main` mediante PR #29/#30. J2 está integrado median
 
 ## Próximas tareas recomendadas
 
-1. J3 prepara documentación del hito previo en PR #34; falta reproducción por otra integrante.
-2. B5 (#13) se implementa en feature/process-threads con contrato ADR-012 aprobado; B6 continúa tras su aceptación.
+1. J3 queda aplazada en Backlog por indicación del usuario; PR #34 en borrador y reproducción por otra integrante pendiente.
+2. B5 quedó integrada en PR #35 (`cbab9e2`); B6 se implementa en feature/syscall-dispatch. Tras su aceptación puede avanzar A5.
 3. El equipo del loader debe validar el mismo ELF mediante su ruta propia.
 4. Verificar protección y checks obligatorios de `main` según [CI.md](CI.md).
 
@@ -103,7 +103,7 @@ Validación B1/J1: `make test` pasó tres suites host, ELF y siete recorridos QE
 
 ## Validación continua
 
-El workflow de [CI.md](CI.md) comprueba formato, contratos, suites host, ELF, análisis y trece recorridos QEMU en compilaciones limpias con GCC 13/14. Análisis usa Ubuntu 24.04; arranque usa Ubuntu 26.04 con QEMU reciente. El perfil requiere QEMU 9.0 o posterior por la corrección de IRQ PIC con APIC globalmente desactivado. Se reprodujo el bloqueo de QEMU 8.2 y el éxito con QEMU 11.1 usando el mismo ELF de GCC 14 y firmware. Los resultados remotos deben consultarse en los checks del commit publicado. CI conserva ELF y logs como artefactos; la protección de `main` requiere configurar ambos checks como obligatorios en GitHub.
+El workflow de [CI.md](CI.md) comprueba formato, contratos, suites host, ELF, análisis y catorce recorridos QEMU en compilaciones limpias con GCC 13/14. Análisis usa Ubuntu 24.04; arranque usa Ubuntu 26.04 con QEMU reciente. El perfil requiere QEMU 9.0 o posterior por la corrección de IRQ PIC con APIC globalmente desactivado. Se reprodujo el bloqueo de QEMU 8.2 y el éxito con QEMU 11.1 usando el mismo ELF de GCC 14 y firmware. Los resultados remotos deben consultarse en los checks del commit publicado. CI conserva ELF y logs como artefactos; la protección de `main` requiere configurar ambos checks como obligatorios en GitHub.
 
 ## B2/B3 integrados y correcciones de validación
 
@@ -186,7 +186,7 @@ pasaron con GCC 16.2.1 y QEMU 11.1.2. La demo observe se repitió en una VM nuev
 el mismo oráculo de estados/contadores. Los resultados del análisis estático y de los
 checks GCC 13/14 se registran en la PR, sin equiparar ejecución local y CI.
 
-## B5: separación de PCB y threads para revisión
+## B5: separación de PCB y threads integrada
 
 ADR-012 fue aceptado por el usuario antes de implementar. ProcessId y ThreadId son tipos
 incompatibles; el PCB posee el espacio/páginas y cuenta threads/préstamos, mientras cada
@@ -211,3 +211,29 @@ host, ELF, trece recorridos QEMU y ambos hooks correctos con GCC 16.2.1/QEMU 11.
 La suite de recursos comprueba agotamiento de PCB y reversión de páginas/tablas; la demo
 CPL 3 prueba dos threads reales y recuperación del baseline físico. Los resultados de
 análisis estático y checks remotos se registran en la PR, separados de esta ejecución.
+
+## B6: servicios mínimos para revisión
+
+Sobre B5 integrada (`cbab9e2`), feature/syscall-dispatch publica seis servicios por
+int 0x80: Read/Write de consola, Exit del thread, ProcessId, ThreadId y SystemInfo.
+Los IDs/errores/layout viven en shared, separados de BootInfo. El dispatcher resuelve
+el PCB desde el thread actual y valida reservas, descriptores, longitudes y todas las
+páginas/permisos antes de copiar o consumir entrada. Máximo 256 bytes por transferencia.
+
+La consola COM1 es no bloqueante y de bytes crudos: admite prefijos parciales y Again/Io.
+Los handlers conservan IF=0 y no esperan ni cambian contexto. Exit usa Stop y deja la
+liberación al runtime. Las métricas cuentan llamadas/resultados negativos globales y
+por servicio; SystemInfo es una copia de 112 bytes sin direcciones privadas. Ver ADR-013
+y [B6_RUNBOOK.md](kernel/B6_RUNBOOK.md) para números, validación, errores y límites.
+
+La variante syscalls prueba servicios reales desde CPL 3 y lee una Z enviada a QEMU por
+el runner, después de solicitar entrada desde usuario. Host comprueba errores/copia y
+compila wrappers sin ejecutarlos. A5 (shell/parser/edición), espera bloqueante, teclado,
+servicios de archivos, creación/wait de procesos y POSIX completo siguen pendientes.
+J3 permanece aplazada; estos checks no acreditan reproducción por otra integrante.
+
+Validación B6 local: once suites host, comprobación del ELF, catorce recorridos QEMU,
+compilación aislada de wrappers, formato fijado a CI y ambos hooks correctos. La entrada
+serial de syscalls se envió desde el runner después del marcador de disponibilidad del
+usuario. Los resultados de análisis y checks remotos se registran en la PR; no se equiparan
+las pruebas host/modeladas con ejecución de UART/CPL 3 ni con reproducción humana de J3.

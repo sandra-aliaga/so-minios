@@ -73,3 +73,12 @@ fallida descarta tablas y páginas parciales; solo el PCB, después del último 
 préstamo, descarta el espacio terminado. Las pilas de usuario se retienen hasta ese punto,
 aunque su thread ya haya salido. El rango virtual de un thread no se recicla durante
 la vida del PCB. El monitor observa copias de métricas; no posee páginas ni tablas.
+
+## Copias de usuario B6
+
+UserAddressSpace valida rango/overflow, todas las hojas User y Writable cuando corresponda,
+antes de copiar. copy_from/copy_to acceden por el proveedor físico del PCB y no modifican
+parcialmente un destino si el rango es inválido. Process publica wrappers con ProcessId;
+el llamador conserva viva la referencia y serializa con IF=0. El dispatcher limita cada
+transferencia a 256 bytes y valida Read antes de consumir entrada. El proveedor debe
+mantener acceso estable a sus páginas durante la operación; no hay modificaciones desde NMI.
