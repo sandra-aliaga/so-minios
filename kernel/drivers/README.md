@@ -53,3 +53,10 @@ Mantener cada dispositivo en `terminal`, `keyboard` o `timer`; publicar solo las
 ## Trabajo futuro
 
 Salida de terminal, búfer de entrada, selección de temporizador e integración de interrupciones.
+
+## Transferencias B6
+
+serial::read_bytes/write_bytes transfieren buffers crudos mediante un sondeo por byte,
+sin espera ni traducción CR/LF, con IF=0 y una CPU. Transfer comunica cantidad y fallo;
+se admite prefijo parcial o cero por falta de disponibilidad. El dispatcher B6 limita
+longitudes y traduce cero a Again/Io. La API diagnóstica de cadenas conserva su comportamiento.

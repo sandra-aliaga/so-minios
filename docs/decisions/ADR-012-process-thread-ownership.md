@@ -4,8 +4,8 @@
 
 Aceptado por el usuario para B5 (#13): proceso dueño de memoria compartida, ThreadId
 planificable con contexto/pilas propios e integración de dos threads de usuario en una CPU.
-La aprobación se recibió el 2026-10-24 (America/Lima); implementación en curso.
-Base de código: `9daedc4`. La rama incluye implementación y validación de threads de usuario; su integración sigue pendiente de revisión.
+La aprobación se recibió el 2026-10-24 (America/Lima); integrada mediante PR #35 (`cbab9e2`).
+Base de código: `9daedc4`. La rama incluye implementación y validación de threads de usuario; su aceptación se registró al integrar B5.
 
 ## Problema
 

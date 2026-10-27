@@ -6,7 +6,7 @@ Su filosofía educativa sigue a xv6: subsistemas pequeños, fronteras explícita
 
 ## Estado actual
 
-**Base actual: arranque, memoria propia y tareas de kernel con Round Robin.** A1/A2 y B1/J1 aportan ELF/Limine, BootInfo, COM1, GDT/IDT/TSS, PIT y memoria propia. B2/B3 y A3 están integrados; J2 conecta estados, contextos y selección RR en dos variantes de prueba: cooperación con bloqueo/despertar e idle, y preempción de una tarea sin `yield`. Son tareas de kernel en una CPU, con pilas estáticas y espacio de direcciones compartido. A4 añade una demo CPL 3 con llamadas `int 0x80` y fallos de usuario recuperados; B5 añade PCB y threads CPL 3 con memoria compartida y pilas propias en una variante nueva. Servicios B6, shell y loader propio siguen pendientes. Consultar [B5_RUNBOOK.md](docs/kernel/B5_RUNBOOK.md). Consultar [A4_RUNBOOK.md](docs/kernel/A4_RUNBOOK.md), [J2_RUNBOOK.md](docs/boot/J2_RUNBOOK.md), [A3_RUNBOOK.md](docs/boot/A3_RUNBOOK.md), [J1_RUNBOOK.md](docs/boot/J1_RUNBOOK.md) y [CURRENT_STATE.md](docs/CURRENT_STATE.md).
+**Base actual: arranque, memoria propia y tareas de kernel con Round Robin.** A1/A2 y B1/J1 aportan ELF/Limine, BootInfo, COM1, GDT/IDT/TSS, PIT y memoria propia. B2/B3 y A3 están integrados; J2 conecta estados, contextos y selección RR en dos variantes de prueba: cooperación con bloqueo/despertar e idle, y preempción de una tarea sin `yield`. Son tareas de kernel en una CPU, con pilas estáticas y espacio de direcciones compartido. A4 añade una demo CPL 3 con llamadas `int 0x80` y fallos de usuario recuperados; B5 añade PCB y threads CPL 3 con memoria compartida y pilas propias en una variante nueva. B6 añade seis servicios mínimos por int 0x80 para revisión; shell A5 y loader propio siguen pendientes. Consultar [B6_RUNBOOK.md](docs/kernel/B6_RUNBOOK.md). Consultar [B5_RUNBOOK.md](docs/kernel/B5_RUNBOOK.md). Consultar [A4_RUNBOOK.md](docs/kernel/A4_RUNBOOK.md), [J2_RUNBOOK.md](docs/boot/J2_RUNBOOK.md), [A3_RUNBOOK.md](docs/boot/A3_RUNBOOK.md), [J1_RUNBOOK.md](docs/boot/J1_RUNBOOK.md) y [CURRENT_STATE.md](docs/CURRENT_STATE.md).
 
 ## Arquitectura
 
@@ -76,7 +76,7 @@ make kernel
 make test
 ```
 
-`make format` modifica el formato de los archivos fuente. `make format-check` comprueba sin modificarlos. `make check` incluye aserciones de layout y diez suites host de validación, memoria, procesos, Round Robin, recursos/contextos de tareas, ABI de usuario y monitor. `make kernel` genera y valida el ELF; `make test` añade los trece recorridos reales de QEMU. `make lint` analiza los scripts y las unidades de la base de compilación.
+`make format` modifica el formato de los archivos fuente. `make format-check` comprueba sin modificarlos. `make check` incluye aserciones de layout y once suites host de validación, memoria, procesos, Round Robin, recursos/contextos de tareas, ABI de usuario y monitor. `make kernel` genera y valida el ELF; `make test` añade los catorce recorridos reales de QEMU. `make lint` analiza los scripts y las unidades de la base de compilación.
 
 ```sh
 make image

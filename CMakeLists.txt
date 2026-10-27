@@ -89,7 +89,7 @@ set(kernel_sources
     kernel/debug/src/log.cpp
     kernel/drivers/terminal/src/serial.cpp
 )
-foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fault context cooperative preemptive user_mode observe threads)
+foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fault context cooperative preemptive user_mode observe threads syscalls)
     set(test_mode 0)
     if(mode STREQUAL "bad_magic")
         set(test_mode 1)
@@ -115,6 +115,8 @@ foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fau
         set(test_mode 11)
     elseif(mode STREQUAL "threads")
         set(test_mode 12)
+    elseif(mode STREQUAL "syscalls")
+        set(test_mode 13)
     endif()
     add_executable(kernel_${mode} ${kernel_sources})
     if(mode STREQUAL "context")
@@ -139,6 +141,12 @@ foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fau
             user/programs/demos/shared_threads.S kernel/process/src/process.cpp
             kernel/scheduler/src/scheduler.cpp kernel/scheduler/src/runtime.cpp
             kernel/scheduler/src/policies/round_robin.cpp)
+    endif()
+    if(mode STREQUAL "syscalls")
+        target_sources(kernel_${mode} PRIVATE kernel/core/src/syscall_demo.cpp
+            user/programs/demos/syscalls.S kernel/syscall/src/dispatch.cpp
+            kernel/process/src/process.cpp kernel/scheduler/src/scheduler.cpp
+            kernel/scheduler/src/runtime.cpp kernel/scheduler/src/policies/round_robin.cpp)
     endif()
     if(mode STREQUAL "user_mode")
         target_sources(kernel_${mode} PRIVATE kernel/core/src/user_demo.cpp
@@ -232,7 +240,7 @@ target_compile_options(monitor_snapshot_tests PRIVATE -Wall -Wextra -Wpedantic -
 add_test(NAME monitor_snapshot COMMAND monitor_snapshot_tests)
 add_dependencies(host_checks monitor_snapshot_tests)
 
-foreach(process_target IN ITEMS kernel_cooperative kernel_preemptive kernel_observe kernel_threads
+foreach(process_target IN ITEMS kernel_cooperative kernel_preemptive kernel_observe kernel_threads kernel_syscalls
     process_lifecycle_tests scheduler_rr_tests kernel_task_tests monitor_snapshot_tests)
     target_sources(${process_target} PRIVATE kernel/process/src/pcb.cpp kernel/memory/user_space.cpp)
     get_target_property(process_sources ${process_target} SOURCES)
@@ -249,3 +257,19 @@ target_link_libraries(process_resources_tests PRIVATE minios_contracts)
 target_compile_options(process_resources_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
 add_test(NAME process_resources COMMAND process_resources_tests)
 add_dependencies(host_checks process_resources_tests)
+
+add_library(user_api_checks OBJECT tests/syscall/user_api_compile.cpp)
+target_include_directories(user_api_checks PRIVATE shared/include user/include)
+target_compile_options(user_api_checks PRIVATE -Wall -Wextra -Wpedantic -ffreestanding
+    -fno-exceptions -fno-rtti -mno-red-zone)
+add_dependencies(host_checks user_api_checks)
+
+add_executable(syscall_dispatch_tests tests/syscall/dispatch.cpp kernel/syscall/src/dispatch.cpp
+    kernel/memory/physical/physical.cpp
+    kernel/process/src/process.cpp kernel/process/src/pcb.cpp kernel/memory/user_space.cpp
+    kernel/arch/x86_64/src/paging/paging.cpp kernel/arch/x86_64/src/cpu/context.cpp
+    kernel/arch/x86_64/src/cpu/context.S)
+target_link_libraries(syscall_dispatch_tests PRIVATE minios_contracts)
+target_compile_options(syscall_dispatch_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+add_test(NAME syscall_dispatch COMMAND syscall_dispatch_tests)
+add_dependencies(host_checks syscall_dispatch_tests)
