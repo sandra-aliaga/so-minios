@@ -127,26 +127,26 @@ foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fau
         target_sources(kernel_${mode} PRIVATE kernel/core/src/scheduler_demo.cpp
             kernel/arch/x86_64/src/interrupts/verify_preemption.S
             kernel/process/src/process.cpp kernel/scheduler/src/scheduler.cpp
-            kernel/scheduler/src/policies/round_robin.cpp kernel/scheduler/src/runtime.cpp)
+            kernel/scheduler/src/policies/round_robin.cpp kernel/scheduler/src/policies/fcfs.cpp kernel/scheduler/src/policies/lottery.cpp kernel/scheduler/src/runtime.cpp)
     endif()
     if(mode STREQUAL "observe")
         target_sources(kernel_${mode} PRIVATE benchmarks/scheduler/observation_demo.cpp
             kernel/monitor/src/snapshot.cpp kernel/monitor/src/output.cpp
             kernel/process/src/process.cpp kernel/scheduler/src/scheduler.cpp
-            kernel/scheduler/src/policies/round_robin.cpp kernel/scheduler/src/runtime.cpp)
+            kernel/scheduler/src/policies/round_robin.cpp kernel/scheduler/src/policies/fcfs.cpp kernel/scheduler/src/policies/lottery.cpp kernel/scheduler/src/runtime.cpp)
         target_include_directories(kernel_${mode} PRIVATE benchmarks/scheduler)
     endif()
     if(mode STREQUAL "threads")
         target_sources(kernel_${mode} PRIVATE kernel/core/src/thread_demo.cpp
             user/programs/demos/shared_threads.S kernel/process/src/process.cpp
             kernel/scheduler/src/scheduler.cpp kernel/scheduler/src/runtime.cpp
-            kernel/scheduler/src/policies/round_robin.cpp)
+            kernel/scheduler/src/policies/round_robin.cpp kernel/scheduler/src/policies/fcfs.cpp kernel/scheduler/src/policies/lottery.cpp)
     endif()
     if(mode STREQUAL "syscalls")
         target_sources(kernel_${mode} PRIVATE kernel/core/src/syscall_demo.cpp
             user/programs/demos/syscalls.S kernel/syscall/src/dispatch.cpp
             kernel/process/src/process.cpp kernel/scheduler/src/scheduler.cpp
-            kernel/scheduler/src/runtime.cpp kernel/scheduler/src/policies/round_robin.cpp)
+            kernel/scheduler/src/runtime.cpp kernel/scheduler/src/policies/round_robin.cpp kernel/scheduler/src/policies/fcfs.cpp kernel/scheduler/src/policies/lottery.cpp)
     endif()
     if(mode STREQUAL "user_mode")
         target_sources(kernel_${mode} PRIVATE kernel/core/src/user_demo.cpp
@@ -202,12 +202,27 @@ add_executable(scheduler_rr_tests
     tests/scheduler/scheduler_rr.cpp
     kernel/scheduler/src/scheduler.cpp
     kernel/scheduler/src/policies/round_robin.cpp
+    kernel/scheduler/src/policies/fcfs.cpp
+    kernel/scheduler/src/policies/lottery.cpp
     kernel/process/src/process.cpp
     kernel/arch/x86_64/src/cpu/context.cpp kernel/arch/x86_64/src/cpu/context.S)
 target_link_libraries(scheduler_rr_tests PRIVATE minios_contracts)
 target_compile_options(scheduler_rr_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
 add_test(NAME scheduler_rr COMMAND scheduler_rr_tests)
 add_dependencies(host_checks scheduler_rr_tests)
+
+add_executable(fcfs_policy_tests
+    tests/scheduler/fcfs_policy.cpp
+    kernel/scheduler/src/scheduler.cpp
+    kernel/scheduler/src/policies/round_robin.cpp
+    kernel/scheduler/src/policies/fcfs.cpp
+    kernel/scheduler/src/policies/lottery.cpp
+    kernel/process/src/process.cpp
+    kernel/arch/x86_64/src/cpu/context.cpp kernel/arch/x86_64/src/cpu/context.S)
+target_link_libraries(fcfs_policy_tests PRIVATE minios_contracts)
+target_compile_options(fcfs_policy_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+add_test(NAME fcfs_policy COMMAND fcfs_policy_tests)
+add_dependencies(host_checks fcfs_policy_tests)
 
 add_executable(context_prepare_tests tests/integration/context_prepare.cpp
     kernel/arch/x86_64/src/cpu/context.cpp kernel/arch/x86_64/src/cpu/context.S)
@@ -234,6 +249,7 @@ add_executable(monitor_snapshot_tests tests/monitor/snapshot.cpp
     kernel/monitor/src/snapshot.cpp kernel/monitor/src/output.cpp
     kernel/memory/physical/physical.cpp kernel/process/src/process.cpp
     kernel/scheduler/src/scheduler.cpp kernel/scheduler/src/policies/round_robin.cpp
+    kernel/scheduler/src/policies/fcfs.cpp kernel/scheduler/src/policies/lottery.cpp
     kernel/arch/x86_64/src/cpu/context.cpp kernel/arch/x86_64/src/cpu/context.S)
 target_link_libraries(monitor_snapshot_tests PRIVATE minios_contracts)
 target_compile_options(monitor_snapshot_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
@@ -241,7 +257,7 @@ add_test(NAME monitor_snapshot COMMAND monitor_snapshot_tests)
 add_dependencies(host_checks monitor_snapshot_tests)
 
 foreach(process_target IN ITEMS kernel_cooperative kernel_preemptive kernel_observe kernel_threads kernel_syscalls
-    process_lifecycle_tests scheduler_rr_tests kernel_task_tests monitor_snapshot_tests)
+    process_lifecycle_tests scheduler_rr_tests fcfs_policy_tests kernel_task_tests monitor_snapshot_tests)
     target_sources(${process_target} PRIVATE kernel/process/src/pcb.cpp kernel/memory/user_space.cpp)
     get_target_property(process_sources ${process_target} SOURCES)
     if(NOT "kernel/arch/x86_64/src/paging/paging.cpp" IN_LIST process_sources)

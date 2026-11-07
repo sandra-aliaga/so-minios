@@ -213,14 +213,15 @@ void test_set_policy() {
            scheduler::PolicyChangeResult::Applied);
     assert(scheduler::get_metrics().active_policy == scheduler::PolicyId::RoundRobin);
 
-    // Fcfs y Lottery no están implementados aún; deben devolver Unsupported.
+    // Fcfs y Lottery están implementados en B9.
     assert(scheduler::set_policy(scheduler::PolicyId::Fcfs) ==
-           scheduler::PolicyChangeResult::Unsupported);
+           scheduler::PolicyChangeResult::Applied);
     assert(scheduler::set_policy(scheduler::PolicyId::Lottery) ==
-           scheduler::PolicyChangeResult::Unsupported);
+           scheduler::PolicyChangeResult::Applied);
 
-    // La política activa no cambia tras un intento fallido.
-    assert(scheduler::get_metrics().active_policy == scheduler::PolicyId::RoundRobin);
+    // Restaurar RR para los tests siguientes.
+    assert(scheduler::set_policy(scheduler::PolicyId::RoundRobin) ==
+           scheduler::PolicyChangeResult::Applied);
 }
 
 void test_deterministic_same_input() {

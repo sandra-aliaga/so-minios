@@ -1,6 +1,8 @@
 #include <minios/scheduler/metrics.hpp>
 #include <minios/scheduler/scheduler.hpp>
 
+#include "policies/fcfs.hpp"
+#include "policies/lottery.hpp"
 #include "policies/round_robin.hpp"
 
 namespace minios::scheduler {
@@ -11,14 +13,27 @@ namespace {
 const SchedulerPolicy* g_active;
 SchedulerMetrics g_metrics{PolicyId::RoundRobin, 0, 0};
 
+// Generador xorshift64 para Lottery; semilla distinta de cero requerida.
+std::uint64_t g_rng_state{0xdeadbeefcafe1234ULL};
+
+std::uint64_t next_random() {
+    g_rng_state ^= g_rng_state << 13;
+    g_rng_state ^= g_rng_state >> 7;
+    g_rng_state ^= g_rng_state << 17;
+    return g_rng_state;
+}
+
 // Buffer estático para no usar heap; capacidad igual a la tabla de procesos.
 process::RunnableEntry g_entry_buf[process::kMaxThreads];
 RunnableThread g_candidate_buf[process::kMaxThreads];
 
 const SchedulerPolicy* find_policy(PolicyId id) {
-    if (id == PolicyId::RoundRobin) {
+    if (id == PolicyId::RoundRobin)
         return &round_robin_policy();
-    }
+    if (id == PolicyId::Fcfs)
+        return &fcfs_policy();
+    if (id == PolicyId::Lottery)
+        return &lottery_policy();
     return nullptr;
 }
 
@@ -31,8 +46,7 @@ process::ThreadId schedule() {
         g_candidate_buf[i] = {g_entry_buf[i].id, g_entry_buf[i].ready_sequence, 1u};
     }
 
-    // random_value = 0: RR no lo usa; Lottery lo consumirá cuando se implemente.
-    const SelectionContext ctx{g_candidate_buf, count, 0};
+    const SelectionContext ctx{g_candidate_buf, count, next_random()};
     const auto& active = g_active != nullptr ? *g_active : round_robin_policy();
     const process::ThreadId chosen = active.select_next(ctx);
 
