@@ -273,3 +273,17 @@ target_link_libraries(syscall_dispatch_tests PRIVATE minios_contracts)
 target_compile_options(syscall_dispatch_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
 add_test(NAME syscall_dispatch COMMAND syscall_dispatch_tests)
 add_dependencies(host_checks syscall_dispatch_tests)
+
+add_executable(sync_mutex_tests
+    tests/sync/mutex_basic.cpp
+    kernel/sync/src/mutex.cpp
+    kernel/process/src/process.cpp
+    kernel/process/src/pcb.cpp
+    kernel/memory/user_space.cpp
+    kernel/arch/x86_64/src/paging/paging.cpp
+    kernel/arch/x86_64/src/cpu/context.cpp
+    kernel/arch/x86_64/src/cpu/context.S)
+target_link_libraries(sync_mutex_tests PRIVATE minios_contracts)
+target_compile_options(sync_mutex_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+add_test(NAME sync_mutex COMMAND sync_mutex_tests)
+add_dependencies(host_checks sync_mutex_tests)
