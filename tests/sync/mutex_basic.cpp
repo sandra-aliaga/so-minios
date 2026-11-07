@@ -1,8 +1,8 @@
 #include <cassert>
 #include <minios/process/process.hpp>
 #include <minios/process/thread.hpp>
-#include <minios/sync/mutex.hpp>
 #include <minios/sync/metrics.hpp>
+#include <minios/sync/mutex.hpp>
 
 using namespace minios;
 
@@ -130,11 +130,14 @@ void test_fifo_wakeup_order() {
     sync::lock_mutex(t0.id, m.id);
 
     // t1, t2, t3 llegan en ese orden y se bloquean.
-    process::make_runnable(t1.id); process::start_running(t1.id);
+    process::make_runnable(t1.id);
+    process::start_running(t1.id);
     sync::lock_mutex(t1.id, m.id);
-    process::make_runnable(t2.id); process::start_running(t2.id);
+    process::make_runnable(t2.id);
+    process::start_running(t2.id);
     sync::lock_mutex(t2.id, m.id);
-    process::make_runnable(t3.id); process::start_running(t3.id);
+    process::make_runnable(t3.id);
+    process::start_running(t3.id);
     sync::lock_mutex(t3.id, m.id);
 
     // t0 libera → t1 recibe la propiedad.
@@ -149,7 +152,10 @@ void test_fifo_wakeup_order() {
 
     sync::unlock_mutex(t3.id, m.id);
     sync::destroy_mutex(m.id);
-    cleanup(t0.id); cleanup(t1.id); cleanup(t2.id); cleanup(t3.id);
+    cleanup(t0.id);
+    cleanup(t1.id);
+    cleanup(t2.id);
+    cleanup(t3.id);
 }
 
 void test_destroy_with_waiters_fails() {
@@ -157,9 +163,11 @@ void test_destroy_with_waiters_fails() {
     const auto t1 = process::create_thread(g_owner);
     const auto t2 = process::create_thread(g_owner);
 
-    process::make_runnable(t1.id); process::start_running(t1.id);
+    process::make_runnable(t1.id);
+    process::start_running(t1.id);
     sync::lock_mutex(t1.id, m.id);
-    process::make_runnable(t2.id); process::start_running(t2.id);
+    process::make_runnable(t2.id);
+    process::start_running(t2.id);
     sync::lock_mutex(t2.id, m.id); // t2 queda en espera
 
     // No se puede destruir mientras hay waiters.
@@ -169,7 +177,8 @@ void test_destroy_with_waiters_fails() {
     sync::unlock_mutex(t1.id, m.id); // despierta t2
     sync::unlock_mutex(t2.id, m.id);
     sync::destroy_mutex(m.id);
-    cleanup(t1.id); cleanup(t2.id);
+    cleanup(t1.id);
+    cleanup(t2.id);
 }
 
 void test_invalid_id() {
@@ -199,10 +208,12 @@ void test_metrics_accumulate() {
     const auto t1 = process::create_thread(g_owner);
     const auto t2 = process::create_thread(g_owner);
 
-    process::make_runnable(t1.id); process::start_running(t1.id);
+    process::make_runnable(t1.id);
+    process::start_running(t1.id);
     sync::lock_mutex(t1.id, m.id); // +1 acquisition
 
-    process::make_runnable(t2.id); process::start_running(t2.id);
+    process::make_runnable(t2.id);
+    process::start_running(t2.id);
     sync::lock_mutex(t2.id, m.id); // +1 contention, t2 blocked
 
     assert(sync::get_metrics().acquisitions == before.acquisitions + 1);
@@ -215,7 +226,8 @@ void test_metrics_accumulate() {
 
     sync::unlock_mutex(t2.id, m.id);
     sync::destroy_mutex(m.id);
-    cleanup(t1.id); cleanup(t2.id);
+    cleanup(t1.id);
+    cleanup(t2.id);
 }
 
 } // namespace

@@ -1,9 +1,9 @@
+#include <minios/debug/log.hpp>
 #include <minios/process/process.hpp>
 #include <minios/process/thread.hpp>
-#include <minios/sync/mutex.hpp>
-#include <minios/sync/metrics.hpp>
 #include <minios/scheduler/scheduler.hpp>
-#include <minios/debug/log.hpp>
+#include <minios/sync/metrics.hpp>
+#include <minios/sync/mutex.hpp>
 
 // Demo de contención real entre dos threads.
 // Ambos intentan incrementar un contador compartido; el mutex garantiza

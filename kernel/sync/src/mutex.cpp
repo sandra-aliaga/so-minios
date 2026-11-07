@@ -1,6 +1,6 @@
-#include <minios/sync/mutex.hpp>
-#include <minios/sync/metrics.hpp>
 #include <minios/process/thread.hpp>
+#include <minios/sync/metrics.hpp>
+#include <minios/sync/mutex.hpp>
 
 namespace minios::sync {
 
