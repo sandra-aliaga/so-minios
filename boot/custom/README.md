@@ -2,6 +2,8 @@
 
 D0: existe el esqueleto compilable. `build.sh` produce una aplicación PE/COFF que el firmware ejecuta y que escribe por COM1; la carga del ELF y la transferencia siguen como stubs explícitos. Paquetes: [D0](https://github.com/sandra-aliaga/so-minios/issues/41), [D1](https://github.com/sandra-aliaga/so-minios/issues/42), [D2](https://github.com/sandra-aliaga/so-minios/issues/43) y [D3](https://github.com/sandra-aliaga/so-minios/issues/44).
 
+Evidencia por paquete: [D1_RUNBOOK.md](../../docs/boot/D1_RUNBOOK.md).
+
 ## Propósito
 
 Desarrollar una ruta de arranque propia, independiente del kernel.
