@@ -1,10 +1,11 @@
 #include <minios/boot_custom/boot_info.h>
 #include <minios/boot_custom/console.h>
 #include <minios/boot_custom/elf_image.h>
+#include <minios/boot_custom/runtime.h>
 
-// D1: lectura y validación del ELF del kernel. Las estructuras del formato son
+// D1: lectura y carga del ELF del kernel. Las estructuras del formato son
 // privadas de esta mitad; el contrato compartido solo transporta el resultado.
-// Reglas de validación: docs/boot/bootloader_kernel_contract.md.
+// Reglas de validación y fórmula de carga: docs/boot/bootloader_kernel_contract.md.
 
 typedef struct {
     uint8_t ident[16];
@@ -149,6 +150,47 @@ static LoaderStatus measure_image(const void* contents, uint64_t file_size, uint
     return kLoaderOk;
 }
 
+// Copia cada segmento y comprueba que el area sin archivo queda en cero, que es
+// evidencia exigida por el contrato: el kernel espera su .bss limpio.
+static LoaderStatus place_segments(const void* contents, uint64_t lowest, KernelImage* result) {
+    const Elf64Header* header = (const Elf64Header*)contents;
+    const Elf64ProgramHeader* program = program_headers(contents, header);
+    for (uint16_t index = 0; index < header->phnum; ++index) {
+        const Elf64ProgramHeader* segment = &program[index];
+        if (segment->type != kProgramLoad) {
+            continue;
+        }
+        // La dirección destino la fija el contrato; p_paddr no decide la reserva.
+        uint8_t* destination =
+            (uint8_t*)(uintptr_t)(result->physical_base + (segment->vaddr - lowest));
+        memcpy(destination, (const uint8_t*)contents + segment->offset, segment->filesz);
+        for (uint64_t byte = segment->filesz; byte < segment->memsz; ++byte) {
+            if (destination[byte] != 0) {
+                return reject("el area sin archivo no quedo en cero");
+            }
+        }
+        result->zeroed_bytes += segment->memsz - segment->filesz;
+
+        KernelSegment* view = &result->segments[result->segment_count++];
+        view->virtual_address = segment->vaddr;
+        view->physical_address = result->physical_base + (segment->vaddr - lowest);
+        view->byte_size = segment->memsz;
+        view->writable = (segment->flags & kProgramWrite) != 0;
+        view->executable = (segment->flags & kProgramExecute) != 0;
+
+        // Queda registrado lo que recibe la otra mitad para mapear con permisos.
+        console_print("MINIOS_LOADER_SEGMENT va=");
+        console_print_hex(view->virtual_address);
+        console_print(" pa=");
+        console_print_hex(view->physical_address);
+        console_print(" bytes=");
+        console_print_dec(view->byte_size);
+        console_print(view->writable ? " w=1" : " w=0");
+        console_print(view->executable ? " x=1\n" : " x=0\n");
+    }
+    return kLoaderOk;
+}
+
 static LoaderStatus load_from_memory(EfiBootServices* services, const void* contents,
                                      uint64_t file_size, KernelImage* result) {
     if (file_size < sizeof(Elf64Header)) {
@@ -166,12 +208,27 @@ static LoaderStatus load_from_memory(EfiBootServices* services, const void* cont
     if (status != kLoaderOk) {
         return status;
     }
-    // La reserva y la copia de los segmentos llegan en el siguiente paso de D1.
-    (void)highest;
-    (void)loadable;
-    (void)services;
-    (void)result;
-    return kLoaderNotImplemented;
+    const uint64_t image_bytes = (highest - lowest + kPageBytes - 1) & ~(kPageBytes - 1);
+
+    // Un único bloque físico contiguo para todo el intervalo virtual, huecos incluidos.
+    uint64_t base = 0;
+    if (services->AllocatePages(kEfiAllocateAnyPages, kEfiLoaderData, image_bytes / kPageBytes,
+                                &base) != kEfiSuccess) {
+        return kLoaderNoMemory;
+    }
+    memset((void*)(uintptr_t)base, 0, image_bytes);
+
+    result->physical_base = base;
+    result->byte_size = image_bytes;
+    result->entry = header->entry;
+    result->zeroed_bytes = 0;
+    result->segment_count = 0;
+    status = place_segments(contents, lowest, result);
+    if (status != kLoaderOk) {
+        services->FreePages(base, image_bytes / kPageBytes);
+        return status;
+    }
+    return kLoaderOk;
 }
 
 LoaderStatus load_kernel_image(EfiSystemTable* table, EfiHandle image_handle, KernelImage* result) {
