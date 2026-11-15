@@ -1,11 +1,11 @@
 # Responsabilidades del equipo
 
-Dos integrantes desarrollan el OS y otros dos el bootloader. Los roles del OS están confirmados: **OS-A = sandra-aliaga** y **OS-B = KarlaBedregal**. **Boot-A** y **Boot-B** siguen como roles pendientes de vincular a cuentas. Son los responsables propuestos por el [plan paralelo](OS_WORK_PLAN.md), no personas adicionales. Ser responsable significa entender el área, realizar la primera revisión y mantener su documentación, no tener exclusividad de edición.
+Dos integrantes desarrollan el OS y otros dos el bootloader. Los roles están confirmados: **OS-A = sandra-aliaga**, **OS-B = KarlaBedregal**, **Boot-A = JBenjamin01** y **Boot-B = ISacck144**. Son los responsables propuestos por el [plan paralelo](OS_WORK_PLAN.md), no personas adicionales. Ser responsable significa entender el área, realizar la primera revisión y mantener su documentación, no tener exclusividad de edición.
 
 | Área | Responsable principal | Revisor | Momento de trabajo |
 |---|---|---|---|
-| Loader UEFI: lectura y carga ELF | Boot-A | Boot-B y OS-A | Desde octubre, en paralelo al OS |
-| Loader UEFI: mapa, tablas y transferencia | Boot-B | Boot-A y OS-A | Desde octubre; integrar cada hito funcional |
+| Loader UEFI: lectura y carga ELF | Boot-A (JBenjamin01) | Boot-B y OS-A | Desde octubre, en paralelo al OS |
+| Loader UEFI: mapa, tablas y transferencia | Boot-B (ISacck144) | Boot-A y OS-A | Desde octubre; integrar cada hito funcional |
 | BootInfo compartido | Ambos equipos; OS-A coordina consumidores | OS-B y equipo del bootloader | Mantener v1; coordinar todo cambio |
 | Adaptador Limine / compilación / entrada del kernel | OS-A | OS-B y Boot-B | Primera prioridad del OS |
 | Arquitectura / excepciones / timer / contextos | OS-A | OS-B | Base de memoria y ejecución |

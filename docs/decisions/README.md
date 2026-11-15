@@ -16,5 +16,6 @@ Los ADRs registran decisiones relevantes para que estudiantes y agentes no depen
 | [ADR-010](ADR-010-user-entry-and-call-abi.md) | ABI aprobada; implementación en revisión | Entrada CPL 3, int 0x80 y fallos de usuario |
 | [ADR-012](ADR-012-process-thread-ownership.md) | Aceptado; implementación en revisión | PCB dueño de recursos y ThreadId con contexto/pilas propios |
 | [ADR-013](ADR-013-minimal-user-services.md) | Implementado para revisión | Servicios mínimos, copias validadas y consola no bloqueante |
+| [ADR-015](ADR-015-custom-loader-toolchain.md) | Propuesto | Toolchain clang/lld del loader UEFI propio |
 
 Usar [ADR-template.md](ADR-template.md) para nuevas decisiones relevantes. Marcar propuestas pendientes como `Propuesto`, no `Aceptado`. El toolchain de producción, modelo SMP y servicios completos de llamadas al sistema siguen pendientes; consulta la [planificación](../planning.md). Los ADRs, las plantillas y toda la documentación se escriben en español.
