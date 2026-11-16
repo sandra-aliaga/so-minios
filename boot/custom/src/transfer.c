@@ -56,16 +56,18 @@ void transfer_to_kernel(EfiHandle image_handle, EfiSystemTable* st, KernelImage*
     uint32_t desc_version = 0;
     EfiMemoryDescriptor* uefi_mmap = NULL;
 
-    // ====================================================================
     // [D3] Prueba Negativa 2: Validar lectura inicial del mapa (bad_map)
-    // ====================================================================
     status = st->BootServices->GetMemoryMap(&map_size, NULL, &map_key, &desc_size, &desc_version);
     // Nota: EFI_BUFFER_TOO_SMALL (0x8000000000000005) es el estado esperado al pasar NULL
     if (status != (0x8000000000000000ULL | 5) && status != 0) {
-        st->ConOut->OutputString(st->ConOut, (EfiChar16*)L"[ERROR FATAL] Bootloader Propio: No se pudo leer el mapa de memoria (bad_map).\n\r");
-        while(1) __asm__("hlt");
+        st->ConOut->OutputString(
+            st->ConOut, 
+            (EfiChar16*)L"[ERROR FATAL] Bootloader Propio: Error mapa (bad_map).\n\r"
+        );
+        while (1) {
+            __asm__("hlt");
+        }
     }
-    // ====================================================================
 
     map_size += desc_size * 16; // Holgura para evitar desbordamientos tras AllocatePool
     st->BootServices->AllocatePool(EfiLoaderData, map_size, (void**)&uefi_mmap);
