@@ -47,3 +47,25 @@ debug: kernel
 
 hooks:
 	prek install
+
+.PHONY: bootloader-custom image-custom run-custom
+
+bootloader-custom:
+	@echo "[+] Construyendo bootloader propio..."
+	cd boot/custom && sh build.sh
+
+image-custom: kernel bootloader-custom
+	@echo "[+] Empaquetando SO con bootloader propio..."
+	python3 scripts/prepare_image.py \
+		--bootloader custom \
+		--efi-binary boot/custom/BOOTX64.EFI \
+		--kernel $(BUILD_DIR)/kernel-normal.elf \
+		--output $(BUILD_DIR)/minios-custom.img
+
+run-custom: image-custom
+	@echo "[+] Ejecutando QEMU (Ruta Custom)..."
+	qemu-system-x86_64 \
+		-bios /usr/share/ovmf/OVMF.fd \
+		-drive format=raw,file=$(BUILD_DIR)/minios-custom.img \
+		-serial stdio \
+		-m 512M

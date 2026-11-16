@@ -237,3 +237,9 @@ compilación aislada de wrappers, formato fijado a CI y ambos hooks correctos. L
 serial de syscalls se envió desde el runner después del marcador de disponibilidad del
 usuario. Los resultados de análisis y checks remotos se registran en la PR; no se equiparan
 las pruebas host/modeladas con ejecución de UART/CPL 3 ni con reproducción humana de J3.
+
+## D3: Integración del loader propio y paridad de rutas
+
+Se integró el loader UEFI propio en el flujo principal del proyecto mediante el target `run-custom` en el Makefile y la adaptación del script de empaquetado. El código del loader en C implementa validaciones nativas independientes para pruebas negativas (bad_magic en `elf_image.c` y bad_map en `transfer.c`), abortando el arranque de forma segura mediante `hlt` si el binario ELF es inválido o el firmware falla al reportar el mapa de memoria.
+
+La evidencia académica y los pasos de reproducción se estructuraron en `docs/boot/D3_RUNBOOK.md`. Queda pendiente que el responsable de infraestructura (OS-A) resuelva la advertencia del modelo de código (`-fno-pic`) en el entorno de compilación, ejecute la ruta de Limine y la ruta propia, y registre los logs de COM1 en el runbook antes de dar la integración por completamente cerrada.
