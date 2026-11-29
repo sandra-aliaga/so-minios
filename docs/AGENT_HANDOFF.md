@@ -161,3 +161,16 @@ stub en main. Los recorridos shell son por Limine. El estado de aceptación de A
 PR #37/issue #15. B7/B8/B9 y D2/D3 siguen pendientes de revisión; no aceptarlas por sus
 pruebas host ni cerrar J3 por CI. J3 figura Ready en el tablero y no tiene reproducción
 humana registrada. A6 depende también de B7.
+
+## Continuar A6 (2026-11-28)
+
+Rama feature/vfs-ramfs, base 42315ec8, issue #17 In progress. El usuario aprobó el perfil
+mínimo ADR-016: ocho archivos de 256 bytes en raíz, sin persistencia/directorios/handles.
+VFS y RAMFS están separados; syscall adapta números 6..9 conservando B6. FileList entrega
+DirectoryEntry de 40 bytes (nombre[32] y tamaño uint64_t), retorna 1/0/error. Los buffers
+se validan/copían antes de mutar archivos; write reemplaza todo el contenido.
+
+Core conecta asignaciones de una página por archivo y libera el volumen al terminar la
+variante shell. Las operaciones requieren exclusión externa y no suspenden. No copiar el
+mutex B7 actual ni aceptar B7 por el IF=0 de esta demo; mantener A6 en borrador hasta
+resolver su dependencia. Leer A6_RUNBOOK para validación, límites y próximos pasos.

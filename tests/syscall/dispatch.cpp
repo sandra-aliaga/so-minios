@@ -3,6 +3,7 @@
 #include <cstring>
 #include <minios/arch/x86_64/interrupts.hpp>
 #include <minios/drivers/timer.hpp>
+#include <minios/fs/vfs.hpp>
 #include <minios/memory/physical.hpp>
 #include <minios/process/thread.hpp>
 #include <minios/scheduler/runtime.hpp>
@@ -72,6 +73,21 @@ std::int64_t invoke(const user::CallRequest& call) {
     const auto result = syscall::dispatch(call);
     assert(!result.stop);
     return static_cast<std::int64_t>(result.value);
+}
+std::uint8_t file_data[fs::kMaxFileBytes];
+bool file_used;
+bool file_failure;
+void* file_allocate(void*) {
+    assert((flags & 0x200) == 0);
+    if (file_used || file_failure) {
+        return nullptr;
+    }
+    file_used = true;
+    return file_data;
+}
+void file_release(void*, void* data) {
+    assert(file_used && data == file_data);
+    file_used = false;
 }
 std::int64_t code(user::Error error) { return static_cast<std::int64_t>(error); }
 } // namespace
@@ -196,6 +212,75 @@ int main() {
     assert(info.total_pages == 8 && info.free_pages == 7 && info.allocated_pages == 1);
     assert(info.timer_ticks == 17 && info.timer_frequency == 100 &&
            info.syscall_calls == before + 1);
+    constexpr auto path_address = data + 512;
+    constexpr auto file_output = data + 640;
+    const char path[] = "/demo";
+    assert(process::copy_to_user(first.id, path_address, path, sizeof(path) - 1));
+    auto create_file = request(Service::FileCreate, path_address, sizeof(path) - 1);
+    assert(invoke(create_file) == code(Error::NoDevice));
+    assert(fs::initialize({nullptr, file_allocate, file_release}));
+    file_failure = true;
+    assert(invoke(create_file) == code(Error::NoMemory) && !file_used);
+    file_failure = false;
+    assert(invoke(create_file) == 0 && file_used);
+    assert(invoke(create_file) == code(Error::AlreadyExists));
+    auto file_call = request(Service::FileWrite, path_address, sizeof(path) - 1, crossing);
+    file_call.arguments[3] = sizeof(message);
+    assert(invoke(file_call) == sizeof(message));
+    file_call.arguments[4] = 1;
+    assert(invoke(file_call) == code(Error::InvalidArgument));
+    file_call.arguments[4] = 0;
+    file_call.arguments[2] = memory::kUserCode;
+    file_call.number = static_cast<std::uint64_t>(Service::FileRead);
+    assert(invoke(file_call) == code(Error::Fault));
+    file_call.arguments[2] = file_output;
+    assert(invoke(file_call) == sizeof(message));
+    char file_copy[sizeof(message)]{};
+    assert(process::copy_from_user(first.id, file_copy, file_output, sizeof(file_copy)) &&
+           std::memcmp(file_copy, message, sizeof(message)) == 0);
+    file_call.number = static_cast<std::uint64_t>(Service::FileWrite);
+    file_call.arguments[2] = UINT64_MAX - 1;
+    assert(invoke(file_call) == code(Error::Fault));
+    file_call.arguments[2] = crossing;
+    file_call.arguments[3] = fs::kMaxFileBytes + 1;
+    assert(invoke(file_call) == code(Error::TooBig));
+    file_call.number = static_cast<std::uint64_t>(Service::FileRead);
+    file_call.arguments[2] = file_output;
+    file_call.arguments[3] = sizeof(message);
+    assert(invoke(file_call) == sizeof(message));
+    assert(process::copy_from_user(first.id, file_copy, file_output, sizeof(file_copy)) &&
+           std::memcmp(file_copy, message, sizeof(message)) == 0);
+    auto bad_path = create_file;
+    bad_path.arguments[0] = UINT64_MAX - 1;
+    assert(invoke(bad_path) == code(Error::Fault));
+    bad_path = create_file;
+    bad_path.arguments[1] = UINT64_MAX;
+    assert(invoke(bad_path) == code(Error::InvalidArgument));
+    const char embedded_nul[]{'/', 'a', '\0', 'b'};
+    assert(process::copy_to_user(first.id, path_address, embedded_nul, sizeof(embedded_nul)));
+    bad_path.arguments[0] = path_address;
+    bad_path.arguments[1] = sizeof(embedded_nul);
+    assert(invoke(bad_path) == code(Error::InvalidArgument));
+    assert(process::copy_to_user(first.id, path_address, path, sizeof(path) - 1));
+    auto directory = request(Service::FileList, 0, file_output, sizeof(fs::DirectoryEntry));
+    assert(invoke(directory) == 1);
+    fs::DirectoryEntry entry{};
+    assert(process::copy_from_user(first.id, &entry, file_output, sizeof(entry)) &&
+           std::strcmp(entry.name, "demo") == 0 && entry.byte_size == sizeof(message));
+    directory.arguments[0] = 1;
+    assert(invoke(directory) == 0);
+    assert(process::copy_from_user(first.id, &entry, file_output, sizeof(entry)) &&
+           entry.name[0] == '\0');
+    directory.arguments[0] = UINT64_MAX;
+    assert(invoke(directory) == code(Error::InvalidArgument));
+    directory.arguments[0] = 0;
+    directory.arguments[1] = memory::kUserCode;
+    assert(invoke(directory) == code(Error::Fault));
+    directory.arguments[1] = file_output;
+    directory.arguments[2] = sizeof(entry) - 1;
+    assert(invoke(directory) == code(Error::InvalidArgument));
+    fs::unmount();
+    assert(!file_used);
     assert(process::block_thread(one.id) == process::ProcessError::None);
     assert(process::make_runnable(two.id) == process::ProcessError::None &&
            process::start_running(two.id) == process::ProcessError::None);

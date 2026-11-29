@@ -18,5 +18,6 @@ Los ADRs registran decisiones relevantes para que estudiantes y agentes no depen
 | [ADR-013](ADR-013-minimal-user-services.md) | Integrado en PR #36 | Servicios mínimos, copias validadas y consola no bloqueante |
 | [ADR-014](ADR-014-embedded-user-shell.md) | Validado en PR #37 | Shell C++ CPL 3 embebida sobre B5/B6 |
 | [ADR-015](ADR-015-custom-loader-toolchain.md) | Propuesto | Toolchain clang/lld del loader UEFI propio |
+| [ADR-016](ADR-016-vfs-ramfs-profile.md) | Perfil aprobado; implementación en revisión | Primer contrato VFS/RAMFS y ampliación de servicios A6 |
 
 Usar [ADR-template.md](ADR-template.md) para nuevas decisiones relevantes. Marcar propuestas pendientes como `Propuesto`, no `Aceptado`. El toolchain de producción, modelo SMP y servicios completos de llamadas al sistema siguen pendientes; consulta la [planificación](../planning.md). Los ADRs, las plantillas y toda la documentación se escriben en español.

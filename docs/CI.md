@@ -72,3 +72,7 @@ parte de los archivos del repositorio.
 La comprobación host construye además el ELF/imagen embebida de la shell A5. El linker
 aplica los límites del perfil B5 con cada compilador. El recorrido shell escribe comandos
 por UART y valida respuestas reales; no sustituye su ejecución por el parser host.
+
+A6 añade la suite ramfs (trece suites host en total) y amplía el recorrido shell dentro
+de las quince variantes QEMU. La prueba serializada de archivos no acredita por sí sola
+la primitiva B7 ni elimina esa dependencia de aceptación.

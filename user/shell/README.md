@@ -13,9 +13,13 @@ crea el proceso y conecta consola/dispatcher; no analiza comandos ni imprime sus
 | info | Versión, conteos de PCB/threads, llamadas y reintentos/errores |
 | mem | Páginas totales, libres y asignadas reales |
 | sched | Estados de threads, ticks y frecuencia solicitada |
+| touch /nombre | Crea un archivo RAMFS vacío |
+| write /nombre [texto...] | Reemplaza todo el contenido; sin texto lo vacía |
+| cat /nombre | Lee el archivo desde el inicio |
+| ls | Lista los nombres/tamaños en orden de creación |
 | exit [0..255] | Termina el thread de la shell con el código solicitado |
 
-Los comandos distinguen mayúsculas. No hay comillas, escapes, pipes, variables ni archivos.
+Los comandos distinguen mayúsculas. No hay comillas, escapes, pipes ni variables. A6 añade archivos RAMFS con límites explícitos.
 No se simula un listado ps ni un control de políticas sin servicios que los implementen.
 Los conteos y el timer se consultan por SystemInfo; sus valores no son constantes del prompt.
 
@@ -46,3 +50,11 @@ que puede emitir el compilador dentro de la propia imagen de usuario, sin llamar
 `make run-shell` genera y ejecuta kernel_shell con entrada serie interactiva. `make run`
 conserva la demo normal. Consultar [A5_RUNBOOK.md](../../docs/kernel/A5_RUNBOOK.md) para
 regresión, artefactos y evidencia. J3 sigue pendiente de reproducción por otra integrante.
+
+## Archivos A6
+
+Ocho archivos de hasta 256 bytes en raíz, nombres ASCII de 1..31 caracteres. No hay
+persistencia al reiniciar, directorios adicionales ni handles. La línea y los tokens
+siguen limitados por A5, de modo que write desde el editor admite menos de 256 bytes.
+Los servicios conservan el límite completo para otros programas de usuario. La shell
+sigue dentro de una página RX. Ver A6_RUNBOOK; la aceptación B7 sigue pendiente.

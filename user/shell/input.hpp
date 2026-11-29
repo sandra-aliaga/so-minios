@@ -13,7 +13,20 @@ struct LineEditor {
     InputEvent push(std::uint8_t character);
     void reset_line();
 };
-enum class CommandKind { Empty, Help, Echo, Id, Info, Memory, Scheduler, Exit };
+enum class CommandKind {
+    Empty,
+    Help,
+    Echo,
+    Id,
+    Info,
+    Memory,
+    Scheduler,
+    Touch,
+    WriteFile,
+    Cat,
+    List,
+    Exit
+};
 enum class ParseError { None, UnknownCommand, InvalidArguments, TooManyArguments };
 struct Command {
     CommandKind kind;

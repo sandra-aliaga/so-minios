@@ -36,6 +36,79 @@ void field(const char* label, std::uint64_t value) {
     put(label);
     number(value);
 }
+std::size_t length(const char* text) {
+    std::size_t count = 0;
+    while (text[count] != '\0') {
+        ++count;
+    }
+    return count;
+}
+void file_result(std::int64_t result) {
+    if (result >= 0) {
+        put("OK\r\n");
+        return;
+    }
+    put("Error archivo: ");
+    const char* message = "operacion no disponible";
+    if (result == static_cast<std::int64_t>(user::Error::NotFound)) {
+        message = "no existe";
+    } else if (result == static_cast<std::int64_t>(user::Error::AlreadyExists)) {
+        message = "ya existe";
+    } else if (result == static_cast<std::int64_t>(user::Error::NoSpace)) {
+        message = "volumen lleno";
+    } else if (result == static_cast<std::int64_t>(user::Error::NoMemory)) {
+        message = "sin memoria";
+    } else if (result == static_cast<std::int64_t>(user::Error::InvalidArgument)) {
+        message = "ruta invalida";
+    }
+    put(message);
+    put("\r\n");
+}
+void file_command(const shell::Command& command) {
+    if (command.kind == shell::CommandKind::List) {
+        for (std::size_t i = 0; i <= fs::kMaxFiles; ++i) {
+            fs::DirectoryEntry entry{};
+            const auto result = user::file_list(i, entry);
+            if (result == 0) {
+                return;
+            }
+            if (result != 1) {
+                file_result(result);
+                return;
+            }
+            put(entry.name);
+            field(" bytes=", entry.byte_size);
+            put("\r\n");
+        }
+        return;
+    }
+    const auto* path = command.tokens[1];
+    const auto path_length = length(path);
+    if (command.kind == shell::CommandKind::Touch) {
+        file_result(user::file_create(path, path_length));
+    } else if (command.kind == shell::CommandKind::Cat) {
+        char buffer[fs::kMaxFileBytes]{};
+        const auto result = user::file_read(path, path_length, buffer, sizeof(buffer));
+        if (result < 0) {
+            file_result(result);
+            return;
+        }
+        write_bytes(buffer, static_cast<std::size_t>(result));
+        put("\r\n");
+    } else {
+        char buffer[shell::kLineBytes]{};
+        std::size_t size = 0;
+        for (unsigned i = 2; i < command.count; ++i) {
+            if (i != 2) {
+                buffer[size++] = ' ';
+            }
+            for (const char* c = command.tokens[i]; *c != '\0'; ++c) {
+                buffer[size++] = *c;
+            }
+        }
+        file_result(user::file_write(path, path_length, buffer, size));
+    }
+}
 void execute(const shell::Command& command) {
     if (command.error != shell::ParseError::None) {
         if (command.error == shell::ParseError::UnknownCommand) {
@@ -47,11 +120,18 @@ void execute(const shell::Command& command) {
         }
         return;
     }
+    if (command.kind == shell::CommandKind::Touch ||
+        command.kind == shell::CommandKind::WriteFile || command.kind == shell::CommandKind::Cat ||
+        command.kind == shell::CommandKind::List) {
+        file_command(command);
+        return;
+    }
     switch (command.kind) {
     case shell::CommandKind::Empty:
         return;
     case shell::CommandKind::Help:
         put("Comandos: help | echo [texto...] | id | info | mem | sched | exit [0..255]\r\n");
+        put("Archivos: touch /nombre | write /nombre [texto] | cat /nombre | ls\r\n");
         return;
     case shell::CommandKind::Echo:
         for (unsigned i = 1; i < command.count; ++i) {

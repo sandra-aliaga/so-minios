@@ -9,7 +9,7 @@ consultar [A4_RUNBOOK.md](kernel/A4_RUNBOOK.md).
 
 ## Qué compila
 
-`make check` compila todas las cabeceras públicas y ejecuta doce suites host (validador, asignador físico, paginación, procesos, Round Robin, preparación de contextos, recursos de tareas, ABI de usuario, monitor, recursos de procesos/threads, dispatcher de servicios y entrada/parser de shell); `make kernel` produce ELF64 ET_EXEC original desde 0xffffffff80000000 y verifica su layout. GCC 16.2.1, C++17 freestanding, sin libc/libstdc++ enlazadas, excepciones, RTTI, red zone, PIE ni SIMD. Reproducido también en Ubuntu 26.04 (WSL2) con g++-16 y g++-15. Las declaraciones `extern "C"` de símbolos de `linker.ld` o del Assembly deben quedar fuera de namespaces anónimos: dentro, GCC las mangla y el ELF no enlaza; el resultado depende de la versión del compilador (GCC PR c++/70476). clang-tidy analiza C/C++ y sus variantes; Assembly se verifica al ensamblar y ejecutar.
+`make check` compila todas las cabeceras públicas y ejecuta trece suites host (validador, asignador físico, paginación, procesos, Round Robin, preparación de contextos, recursos de tareas, ABI de usuario, monitor, recursos de procesos/threads, dispatcher de servicios, entrada/parser de shell y RAMFS); `make kernel` produce ELF64 ET_EXEC original desde 0xffffffff80000000 y verifica su layout. GCC 16.2.1, C++17 freestanding, sin libc/libstdc++ enlazadas, excepciones, RTTI, red zone, PIE ni SIMD. Reproducido también en Ubuntu 26.04 (WSL2) con g++-16 y g++-15. Las declaraciones `extern "C"` de símbolos de `linker.ld` o del Assembly deben quedar fuera de namespaces anónimos: dentro, GCC las mangla y el ELF no enlaza; el resultado depende de la versión del compilador (GCC PR c++/70476). clang-tidy analiza C/C++ y sus variantes; Assembly se verifica al ensamblar y ejecutar.
 
 Los targets del kernel fijan `-march=x86-64 -mtune=generic` para no heredar instrucciones
 como BMI2 del compilador host que `qemu64` no soporta. El límite SIMD por sí solo no fija
@@ -268,3 +268,29 @@ por la ruta Limine vigente; no acredita transferencia al kernel por el loader pr
 La aceptación y el merge de A5 se consultan en PR #37 e issue #15. B7/B8/B9 y D2/D3
 conservan su validación pendiente; A6 requiere A5 y B7 aceptadas. J3 permanece pendiente
 de reproducción humana, aunque el tablero actualmente la muestra Ready.
+
+## A6: perfil mínimo implementado, aceptación pendiente (2026-11-28)
+
+Sobre A5 integrada (42315ec8), feature/vfs-ramfs implementa el perfil ADR-016 aprobado
+por el usuario: raíz RAMFS de ocho archivos de hasta 256 bytes, nombres ASCII de hasta
+31 caracteres y operaciones VFS separadas del backend. La memoria se recibe por callbacks
+conectados a páginas públicas por core; no hay heap propio ni acceso a hardware desde fs.
+
+Los servicios FileCreate/Read/Write/List usan números 6..9 sin cambiar los seis de B6.
+Validan longitudes, reservas y rangos/permisos completos, copian datos y no retienen
+punteros de usuario. DirectoryEntry es un contrato compartido de 40 bytes sin direcciones
+privadas. touch/write/cat/ls ejecutan operaciones reales desde la shell CPL 3. write
+reemplaza el archivo completo; no hay persistencia, directorios anidados ni handles.
+
+El perfil es una CPU, operaciones acotadas que no suspenden y exclusión externa. Los
+handlers B6 corren con IF=0. Esto no implementa ni acepta B7: su mecanismo bloqueante,
+restricciones y coordinación siguen con cambios solicitados. A6 conserva la dependencia
+y no debe cerrarse/mezclarse como integración concurrente completada. Consultar
+[A6_RUNBOOK.md](kernel/A6_RUNBOOK.md). J3 sigue pendiente de reproducción humana.
+
+Validación local de esta base A6: make test correcto con trece suites host, ELF y quince
+recorridos QEMU; la conversación de archivos pasó en VMs nuevas con raíz inicial vacía.
+Se comprobaron reemplazo corto/vacío, errores de rutas/duplicados, volumen lleno y retorno
+al baseline de páginas. La imagen de usuario local conserva 3480 bytes. La prueba de
+agotamiento de memoria es inyección host; no se afirma agotamiento real de RAM en QEMU.
+Análisis, hooks y resultados GCC 13/14 se registran en la PR; la dependencia B7 sigue abierta.
