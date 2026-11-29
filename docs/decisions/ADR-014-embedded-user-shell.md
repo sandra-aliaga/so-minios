@@ -2,7 +2,8 @@
 
 ## Estado
 
-Implementado para revisión en A5 (#15), sobre B6 integrada en `bd8a678`.
+Implementación validada en PR #37 (A5, #15), sobre B6 integrada en `bd8a678`.
+La revisión de noviembre incorpora main `e98153f`, con D0/D1 conservadas.
 
 ## Decisión
 

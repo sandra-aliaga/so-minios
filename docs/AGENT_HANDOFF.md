@@ -152,3 +152,12 @@ Doce suites host y quince recorridos QEMU forman la regresión ampliada. La sesi
 manda comandos reales y valida métricas/errores/edición. make run-shell usa COM1 interactiva;
 make run conserva la demo PIT normal. J3 sigue Backlog/PR #34 borrador. A6 necesita también
 B7; no confundir shell disponible con filesystem, sincronización o loader terminados.
+
+## Revisión de integración de A5 (2026-11-28)
+
+PR #37 incorpora main e98153f y conserva ambos ADRs 014/015. Usar los checks del nuevo
+commit, no los de octubre. D0/D1 están integrados; transfer_to_kernel sigue siendo un
+stub en main. Los recorridos shell son por Limine. El estado de aceptación de A5 está en
+PR #37/issue #15. B7/B8/B9 y D2/D3 siguen pendientes de revisión; no aceptarlas por sus
+pruebas host ni cerrar J3 por CI. J3 figura Ready en el tablero y no tiene reproducción
+humana registrada. A6 depende también de B7.

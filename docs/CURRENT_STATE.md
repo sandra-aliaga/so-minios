@@ -9,7 +9,7 @@ consultar [A4_RUNBOOK.md](kernel/A4_RUNBOOK.md).
 
 ## Qué compila
 
-`make check` compila todas las cabeceras públicas y ejecuta doce suites host (validador, asignador físico, paginación, procesos, Round Robin, preparación de contextos, recursos de tareas, ABI de usuario, monitor, recursos de procesos/threads dispatcher de servicios y entrada/parser de shell); `make kernel` produce ELF64 ET_EXEC original desde 0xffffffff80000000 y verifica su layout. GCC 16.2.1, C++17 freestanding, sin libc/libstdc++ enlazadas, excepciones, RTTI, red zone, PIE ni SIMD. Reproducido también en Ubuntu 26.04 (WSL2) con g++-16 y g++-15. Las declaraciones `extern "C"` de símbolos de `linker.ld` o del Assembly deben quedar fuera de namespaces anónimos: dentro, GCC las mangla y el ELF no enlaza; el resultado depende de la versión del compilador (GCC PR c++/70476). clang-tidy analiza C/C++ y sus variantes; Assembly se verifica al ensamblar y ejecutar.
+`make check` compila todas las cabeceras públicas y ejecuta doce suites host (validador, asignador físico, paginación, procesos, Round Robin, preparación de contextos, recursos de tareas, ABI de usuario, monitor, recursos de procesos/threads, dispatcher de servicios y entrada/parser de shell); `make kernel` produce ELF64 ET_EXEC original desde 0xffffffff80000000 y verifica su layout. GCC 16.2.1, C++17 freestanding, sin libc/libstdc++ enlazadas, excepciones, RTTI, red zone, PIE ni SIMD. Reproducido también en Ubuntu 26.04 (WSL2) con g++-16 y g++-15. Las declaraciones `extern "C"` de símbolos de `linker.ld` o del Assembly deben quedar fuera de namespaces anónimos: dentro, GCC las mangla y el ELF no enlaza; el resultado depende de la versión del compilador (GCC PR c++/70476). clang-tidy analiza C/C++ y sus variantes; Assembly se verifica al ensamblar y ejecutar.
 
 Los targets del kernel fijan `-march=x86-64 -mtune=generic` para no heredar instrucciones
 como BMI2 del compilador host que `qemu64` no soporta. El límite SIMD por sí solo no fija
@@ -21,7 +21,7 @@ la ISA. Consultar ADR-005 y [CI.md](CI.md) para el diagnóstico observado en Ubu
 
 ## Subsistemas implementados
 
-Entrada/adaptador Limine, diagnóstico IDT fatal mínimo, COM1, logger con sink reemplazable, pánico/invariantes, validador puro y runtime mínimo memcpy/memset. A2 añade GDT/TSS/IST propias, IRQ PIC y timer PIT. La entrada conserva inicialmente tablas y pila del loader; J1 las abandona antes de recuperar su memoria. B1/J1 añaden asignador físico y paginación propia. B2/B3 implementan lógica de procesos y selección RR probada en host; A3 ejecuta contextos cooperativos en una demo aislada. J2 conecta esos módulos en variantes reales con cooperación y preempción por timer. A4 añade ejecución CPL 3 aislada y frontera de llamadas de prueba; B5 añade PCB/threads de usuario con recursos acotados; B6 añade servicios mínimos para revisión; la shell A5 sigue pendiente.
+Entrada/adaptador Limine, diagnóstico IDT fatal mínimo, COM1, logger con sink reemplazable, pánico/invariantes, validador puro y runtime mínimo memcpy/memset. A2 añade GDT/TSS/IST propias, IRQ PIC y timer PIT. La entrada conserva inicialmente tablas y pila del loader; J1 las abandona antes de recuperar su memoria. B1/J1 añaden asignador físico y paginación propia. B2/B3 implementan lógica de procesos y selección RR probada en host; A3 ejecuta contextos cooperativos en una demo aislada. J2 conecta esos módulos en variantes reales con cooperación y preempción por timer. A4 añade ejecución CPL 3 aislada y frontera de llamadas de prueba; B5 añade PCB/threads de usuario con recursos acotados; B6 integra servicios mínimos y A5 añade la shell C++ CPL 3 en PR #37. D0/D1 integran el esqueleto UEFI y la carga del ELF; D2/D3 siguen pendientes de aceptación.
 
 ## Subsistemas con declaraciones iniciales
 
@@ -30,9 +30,9 @@ Layout compartido BootInfo; identificadores, estados y métricas de procesos; po
 ## Problemas conocidos
 
 - Git y el hook ejecutable están inicializados; el usuario instaló el hook localmente. Esta sesión monta `.git` en solo lectura, así que las reinstalaciones requieren una terminal con escritura. Ambos hooks pasaron sobre archivos explícitos. La base ya está registrada en Git; `prek run --all-files` comprueba los archivos versionados. Las guías nuevas deben incluirse en el siguiente commit.
-- El contrato v1 se probó mediante Limine; el loader UEFI propio y pruebas entre ambas rutas siguen pendientes. El consumidor actual limita a 512 regiones y deja los opcionales sin publicar.
+- El contrato v1 se probó mediante Limine; D0/D1 preparan y cargan el ELF, pero la transferencia UEFI propia y la comparación entre rutas siguen pendientes. El consumidor actual limita a 512 regiones y deja los opcionales sin publicar.
 - La carpeta FAT/QEMU es un artefacto de desarrollo; el empaquetado portable sigue pendiente. La reproducción en Windows mediante WSL2 ya se verificó: los siete recorridos QEMU pasan con OVMF de Ubuntu 26.04.
-- Sincronización, eventos de procesos y servicios de usuario siguen abiertos; B4 concreta instantáneas en una CPU y A4 la ABI de entrada; no pueden validarse mediante declaraciones.
+- Sincronización, eventos de procesos y espera bloqueante siguen abiertos; B4 concreta instantáneas en una CPU y A4 la ABI de entrada; no pueden validarse mediante declaraciones.
 
 ## Ramas y áreas de trabajo
 
@@ -41,7 +41,7 @@ C0/A3 están integrados en `main` mediante PR #29/#30. J2 está integrado median
 ## Próximas tareas recomendadas
 
 1. J3 queda aplazada en Backlog por indicación del usuario; PR #34 en borrador y reproducción por otra integrante pendiente.
-2. B6 quedó integrada en PR #36 (`bd8a678`); A5 se implementa en feature/user-shell. B7/B9 pueden avanzar de forma independiente según sus dependencias.
+2. B6 quedó integrada en PR #36 (`bd8a678`); A5 está implementada en PR #37; su revisión e integración se registran en GitHub. B7/B9 tienen PR pendientes de aceptación.
 3. El equipo del loader debe validar el mismo ELF mediante su ruta propia.
 4. Verificar protección y checks obligatorios de `main` según [CI.md](CI.md).
 
@@ -238,7 +238,7 @@ serial de syscalls se envió desde el runner después del marcador de disponibil
 usuario. Los resultados de análisis y checks remotos se registran en la PR; no se equiparan
 las pruebas host/modeladas con ejecución de UART/CPL 3 ni con reproducción humana de J3.
 
-## A5: shell C++ real para revisión
+## A5: shell C++ implementada y validada (PR #37)
 
 A5 compila un ejecutable de usuario separado y lo incorpora como imagen de una página
 RX bajo el perfil B5. El kernel prepara el proceso; parser, edición y presentación corren
@@ -259,3 +259,12 @@ recorridos QEMU. La imagen de usuario inspeccionada es ET_EXEC, entrada 0x400000
 aplica su propio límite de 4096 bytes. El log de shell termina con MINIOS_SHELL_OK
 después de verificar comandos y exit 7. Los resultados de análisis, hooks y CI se
 registran en la PR, separados de la reproducción humana pendiente de J3.
+
+### Revisión de integración de A5 (2026-11-28)
+
+La rama de A5 incorpora main e98153f, conservando ADR-014 y ADR-015. D0/D1 ya están
+integrados; el loader propio carga el ELF y se detiene en el stub D2. La shell se prueba
+por la ruta Limine vigente; no acredita transferencia al kernel por el loader propio.
+La aceptación y el merge de A5 se consultan en PR #37 e issue #15. B7/B8/B9 y D2/D3
+conservan su validación pendiente; A6 requiere A5 y B7 aceptadas. J3 permanece pendiente
+de reproducción humana, aunque el tablero actualmente la muestra Ready.
