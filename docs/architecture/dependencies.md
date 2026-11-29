@@ -62,3 +62,10 @@ Console a los accesos públicos COM1; el backend recibe buffers kernel, sin refe
 retenidas. El usuario solo incluye contratos compartidos y wrappers int 0x80. Exit retorna
 al coordinador por Stop; no introduce dependencia de process hacia syscall ni callbacks
 que bloqueen. ADR-013 mantiene una CPU/IF=0 y consola no bloqueante.
+
+## Shell A5
+
+User/shell incluye contratos compartidos y wrappers de usuario. El ejecutable tiene enlace
+propio y no incluye headers del kernel. Core solo carga la imagen embebida y conecta B6;
+no analiza comandos ni presenta su estado. Parser y edición tienen pruebas host sin ejecutar
+int 0x80. La ejecución C++ y sus wrappers se comprueban en CPL 3 mediante QEMU.
