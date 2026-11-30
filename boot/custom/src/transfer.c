@@ -5,34 +5,31 @@
 #define HHDM_OFFSET 0xffff800000000000ULL
 #define KERNEL_VIRTUAL_BASE 0xffffffff80000000ULL
 
-__attribute__((noreturn)) static void
-jump_to_kernel(uint64_t entry_point, uint64_t stack_top_virtual,
-               uint64_t boot_info_virtual, uint64_t pml4_physical) {
-    __asm__ volatile(
-        "cli \n\t"
-        "cld \n\t"
-        "mov %3, %%cr3 \n\t"
-        "mov %1, %%rsp \n\t"
-        "xor %%rbp, %%rbp \n\t"
-        "mov %2, %%rdi \n\t"
-        "jmp *%0 \n\t"
-        :
-        : "r"(entry_point), "r"(stack_top_virtual), "r"(boot_info_virtual),
-          "r"(pml4_physical)
-        : "memory");
+__attribute__((noreturn)) static void jump_to_kernel(uint64_t entry_point,
+                                                     uint64_t stack_top_virtual,
+                                                     uint64_t boot_info_virtual,
+                                                     uint64_t pml4_physical) {
+    __asm__ volatile("cli \n\t"
+                     "cld \n\t"
+                     "mov %3, %%cr3 \n\t"
+                     "mov %1, %%rsp \n\t"
+                     "xor %%rbp, %%rbp \n\t"
+                     "mov %2, %%rdi \n\t"
+                     "jmp *%0 \n\t"
+                     :
+                     : "r"(entry_point), "r"(stack_top_virtual), "r"(boot_info_virtual),
+                       "r"(pml4_physical)
+                     : "memory");
     __builtin_unreachable();
 }
 
-void transfer_to_kernel(EfiHandle image_handle, EfiSystemTable* st,
-                        KernelImage* image) {
+void transfer_to_kernel(EfiHandle image_handle, EfiSystemTable* st, KernelImage* image) {
     EfiStatus status;
 
-    uint64_t pml4_phys =
-        build_page_tables(st, image, HHDM_OFFSET, KERNEL_VIRTUAL_BASE);
+    uint64_t pml4_phys = build_page_tables(st, image, HHDM_OFFSET, KERNEL_VIRTUAL_BASE);
 
     void* stack_base = NULL;
-    st->BootServices->AllocatePages(AllocateAnyPages, EfiLoaderData, 4,
-                                    (uint64_t*)&stack_base);
+    st->BootServices->AllocatePages(AllocateAnyPages, EfiLoaderData, 4, (uint64_t*)&stack_base);
     uint64_t stack_top_virtual = HHDM_OFFSET + (uint64_t)stack_base + (4 * 4096);
 
     stack_top_virtual &= ~0xFULL;
@@ -41,14 +38,13 @@ void transfer_to_kernel(EfiHandle image_handle, EfiSystemTable* st,
     uint32_t desc_version = 0;
     EfiMemoryDescriptor* uefi_mmap = NULL;
 
-    st->BootServices->GetMemoryMap(&map_size, NULL, &map_key, &desc_size,
-                                   &desc_version);
+    st->BootServices->GetMemoryMap(&map_size, NULL, &map_key, &desc_size, &desc_version);
     map_size += desc_size * 16;
     st->BootServices->AllocatePool(EfiLoaderData, map_size, (void**)&uefi_mmap);
 
     while (1) {
-        status = st->BootServices->GetMemoryMap(&map_size, uefi_mmap, &map_key,
-                                                &desc_size, &desc_version);
+        status = st->BootServices->GetMemoryMap(&map_size, uefi_mmap, &map_key, &desc_size,
+                                                &desc_version);
         if (status != 0) {
             continue;
         }
@@ -74,8 +70,7 @@ void transfer_to_kernel(EfiHandle image_handle, EfiSystemTable* st,
     uint64_t valid_regions = 0;
 
     for (uint64_t i = 0; i < entry_count && valid_regions < 512; i++) {
-        EfiMemoryDescriptor* desc =
-            (EfiMemoryDescriptor*)((uint8_t*)uefi_mmap + (i * desc_size));
+        EfiMemoryDescriptor* desc = (EfiMemoryDescriptor*)((uint8_t*)uefi_mmap + (i * desc_size));
 
         if (desc->pages == 0) {
             continue;
@@ -110,6 +105,5 @@ void transfer_to_kernel(EfiHandle image_handle, EfiSystemTable* st,
     info->memory_map_count = valid_regions;
 
     uint64_t boot_info_virtual = HHDM_OFFSET + (uint64_t)info;
-    jump_to_kernel(image->entry, stack_top_virtual, boot_info_virtual,
-                   pml4_phys);
+    jump_to_kernel(image->entry, stack_top_virtual, boot_info_virtual, pml4_phys);
 }
