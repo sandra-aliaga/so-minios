@@ -43,7 +43,7 @@ La falta de recursos y las solicitudes inválidas necesitan errores explícitos.
 
 ## Compilación y pruebas
 
-Ejecutar desde la raíz `make format`, `make format-check`, `make check` y `make lint`. Requisitos: Make, CMake, equipo x86-64 con GCC/Clang y headers C++17, Python 3, clang-format, clang-tidy y Ruff. Se compilan headers por separado en modo freestanding y se comprueban offsets y tamaños de arranque. Las pruebas host integradas están en `tests/contracts`, `tests/memory`, `tests/scheduler`, `tests/integration`, `tests/syscall` y `tests/monitor`. B4 añade una demo de corrección bajo benchmarks/scheduler. `make test` comprueba contratos, suites host, ELF y catorce arranques QEMU. `make check` construye `host_checks`; registrar allí las dependencias de cada suite nueva. Consultar [CI.md](CI.md) para el workflow y su activación en GitHub. `linker.ld` fija el layout ejecutable; consultar A1_RUNBOOK.md.
+Ejecutar desde la raíz `make format`, `make format-check`, `make check` y `make lint`. Requisitos: Make, CMake, equipo x86-64 con GCC/Clang y headers C++17, Python 3, clang-format, clang-tidy y Ruff. Se compilan headers por separado en modo freestanding y se comprueban offsets y tamaños de arranque. Las pruebas host integradas están en `tests/contracts`, `tests/memory`, `tests/scheduler`, `tests/integration`, `tests/syscall` y `tests/monitor`. B4 añade una demo de corrección bajo benchmarks/scheduler. `make test` comprueba contratos, suites host, ELF y quince arranques QEMU. `make check` construye `host_checks`; registrar allí las dependencias de cada suite nueva. Consultar [CI.md](CI.md) para el workflow y su activación en GitHub. `linker.ld` fija el layout ejecutable; consultar A1_RUNBOOK.md.
 
 El usuario inicializó Git en `main` y registró la base inicial. Instaló el hook local `.git/hooks/pre-commit`, cuya existencia y permiso de ejecución se verificaron. Esta sesión monta `.git` en solo lectura: reinstalar con `make hooks` desde una terminal local con escritura. Ambos hooks pasaron con `prek run --files` sobre los archivos C++/Python, CMakeLists.txt y Makefile, usando `PREK_HOME=/tmp/minios-prek` para la caché. `--all-files` solo comprueba archivos registrados; las guías nuevas necesitan commit para entrar en esa comprobación.
 
@@ -134,6 +134,30 @@ y copian páginas completas con IF=0; no sustituirlo por casts de direcciones de
 
 Once suites host y catorce recorridos QEMU forman la regresión ampliada; user_api_checks
 solo compila wrappers. El caso syscalls recibe entrada real del runner después de
-MINIOS_SYSCALL_INPUT_READY. No afirmar que haya shell o lectura bloqueante implementadas.
+MINIOS_SYSCALL_INPUT_READY. B6 por sí sola no incluye shell ni lectura bloqueante;
+la shell llega en A5, descrita a continuación.
 J3 permanece pendiente en Backlog, PR #34 borrador, por decisión del usuario. No cerrarla
 por CI o por las demos nuevas. B7/B9 pueden avanzar independientemente según sus issues.
+
+## Continuar después de A5
+
+B6 está integrada en PR #36 (`bd8a678`). A5 usa user/shell en CPL 3 con servicios B6,
+no un parser del kernel. Leer ADR-014 y A5_RUNBOOK para layout, comandos y límites.
+La imagen C++ se construye como ELF nativo freestanding y se incorpora como text/rodata
+plana; no se implementa carga ELF dinámica. make check debe construir user_shell_image
+antes de dar por verificada una compilación limpia. El linker limita RX a 4096 bytes,
+rechaza datos inicializados/GOT/constructores y permite BSS dentro de la página B5.
+
+Doce suites host y quince recorridos QEMU forman la regresión ampliada. La sesión shell
+manda comandos reales y valida métricas/errores/edición. make run-shell usa COM1 interactiva;
+make run conserva la demo PIT normal. J3 sigue Backlog/PR #34 borrador. A6 necesita también
+B7; no confundir shell disponible con filesystem, sincronización o loader terminados.
+
+## Revisión de integración de A5 (2026-11-28)
+
+PR #37 incorpora main e98153f y conserva ambos ADRs 014/015. Usar los checks del nuevo
+commit, no los de octubre. D0/D1 están integrados; transfer_to_kernel sigue siendo un
+stub en main. Los recorridos shell son por Limine. El estado de aceptación de A5 está en
+PR #37/issue #15. B7/B8/B9 y D2/D3 siguen pendientes de revisión; no aceptarlas por sus
+pruebas host ni cerrar J3 por CI. J3 figura Ready en el tablero y no tiene reproducción
+humana registrada. A6 depende también de B7.
