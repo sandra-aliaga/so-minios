@@ -278,9 +278,8 @@ LoaderStatus load_kernel_image(EfiSystemTable* table, EfiHandle image_handle, Ke
     uint8_t* elf_hdr = (uint8_t*)contents;
     if (elf_hdr[0] != 0x7F || elf_hdr[1] != 'E' || elf_hdr[2] != 'L' || elf_hdr[3] != 'F') {
         table->ConOut->OutputString(
-            table->ConOut, 
-            (EfiChar16*)L"[ERROR FATAL] Bootloader Propio: ELF invalido (bad_magic).\n\r"
-        );
+            table->ConOut,
+            (EfiChar16*)L"[ERROR FATAL] Bootloader Propio: ELF invalido (bad_magic).\n\r");
         while (1) {
             __asm__("hlt");
         }
