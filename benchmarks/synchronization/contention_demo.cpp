@@ -1,63 +1,57 @@
-#include <minios/debug/log.hpp>
-#include <minios/process/process.hpp>
-#include <minios/process/thread.hpp>
-#include <minios/scheduler/scheduler.hpp>
+#include "contention_demo.hpp"
+#include <minios/arch/x86_64/cpu.hpp>
+#include <minios/core/panic.hpp>
+#include <minios/drivers/serial.hpp>
+#include <minios/scheduler/runtime.hpp>
 #include <minios/sync/metrics.hpp>
 #include <minios/sync/mutex.hpp>
-
-// Demo de contención real entre dos threads.
-// Ambos intentan incrementar un contador compartido; el mutex garantiza
-// que cada incremento sea atómico a nivel de protocolo kernel.
-//
-// Flujo: thread A toma el mutex, incrementa, cede CPU.
-//        thread B intenta tomar el mutex → se bloquea.
-//        A libera → B despierta y completa su incremento.
-//
-// Al final se imprimen las métricas de sincronización.
-
-static volatile std::uint64_t g_counter = 0;
-static minios::sync::MutexId g_mutex;
-
-static void thread_a_body() {
-    minios::sync::lock_mutex(minios::process::ThreadId{1}, g_mutex);
-    ++g_counter;
-    minios::sync::unlock_mutex(minios::process::ThreadId{1}, g_mutex);
+namespace minios::core {
+namespace {
+sync::MutexId mutex;
+unsigned counter;
+unsigned order[12];
+void require(bool value) {
+    if (!value) {
+        panic("Fallo en contencion real B7");
+    }
 }
-
-static void thread_b_body() {
-    minios::sync::lock_mutex(minios::process::ThreadId{2}, g_mutex);
-    ++g_counter;
-    minios::sync::unlock_mutex(minios::process::ThreadId{2}, g_mutex);
+void worker(void* argument) {
+    const auto index = reinterpret_cast<std::uintptr_t>(argument);
+    const auto id = scheduler::current_task();
+    for (unsigned round = 0; round < 4; ++round) {
+        require(sync::lock_mutex(id, mutex) == sync::MutexError::None);
+        const auto before = counter;
+        require(before < 12 && sync::get_mutex_snapshot(mutex).snapshot.owner == id);
+        scheduler::yield_current();
+        require(counter == before && sync::get_mutex_snapshot(mutex).snapshot.owner == id);
+        order[counter++] = index;
+        require(sync::unlock_mutex(id, mutex) == sync::MutexError::None);
+        scheduler::yield_current();
+    }
 }
-
-extern "C" void sync_demo_entry() {
-    g_mutex = minios::sync::create_mutex().id;
-
-    const auto proc = minios::process::create_process().id;
-    const auto ta = minios::process::create_thread(proc).id;
-    const auto tb = minios::process::create_thread(proc).id;
-
-    minios::process::make_runnable(ta);
-    minios::process::make_runnable(tb);
-
-    // Simular dos turnos del scheduler.
-    // Turno 1: ta ejecuta, toma mutex, incrementa, libera.
-    minios::process::start_running(ta);
-    thread_a_body();
-    minios::process::yield_thread(ta);
-
-    // Turno 2: tb ejecuta, toma mutex (libre), incrementa.
-    minios::process::start_running(tb);
-    thread_b_body();
-    minios::process::yield_thread(tb);
-
-    const auto metrics = minios::sync::get_metrics();
-    // La API de log acepta un solo mensaje; las métricas se verifican por contrato.
-    (void)g_counter;
-    (void)metrics;
-    minios::debug::log(minios::debug::LogLevel::Info, "sync demo: contention_demo completado");
-
-    minios::process::terminate_thread(ta);
-    minios::process::terminate_thread(tb);
-    minios::process::terminate_process(proc);
+} // namespace
+[[noreturn]] void run_sync_demo() {
+    const auto made = sync::create_mutex();
+    require(made.error == sync::MutexError::None);
+    mutex = made.id;
+    require(scheduler::initialize_runtime(false, 2));
+    for (std::uintptr_t i = 0; i < 3; ++i) {
+        require(scheduler::create_task(worker, reinterpret_cast<void*>(i)).error ==
+                process::ProcessError::None);
+    }
+    scheduler::run_tasks();
+    require(counter == 12);
+    for (unsigned i = 0; i < 12; ++i) {
+        require(order[i] == i % 3);
+    }
+    const auto runtime = scheduler::runtime_snapshot();
+    const auto metrics = sync::get_metrics();
+    require(runtime.exits == 3 && runtime.blocks >= 2 && runtime.user_faults == 0);
+    require(metrics.acquisitions == 12 && metrics.contentions >= 2 && metrics.blocked_count == 0);
+    require(!sync::get_mutex_snapshot(mutex).snapshot.locked);
+    require(sync::destroy_mutex(mutex) == sync::MutexError::None);
+    drivers::serial::write(
+        "MINIOS_SYNC_OK tasks=3 counter=12 fifo=ok block=real wake=ok ownership=ok reclaimed=ok\n");
+    arch::x86_64::halt_forever();
 }
+} // namespace minios::core

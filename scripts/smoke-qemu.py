@@ -8,8 +8,13 @@ from pathlib import Path
 
 from prepare_image import prepare_image
 from qemu import ROOT, qemu_command, qemu_environment
+from shell_session import STEPS, advance
 
 CASES = {
+    "sync": (
+        "MINIOS_SYNC_OK tasks=3 counter=12 fifo=ok block=real wake=ok ownership=ok reclaimed=ok",
+    ),
+    "shell": ("MINIOS_BOOT_OK", "MINIOS_SHELL_OK cpl=3 exited=1 faults=0 reclaimed=ok"),
     "syscalls": (
         "MINIOS_SYSCALL_USER_OK",
         "MINIOS_SYSCALL_OK services=6 cpl=3 read=real write=real buffers=ok "
@@ -98,11 +103,12 @@ def run_case(build_dir: Path, mode: str, timeout: float):
             stdout=output,
             stderr=subprocess.STDOUT,
             env=qemu_environment(build_dir),
-            stdin=subprocess.PIPE if mode == "syscalls" else None,
+            stdin=subprocess.PIPE if mode in ("syscalls", "shell") else None,
         )
         deadline = time.monotonic() + timeout
         passed = False
         input_sent = False
+        shell_step, shell_cursor = 0, 0
         try:
             while time.monotonic() < deadline:
                 text = log.read_text(errors="replace")
@@ -110,7 +116,11 @@ def run_case(build_dir: Path, mode: str, timeout: float):
                     process.stdin.write(b"Z")
                     process.stdin.flush()
                     input_sent = True
+                if mode == "shell":
+                    shell_step, shell_cursor = advance(process, text, shell_step, shell_cursor)
                 if all(marker in text for marker in CASES[mode]):
+                    if mode == "shell" and shell_step != len(STEPS) + 1:
+                        raise RuntimeError("La shell terminó antes de completar sus comandos")
                     if mode in ("bad_magic", "bad_map", "exception") and "MINIOS_BOOT_OK" in text:
                         raise RuntimeError("El kernel aceptó datos que debía rechazar")
                     passed = True

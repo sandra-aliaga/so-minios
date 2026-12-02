@@ -79,16 +79,19 @@ def qemu_environment(build_dir: Path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build-dir", type=Path, default=ROOT / "build")
+    parser.add_argument("--mode", choices=("normal", "shell"), default="normal")
     parser.add_argument("--debug", action="store_true")
     args = parser.parse_args()
     esp = prepare_image(
-        args.build_dir / "kernel-normal.elf", args.build_dir, args.build_dir / "esp"
+        args.build_dir / f"kernel-{args.mode}.elf",
+        args.build_dir,
+        args.build_dir / ("esp" if args.mode == "normal" else "esp-shell"),
     )
     command = qemu_command(args.build_dir, esp, args.build_dir / "OVMF_VARS.fd")
     if args.debug:
         command += ["-S", "-gdb", "tcp:127.0.0.1:1234"]
         print(
-            f"GDB: cargar {args.build_dir / 'kernel-normal.elf'} y conectar a localhost:1234",
+            f"GDB: cargar {args.build_dir / f'kernel-{args.mode}.elf'} y conectar a localhost:1234",
             flush=True,
         )
     try:

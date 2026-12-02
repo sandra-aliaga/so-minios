@@ -21,7 +21,8 @@ void run_tasks();
 // Crea un thread en un PCB de usuario preparado; entrada relativa al código de su imagen.
 process::ThreadCreateResult create_user_task(process::ProcessId owner, std::uint64_t entry_offset,
                                              arch::x86_64::UserCallHandler handler);
-// Solo desde una tarea, sin bloqueos poseídos. Conservan el IF previo al reanudar.
+// Solo desde una tarea, sin bloqueos IRQ poseídos. Conservan IF al reanudar.
+// Un mutex de espera puede permanecer poseído al ceder CPU; no al terminar la tarea.
 void yield_current();
 void block_current();
 bool sleep_for(std::uint64_t ticks);

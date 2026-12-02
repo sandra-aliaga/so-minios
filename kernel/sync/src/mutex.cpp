@@ -1,146 +1,168 @@
+#include <minios/arch/x86_64/interrupts.hpp>
 #include <minios/process/thread.hpp>
+#include <minios/scheduler/runtime.hpp>
 #include <minios/sync/metrics.hpp>
 #include <minios/sync/mutex.hpp>
-
 namespace minios::sync {
-
 namespace {
-
+struct InterruptGuard {
+    std::uint64_t flags = arch::x86_64::save_and_disable_interrupts();
+    ~InterruptGuard() { arch::x86_64::restore_interrupts(flags); }
+};
 struct MutexDescriptor {
     MutexId id;
-    bool active;
-    bool locked;
     process::ThreadId owner;
-    // Cola de espera de tamaño fijo; sin heap.
     process::ThreadId waiters[kMaxWaiters];
-    std::size_t waiter_head;
-    std::size_t waiter_tail;
-    std::size_t waiter_count;
+    std::size_t head;
+    std::size_t count;
 };
-
-MutexDescriptor g_table[kMaxMutexes]{};
-std::uint64_t g_next_id{1};
-
-// Contadores globales para get_metrics().
-std::uint64_t g_acquisitions{0};
-std::uint64_t g_contentions{0};
-
-MutexDescriptor* find_descriptor(MutexId id) {
-    if (id == kInvalidMutexId)
-        return nullptr;
-    for (auto& d : g_table) {
-        if (d.active && d.id == id)
-            return &d;
+MutexDescriptor table[kMaxMutexes]{};
+std::uint64_t next_id = 1;
+std::uint64_t acquisitions;
+std::uint64_t contentions;
+MutexDescriptor* find(MutexId id) {
+    for (auto& entry : table) {
+        if (id != kInvalidMutexId && entry.id == id) {
+            return &entry;
+        }
     }
     return nullptr;
 }
-
-MutexDescriptor* find_empty_slot() {
-    for (auto& d : g_table) {
-        if (!d.active)
-            return &d;
+MutexError validate_caller(process::ThreadId caller) {
+    const auto snapshot = process::get_snapshot(caller);
+    if (snapshot.error != process::ProcessError::None) {
+        return MutexError::InvalidThread;
     }
-    return nullptr;
+    if (scheduler::current_task() != caller ||
+        snapshot.snapshot.state != process::ThreadState::Running) {
+        return MutexError::InvalidContext;
+    }
+    return MutexError::None;
 }
-
-bool enqueue_waiter(MutexDescriptor& d, process::ThreadId tid) {
-    if (d.waiter_count >= kMaxWaiters)
-        return false;
-    d.waiters[d.waiter_tail] = tid;
-    d.waiter_tail = (d.waiter_tail + 1) % kMaxWaiters;
-    ++d.waiter_count;
-    return true;
+void pop(MutexDescriptor& entry) {
+    entry.waiters[entry.head] = {};
+    entry.head = (entry.head + 1) % kMaxWaiters;
+    --entry.count;
 }
-
-process::ThreadId dequeue_waiter(MutexDescriptor& d) {
-    if (d.waiter_count == 0)
-        return process::kInvalidThreadId;
-    const auto tid = d.waiters[d.waiter_head];
-    d.waiter_head = (d.waiter_head + 1) % kMaxWaiters;
-    --d.waiter_count;
-    return tid;
-}
-
-} // namespace
-
-MutexCreateResult create_mutex() {
-    auto* slot = find_empty_slot();
-    if (!slot)
-        return {kInvalidMutexId, MutexError::TableFull};
-    slot->id = MutexId{g_next_id++};
-    slot->active = true;
-    slot->locked = false;
-    slot->owner = process::kInvalidThreadId;
-    slot->waiter_head = 0;
-    slot->waiter_tail = 0;
-    slot->waiter_count = 0;
-    return {slot->id, MutexError::None};
-}
-
-MutexError lock_mutex(process::ThreadId caller, MutexId id) {
-    auto* d = find_descriptor(id);
-    if (!d)
+MutexError acquire(process::ThreadId caller, MutexId id, bool wait) {
+    InterruptGuard guard;
+    const auto valid = validate_caller(caller);
+    if (valid != MutexError::None) {
+        return valid;
+    }
+    if (wait && (guard.flags & (1ULL << 9)) == 0) {
+        return MutexError::InvalidContext;
+    }
+    auto* entry = find(id);
+    if (entry == nullptr) {
         return MutexError::InvalidId;
-    if (!d->locked) {
-        // Mutex libre: adquirir inmediatamente.
-        d->locked = true;
-        d->owner = caller;
-        ++g_acquisitions;
+    }
+    if (entry->owner == process::kInvalidThreadId) {
+        entry->owner = caller;
+        ++acquisitions;
         return MutexError::None;
     }
-    // Mutex ocupado: encolar y bloquear al llamador.
-    if (!enqueue_waiter(*d, caller))
+    if (entry->owner == caller) {
+        return MutexError::Deadlock;
+    }
+    if (!wait) {
+        ++contentions;
+        return MutexError::WouldBlock;
+    }
+    if (entry->count == kMaxWaiters) {
         return MutexError::WaiterQueueFull;
-    ++g_contentions;
-    process::block_thread(caller);
+    }
+    entry->waiters[(entry->head + entry->count) % kMaxWaiters] = caller;
+    ++entry->count;
+    ++contentions;
+    // El coordinador cambia Running a Blocked sobre su propia pila. IF=0 evita
+    // perder un despertar entre publicar la espera y suspender este contexto.
+    do {
+        scheduler::block_current();
+    } while (entry->owner != caller);
     return MutexError::None;
 }
-
+} // namespace
+MutexCreateResult create_mutex() {
+    InterruptGuard guard;
+    if (next_id == 0) {
+        return {{}, MutexError::IdentifierExhausted};
+    }
+    for (auto& entry : table) {
+        if (entry.id == kInvalidMutexId) {
+            entry = {};
+            entry.id = MutexId{next_id++};
+            return {entry.id, MutexError::None};
+        }
+    }
+    return {{}, MutexError::TableFull};
+}
+MutexError lock_mutex(process::ThreadId caller, MutexId id) { return acquire(caller, id, true); }
+MutexError try_lock_mutex(process::ThreadId caller, MutexId id) {
+    return acquire(caller, id, false);
+}
 MutexError unlock_mutex(process::ThreadId caller, MutexId id) {
-    auto* d = find_descriptor(id);
-    if (!d)
+    InterruptGuard guard;
+    const auto valid = validate_caller(caller);
+    if (valid != MutexError::None) {
+        return valid;
+    }
+    auto* entry = find(id);
+    if (entry == nullptr) {
         return MutexError::InvalidId;
-    if (d->owner != caller)
+    }
+    if (entry->owner != caller) {
         return MutexError::NotOwner;
-    const auto next = dequeue_waiter(*d);
-    if (next == process::kInvalidThreadId) {
-        // Sin waiters: liberar el mutex completamente.
-        d->locked = false;
-        d->owner = process::kInvalidThreadId;
-    } else {
-        // Transferir propiedad al siguiente en cola y despertarlo.
-        d->owner = next;
-        ++g_acquisitions;
-        process::make_runnable(next);
     }
+    while (entry->count != 0) {
+        const auto next = entry->waiters[entry->head];
+        const auto snapshot = process::get_snapshot(next);
+        if (snapshot.error != process::ProcessError::None) {
+            pop(*entry);
+            continue;
+        }
+        if (snapshot.snapshot.state == process::ThreadState::Blocked) {
+            if (scheduler::wake_task(next) != process::ProcessError::None) {
+                return MutexError::InvalidContext;
+            }
+        } else if (snapshot.snapshot.state != process::ThreadState::Runnable) {
+            return MutexError::InvalidContext;
+        }
+        entry->owner = next;
+        pop(*entry);
+        ++acquisitions;
+        return MutexError::None;
+    }
+    entry->owner = {};
     return MutexError::None;
 }
-
 MutexError destroy_mutex(MutexId id) {
-    auto* d = find_descriptor(id);
-    if (!d)
+    InterruptGuard guard;
+    auto* entry = find(id);
+    if (entry == nullptr) {
         return MutexError::InvalidId;
-    // No destruir con threads en espera; el llamador debe drenar primero.
-    if (d->waiter_count > 0)
-        return MutexError::WaiterQueueFull;
-    *d = MutexDescriptor{};
+    }
+    if (entry->owner != process::kInvalidThreadId || entry->count != 0) {
+        return MutexError::Busy;
+    }
+    *entry = {};
     return MutexError::None;
 }
-
 MutexSnapshotResult get_mutex_snapshot(MutexId id) {
-    auto* d = find_descriptor(id);
-    if (!d)
-        return {{kInvalidMutexId, false, process::kInvalidThreadId, 0}, MutexError::InvalidId};
-    return {{d->id, d->locked, d->owner, d->waiter_count}, MutexError::None};
-}
-
-SyncMetrics get_metrics() {
-    std::uint64_t blocked{0};
-    for (const auto& d : g_table) {
-        if (d.active)
-            blocked += d.waiter_count;
+    InterruptGuard guard;
+    const auto* entry = find(id);
+    if (entry == nullptr) {
+        return {{}, MutexError::InvalidId};
     }
-    return {g_acquisitions, g_contentions, blocked};
+    return {{entry->id, entry->owner != process::kInvalidThreadId, entry->owner, entry->count},
+            MutexError::None};
 }
-
+SyncMetrics get_metrics() {
+    InterruptGuard guard;
+    std::uint64_t blocked = 0;
+    for (const auto& entry : table) {
+        blocked += entry.count;
+    }
+    return {acquisitions, contentions, blocked};
+}
 } // namespace minios::sync

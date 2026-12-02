@@ -22,6 +22,12 @@ enum class MutexError : std::uint8_t {
     NotOwner,
     TableFull,
     WaiterQueueFull,
+    InvalidThread,
+    InvalidContext,
+    WouldBlock,
+    Deadlock,
+    Busy,
+    IdentifierExhausted,
 };
 
 struct MutexCreateResult {
@@ -44,15 +50,17 @@ struct MutexSnapshotResult {
 // Crea un nuevo mutex desbloqueado. Falla si la tabla está llena.
 MutexCreateResult create_mutex();
 
-// Intenta adquirir el mutex. Si está ocupado, bloquea al llamador.
-// caller debe estar en estado Running.
+// Una CPU; caller debe ser la tarea actual Running. No llamar desde IRQ.
+// lock requiere IF=1 y retorna None solo con propiedad. Espera FIFO sin sondeo.
 MutexError lock_mutex(process::ThreadId caller, MutexId id);
+// No suspende; admite IF=0 y devuelve WouldBlock si otro thread lo posee.
+MutexError try_lock_mutex(process::ThreadId caller, MutexId id);
 
 // Libera el mutex. Solo el propietario puede desbloquearlo.
 // Despierta al primer thread en espera si existe.
 MutexError unlock_mutex(process::ThreadId caller, MutexId id);
 
-// Libera la ranura del mutex. Falla si hay threads esperando.
+// Solo destruye un mutex libre, sin propietario ni waiters.
 MutexError destroy_mutex(MutexId id);
 
 MutexSnapshotResult get_mutex_snapshot(MutexId id);
