@@ -238,8 +238,54 @@ serial de syscalls se envió desde el runner después del marcador de disponibil
 usuario. Los resultados de análisis y checks remotos se registran en la PR; no se equiparan
 las pruebas host/modeladas con ejecución de UART/CPL 3 ni con reproducción humana de J3.
 
-## D3: Integración del loader propio y paridad de rutas
+## A5: shell C++ implementada y validada (PR #37)
 
-Se integró el loader UEFI propio en el flujo principal del proyecto mediante el target `run-custom` en el Makefile y la adaptación del script de empaquetado. El código del loader en C implementa validaciones nativas independientes para pruebas negativas (bad_magic en `elf_image.c` y bad_map en `transfer.c`), abortando el arranque de forma segura mediante `hlt` si el binario ELF es inválido o el firmware falla al reportar el mapa de memoria.
+A5 compila un ejecutable de usuario separado y lo incorpora como imagen de una página
+RX bajo el perfil B5. El kernel prepara el proceso; parser, edición y presentación corren
+en CPL 3 y solo usan wrappers B6. Los comandos help, echo, id, info, mem, sched y exit
+responden a entrada real, con límites de línea/tokens y errores recuperables. El linker
+verifica el layout; no se añade loader ELF general ni cambia el toolchain del kernel.
 
-La evidencia académica y los pasos de reproducción se estructuraron en `docs/boot/D3_RUNBOOK.md`. Queda pendiente que el responsable de infraestructura (OS-A) resuelva la advertencia del modelo de código (`-fno-pic`) en el entorno de compilación, ejecute la ruta de Limine y la ruta propia, y registre los logs de COM1 en el runbook antes de dar la integración por completamente cerrada.
+La variante shell conversa por COM1, maneja Again/parciales en usuario, verifica CPL 3
+al entrar y devuelve recursos al terminar. make run-shell permite el uso interactivo;
+make run conserva la demo normal. El runner prueba conversación, métricas, edición,
+errores y exit con datos realmente enviados a QEMU. Ver [A5_RUNBOOK.md](kernel/A5_RUNBOOK.md)
+y ADR-014. No hay VFS/comandos de archivos antes de A6, teclado, espera bloqueante ni
+shell de kernel. La reproducción por otra integrante de J3 permanece aplazada.
+
+Validación local A5: `make test` pasó las doce suites host, ELF del kernel y quince
+recorridos QEMU. La imagen de usuario inspeccionada es ET_EXEC, entrada 0x400000 y
+2384 bytes de text/rodata RX con GCC 16.2.1. El tamaño es evidencia local; cada build
+aplica su propio límite de 4096 bytes. El log de shell termina con MINIOS_SHELL_OK
+después de verificar comandos y exit 7. Los resultados de análisis, hooks y CI se
+registran en la PR, separados de la reproducción humana pendiente de J3.
+
+### Revisión de integración de A5 (2026-11-28)
+
+La rama de A5 incorpora main e98153f, conservando ADR-014 y ADR-015. D0/D1 ya están
+integrados; el loader propio carga el ELF y se detiene en el stub D2. La shell se prueba
+por la ruta Limine vigente; no acredita transferencia al kernel por el loader propio.
+La aceptación y el merge de A5 se consultan en PR #37 e issue #15. B7/B8/B9 y D2/D3
+conservan su validación pendiente; A6 requiere A5 y B7 aceptadas. J3 permanece pendiente
+de reproducción humana, aunque el tablero actualmente la muestra Ready.
+
+## D2/D3: transferencia del loader propio e integración en QEMU
+
+`boot/custom/src/transfer.c` implementa la transferencia completa según el contrato v1:
+tablas de páginas de cuatro niveles con páginas de 4 KiB y permisos por segmento de D1,
+reservas previas a `GetMemoryMap`, ordenación/fusión del mapa con separación de la región
+`Kernel`, mapeo HHDM y mapeo en identidad del código de transición y pila, página de
+`BootInfo` a cero, activación de `EFER.NXE`, anulación de `LDTR` (`lldt`) y salto con
+registros fijos.
+
+Para D3, se eliminó la comprobación duplicada de cabecera en `boot/custom/src/elf_image.c`
+y se incorporaron pruebas negativas condicionales de contrato (`LOADER_BAD_MAGIC` y
+`LOADER_BAD_MAP`) en `boot/custom/src/transfer.c`. `boot/custom/run.py` prepara una carpeta
+EFI propia y ejecuta QEMU con el perfil del proyecto (`q35`, TCG, una CPU, 256 MiB y
+OVMF por `pflash`) sin modificar `scripts/prepare_image.py` ni `scripts/qemu.py`,
+conectado mediante `bootloader-custom`, `image-custom` y `run-custom` en `Makefile`.
+
+[D3_RUNBOOK.md](boot/D3_RUNBOOK.md) recoge los logs COM1 de las doce variantes del kernel
+arrancadas por la ruta propia en Ubuntu 26.04 (clang/lld 21.1.8 y QEMU 10.2.1); quedan
+pendientes el log de referencia de Limine para completar la comparativa lado a lado, la
+evaluación de documentar `LDTR` en el contrato de arranque y la validación de CI.

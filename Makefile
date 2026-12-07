@@ -25,15 +25,15 @@ smoke: configure
 test: check kernel smoke
 
 format:
-	$(RUFF) format --config .ruff.toml scripts/*.py
+	$(RUFF) format --config .ruff.toml scripts/*.py boot/custom/*.py
 	python3 scripts/check-format.py --write --formatter $(CLANG_FORMAT)
 
 format-check:
-	$(RUFF) format --check --config .ruff.toml scripts/*.py
+	$(RUFF) format --check --config .ruff.toml scripts/*.py boot/custom/*.py
 	python3 scripts/check-format.py --formatter $(CLANG_FORMAT)
 
 lint: check
-	$(RUFF) check --config .ruff.toml scripts/*.py
+	$(RUFF) check --config .ruff.toml scripts/*.py boot/custom/*.py
 	python3 scripts/check-lint.py --build-dir $(BUILD_DIR) --linter $(CLANG_TIDY)
 
 image: kernel
@@ -51,21 +51,10 @@ hooks:
 .PHONY: bootloader-custom image-custom run-custom
 
 bootloader-custom:
-	@echo "[+] Construyendo bootloader propio..."
-	cd boot/custom && sh build.sh
+	sh boot/custom/build.sh --build-dir $(BUILD_DIR)/custom
 
 image-custom: kernel bootloader-custom
-	@echo "[+] Empaquetando SO con bootloader propio..."
-	python3 scripts/prepare_image.py \
-		--bootloader custom \
-		--efi-binary boot/custom/BOOTX64.EFI \
-		--kernel $(BUILD_DIR)/kernel-normal.elf \
-		--output $(BUILD_DIR)/minios-custom.img
+	python3 boot/custom/run.py --build-dir $(BUILD_DIR) --prepare-only
 
 run-custom: image-custom
-	@echo "[+] Ejecutando QEMU (Ruta Custom)..."
-	qemu-system-x86_64 \
-		-bios /usr/share/ovmf/OVMF.fd \
-		-drive format=raw,file=$(BUILD_DIR)/minios-custom.img \
-		-serial stdio \
-		-m 512M
+	python3 boot/custom/run.py --build-dir $(BUILD_DIR)
