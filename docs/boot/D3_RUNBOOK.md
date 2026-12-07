@@ -40,8 +40,23 @@ Las direcciones físicas asignadas (`kernel_physical`, `BootInfo`) y el desplaza
 
 ### 3.1. Arranque vía Limine (`make run`)
 
+Evidencia capturada en el mismo equipo y la misma sesión que 3.2:
+
 ```text
-[PENDIENTE: ejecutar `make run` sobre el mismo `build/kernel-normal.elf` en Linux/WSL y pegar la salida COM1 aquí]
+BdsDxe: loading Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+BdsDxe: starting Boot0002 "UEFI QEMU HARDDISK QM00001 " from PciRoot(0x0)/Pci(0x1F,0x2)/Sata(0x0,0xFFFF,0x0)
+MINIOS_BSS_ZERO
+[INFO] MiniOS: entrada al kernel validada
+BootInfo version=1 bytes=128 regions=37
+HHDM=0xffff800000000000 kernel_physical=0x0000000009d15000 kernel_bytes=356352
+MINIOS_BOOT_OK
+MINIOS_IRQ_READY
+MINIOS_MEMORY_SWITCH_OK cr3=0x0000000000009000 rsp=0xfffffe0000004f98
+MINIOS_MEMORY_PERMISSIONS_OK page_bytes=4096 guard=1
+MINIOS_BOOT_MEMORY_RECLAIM_OK pages=11319 poisoned=1
+MINIOS_PHYSICAL_ALLOCATOR_OK
+MINIOS_IRQ_REGISTERS_OK
+MINIOS_TIMER_OK ticks=10 hz=100 stopped=1
 ```
 
 ### 3.2. Arranque vía bootloader propio (`make run-custom`)
