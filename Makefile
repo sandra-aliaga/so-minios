@@ -25,15 +25,15 @@ smoke: configure
 test: check kernel smoke
 
 format:
-	$(RUFF) format --config .ruff.toml scripts/*.py
+	$(RUFF) format --config .ruff.toml scripts/*.py boot/custom/*.py
 	python3 scripts/check-format.py --write --formatter $(CLANG_FORMAT)
 
 format-check:
-	$(RUFF) format --check --config .ruff.toml scripts/*.py
+	$(RUFF) format --check --config .ruff.toml scripts/*.py boot/custom/*.py
 	python3 scripts/check-format.py --formatter $(CLANG_FORMAT)
 
 lint: check
-	$(RUFF) check --config .ruff.toml scripts/*.py
+	$(RUFF) check --config .ruff.toml scripts/*.py boot/custom/*.py
 	python3 scripts/check-lint.py --build-dir $(BUILD_DIR) --linter $(CLANG_TIDY)
 
 image: kernel
@@ -48,9 +48,19 @@ debug: kernel
 hooks:
 	prek install
 
-.PHONY: shell run-shell
+.PHONY: shell run-shell bootloader-custom image-custom run-custom
+
 shell: configure
 	$(CMAKE) --build $(BUILD_DIR) --target kernel_shell
 
 run-shell: shell
 	python3 scripts/qemu.py --build-dir $(BUILD_DIR) --mode shell
+
+bootloader-custom:
+	sh boot/custom/build.sh --build-dir $(BUILD_DIR)/custom
+
+image-custom: kernel bootloader-custom
+	python3 boot/custom/run.py --build-dir $(BUILD_DIR) --prepare-only
+
+run-custom: image-custom
+	python3 boot/custom/run.py --build-dir $(BUILD_DIR)

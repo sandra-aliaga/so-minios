@@ -345,6 +345,20 @@ LoaderStatus transfer_to_kernel(EfiSystemTable* table, EfiHandle image_handle,
         info->kernel_physical_base = image->physical_base;
         info->kernel_byte_size = image->byte_size;
 
+        // Pruebas negativas de contrato para D3: alteran BootInfo o el mapa
+        // justo antes de entregarlos para validar MINIOS_BOOT_REJECTED.
+#ifdef LOADER_BAD_MAGIC
+        info->magic = 0;
+#endif
+#ifdef LOADER_BAD_MAP
+        for (uint64_t i = 0; i < region_count; ++i) {
+            if (regions[i].physical_start <= region_block &&
+                region_block < regions[i].physical_start + regions[i].length) {
+                regions[i].kind = kMemoryUsable;
+            }
+        }
+#endif
+
         console_print("MINIOS_LOADER_MAP regiones=");
         console_print_dec(region_count);
         console_print(" tablas=");
