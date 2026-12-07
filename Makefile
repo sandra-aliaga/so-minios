@@ -48,7 +48,13 @@ debug: kernel
 hooks:
 	prek install
 
-.PHONY: bootloader-custom image-custom run-custom
+.PHONY: shell run-shell bootloader-custom image-custom run-custom
+
+shell: configure
+	$(CMAKE) --build $(BUILD_DIR) --target kernel_shell
+
+run-shell: shell
+	python3 scripts/qemu.py --build-dir $(BUILD_DIR) --mode shell
 
 bootloader-custom:
 	sh boot/custom/build.sh --build-dir $(BUILD_DIR)/custom
