@@ -1,8 +1,9 @@
 # Sistema de archivos virtual
 
 A6 implementa el perfil mínimo aprobado en ADR-016: un volumen RAMFS en raíz de ocho
-archivos de hasta 256 bytes. La aceptación de la coordinación con B7 sigue pendiente;
-no presentar estas operaciones serializadas como un mutex bloqueante implementado.
+archivos de hasta 256 bytes. `kernel/fs` conserva su contrato puro con exclusión externa,
+y `kernel/syscall` protege sus servicios de archivos mediante el mutex público de B7
+(`try_lock_mutex` / `unlock_mutex`, IF=0 no bloqueante, ADR-017).
 
 ## Fronteras
 
@@ -17,7 +18,8 @@ Storage entrega buffers de al menos 256 bytes. El volumen los posee hasta unmoun
 core conecta memoria pública y reserva una página por archivo. El proveedor vive hasta
 el desmontaje. Las operaciones requieren exclusión externa, no suspenden ni retienen
 buffers del llamador. No copiar el volumen ni desmontarlo con operaciones activas.
-La demo usa una CPU y handlers B6 con IF=0; B7 sigue pendiente de integración/aceptación.
+Desde espacio de usuario, `syscall` serializa el acceso en una CPU (IF=0) adquiriendo el
+mutex VFS con `sync::try_lock_mutex` y retornando `Again` ante contención.
 
 ## Semántica y errores
 

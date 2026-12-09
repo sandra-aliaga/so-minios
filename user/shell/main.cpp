@@ -58,6 +58,8 @@ void file_result(std::int64_t result) {
         message = "volumen lleno";
     } else if (result == static_cast<std::int64_t>(user::Error::NoMemory)) {
         message = "sin memoria";
+    } else if (result == static_cast<std::int64_t>(user::Error::Again)) {
+        message = "recurso ocupado";
     } else if (result == static_cast<std::int64_t>(user::Error::InvalidArgument)) {
         message = "ruta invalida";
     }

@@ -360,7 +360,7 @@ add_dependencies(host_checks shell_input_tests)
 
 set(fs_sources kernel/fs/vfs/vfs.cpp kernel/fs/ramfs/volume.cpp)
 foreach(fs_target IN ITEMS kernel_syscalls kernel_shell syscall_dispatch_tests)
-    target_sources(${fs_target} PRIVATE ${fs_sources})
+    target_sources(${fs_target} PRIVATE ${fs_sources} kernel/sync/src/mutex.cpp)
 endforeach()
 add_executable(ramfs_tests tests/fs/ramfs.cpp ${fs_sources})
 target_link_libraries(ramfs_tests PRIVATE minios_contracts)

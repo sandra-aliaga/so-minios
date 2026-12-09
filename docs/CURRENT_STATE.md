@@ -308,28 +308,27 @@ lo imprime y se detiene sin recuperar; el reinicio controlado es una VM nueva. S
 `deadlock_detect` (arcos reales y grafos sintéticos). Ver
 [B8_DEADLOCK.md](experiments/B8_DEADLOCK.md). Integrado en `main` tras B7 (PR #38).
 
-## A6: perfil mínimo implementado, aceptación pendiente (2026-11-28)
+## A6: VFS/RAMFS e integración con B7 para revisión (2026-12-09)
 
-Sobre A5 integrada (42315ec8), feature/vfs-ramfs implementa el perfil ADR-016 aprobado
-por el usuario: raíz RAMFS de ocho archivos de hasta 256 bytes, nombres ASCII de hasta
-31 caracteres y operaciones VFS separadas del backend. La memoria se recibe por callbacks
-conectados a páginas públicas por core; no hay heap propio ni acceso a hardware desde fs.
+Sobre `main` con D2/D3, B7 (PR #38) y B8 (PR #39) integrados, `feature/vfs-ramfs` (PR #49)
+implementa el perfil ADR-016: raíz RAMFS de ocho archivos de hasta 256 bytes, nombres ASCII
+de hasta 31 caracteres y operaciones VFS separadas del backend. La memoria se recibe por
+callbacks conectados a páginas públicas por core; no hay heap propio ni acceso a hardware
+desde `fs`.
 
 Los servicios FileCreate/Read/Write/List usan números 6..9 sin cambiar los seis de B6.
-Validan longitudes, reservas y rangos/permisos completos, copian datos y no retienen
-punteros de usuario. DirectoryEntry es un contrato compartido de 40 bytes sin direcciones
-privadas. touch/write/cat/ls ejecutan operaciones reales desde la shell CPL 3. write
-reemplaza el archivo completo; no hay persistencia, directorios anidados ni handles.
-
-El perfil es una CPU, operaciones acotadas que no suspenden y exclusión externa. Los
-handlers B6 corren con IF=0. Esto no implementa ni acepta B7: su mecanismo bloqueante,
-restricciones y coordinación siguen con cambios solicitados. A6 conserva la dependencia
-y no debe cerrarse/mezclarse como integración concurrente completada. Consultar
+Validan longitudes, reservas y rangos/permisos completos, copian datos fuera del bloqueo y
+protegen cada operación VFS mediante el mutex público de B7 (`sync::try_lock_mutex` y
+`sync::unlock_mutex`, IF=0 no bloqueante, retornando `Again` ante contención según ADR-017
+y `B7_RUNBOOK.md`). `DirectoryEntry` es un contrato compartido de 40 bytes sin direcciones
+privadas. `touch/write/cat/ls` ejecutan operaciones reales desde la shell CPL 3; `write`
+reemplaza el archivo completo y RAMFS no persiste al reiniciar. Consultar
 [A6_RUNBOOK.md](kernel/A6_RUNBOOK.md). J3 sigue pendiente de reproducción humana.
 
-Validación local de esta base A6: make test correcto con trece suites host, ELF y quince
-recorridos QEMU; la conversación de archivos pasó en VMs nuevas con raíz inicial vacía.
-Se comprobaron reemplazo corto/vacío, errores de rutas/duplicados, volumen lleno y retorno
-al baseline de páginas. La imagen de usuario local conserva 3480 bytes. La prueba de
-agotamiento de memoria es inyección host; no se afirma agotamiento real de RAM en QEMU.
-Análisis, hooks y resultados GCC 13/14 se registran en la PR; la dependencia B7 sigue abierta.
+Validación local A6: `make format-check`, `make check` (quince suites host, incluidas
+`ramfs` y `syscall_dispatch` con verificación de adquisiciones del mutex sin suspender),
+ELF normal y los diecisiete recorridos QEMU (incluida la conversación de archivos en
+`shell` con verificación de métricas `sync` y retorno al baseline físico tras `unmount`).
+La imagen `user-shell.bin` ocupa 3480 bytes con GCC 16.2.1 (límite 4096 bytes). La prueba
+de agotamiento de memoria es inyección host; no se afirma agotamiento real de RAM en QEMU.
+Análisis estático, hooks y checks GCC 13/14 se registran en PR #49.

@@ -7,6 +7,7 @@
 #include <minios/fs/vfs.hpp>
 #include <minios/memory/physical.hpp>
 #include <minios/scheduler/runtime.hpp>
+#include <minios/sync/metrics.hpp>
 #include <minios/syscall/dispatch.hpp>
 #include <minios/syscall/metrics.hpp>
 namespace minios::core {
@@ -65,6 +66,12 @@ drivers::serial::Transfer write_console(void*, const std::uint8_t* buffer, std::
     require(runtime.exits == 1 && runtime.user_faults == 0 && calls.total_calls > 0);
     require(syscall::get_service_metrics(user::Service::Exit).calls == 1 &&
             syscall::get_service_metrics(user::Service::Exit).errors == 0);
+    const auto file_calls = syscall::get_service_metrics(user::Service::FileCreate).calls +
+                            syscall::get_service_metrics(user::Service::FileRead).calls +
+                            syscall::get_service_metrics(user::Service::FileWrite).calls +
+                            syscall::get_service_metrics(user::Service::FileList).calls;
+    const auto sync_metrics = sync::get_metrics();
+    require(sync_metrics.blocked_count == 0 && (file_calls == 0 || sync_metrics.acquisitions > 0));
     require(process::terminate_process(created.id) == process::ProcessError::None);
     fs::unmount();
     const auto final = memory::physical_allocator().metrics();

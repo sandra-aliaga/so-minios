@@ -2,9 +2,10 @@
 
 ## Estado
 
-Perfil mínimo aprobado por el usuario el 2026-11-28: lo necesario para demostrar el
-comportamiento. Implementación en curso; integración/aceptación final pendiente de B7. Rama feature/vfs-ramfs, sobre A5 integrada en 42315ec8. B7 (#16) continúa
-con cambios solicitados; no se elimina su dependencia ni se acepta A6 sin revisarla.
+Perfil mínimo aprobado por el usuario el 2026-11-28. Rama `feature/vfs-ramfs` (PR #49)
+actualizada sobre `main` tras integrar B7 (PR #38, ADR-017), B8 (PR #39) y D2/D3.
+El dispatcher de llamadas protege el acceso a VFS mediante el mutex público de B7 en
+modo no bloqueante (`try_lock_mutex` con IF=0).
 
 ## Problema
 
@@ -45,16 +46,17 @@ la implementación incorrecta de espera de B7 ni introducir una ABI POSIX especu
 
 ## Concurrencia y dependencia B7
 
-La base host es monohilo y documenta el requisito de exclusión externa. Permite avanzar
-validación de rutas, almacenamiento, errores y liberación de recursos sin B7. Antes de
-integrar el uso concurrente, concretar con B7 corregida el mecanismo de exclusión, el
-orden de bloqueos y el punto de suspensión. No copiar su mutex actual ni añadir una
-espera activa como sustituto de un mutex bloqueante. No cerrar #17 por pruebas host.
+Las APIs de VFS/RAMFS siguen siendo puras y exigen exclusión externa; las pruebas host
+`ramfs` prueban almacenamiento, rutas, límites y reversión de memoria sin arrastrar
+dependencias de `sync` ni `scheduler`.
 
-B6 ya ejecuta handlers con IF=0, en una CPU y sin suspender. Ese hecho permite estudiar
-operaciones acotadas serializadas, pero no se presenta aquí como eliminación de la
-coordinación pendiente con B7. La aceptación final exige resolverla y probar el recorrido
-CPL 3/dispatcher/VFS/RAMFS completo.
+Tras la integración de B7 (PR #38, ADR-017), `kernel/syscall/src/dispatch.cpp` crea un
+`sync::MutexId` al inicializar el dispatcher y protege cada operación VFS (`FileCreate`,
+`FileRead`, `FileWrite` y `FileList`) con `sync::try_lock_mutex` y `sync::unlock_mutex`,
+respetando el perfil no bloqueante con IF=0 de B6 y `B7_RUNBOOK.md`. Las validaciones y
+copias de memoria de usuario ocurren fuera de la sección crítica del mutex; ante
+contención (`WouldBlock`), el servicio devuelve `user::Error::Again` sin suspender ni
+hacer espera activa. No se afirma soporte SMP ni bloqueo dentro de handlers `int 0x80`.
 
 ## Validación prevista
 
@@ -69,6 +71,7 @@ CPL 3/dispatcher/VFS/RAMFS completo.
 
 ## Estado de implementación
 
-VFS/RAMFS, servicios aditivos y comandos existen en esta rama. Las pruebas host y la
-conversación UART se registran en A6_RUNBOOK y la PR. El perfil sigue acotado: no se
-presenta como POSIX ni se acepta la dependencia de sincronización por estas demos.
+VFS/RAMFS, servicios aditivos, exclusión mediante el mutex público de B7 (`try_lock_mutex`)
+y comandos `touch/write/cat/ls` están implementados en `feature/vfs-ramfs` (PR #49). Las
+pruebas host y la conversación UART se registran en `A6_RUNBOOK.md` y la PR. El perfil
+sigue acotado: no se presenta como POSIX, persistente ni SMP.

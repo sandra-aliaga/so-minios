@@ -3,10 +3,10 @@
 ## Estado y aceptación
 
 El usuario aprobó ADR-016 el 2026-11-28 para demostrar comportamiento con el mínimo
-necesario. Esta rama implementa VFS/RAMFS, cuatro servicios aditivos y comandos de usuario.
-A6 (#17) conserva su dependencia B7 (#16/PR #38): la demo no implementa el mutex bloqueante
-pendiente ni acredita su corrección. La PR debe permanecer en borrador hasta resolver esa
-coordinación. J3 sigue pendiente de reproducción por otra integrante.
+necesario. Esta rama implementa VFS/RAMFS, cuatro servicios aditivos, exclusión mediante
+el mutex público de B7 (`try_lock_mutex` / `unlock_mutex`, ADR-017) y comandos de usuario
+`touch/write/cat/ls`. B7 (#16/PR #38) y B8 (#18/PR #39) ya están integrados en `main`.
+J3 sigue pendiente de reproducción por otra integrante.
 
 ## Uso reproducible
 
@@ -87,22 +87,27 @@ B5: el linker sigue imponiendo 4096 bytes para toda la shell.
 | TooBig | -7 | Transferencia mayor que 256 bytes |
 | Fault | -14 | Buffer de usuario fuera de rango o sin permisos |
 | NoDevice | -19 | Volumen no inicializado |
+| Again | -11 | Mutex VFS ocupado temporalmente (`WouldBlock` en `try_lock_mutex`) |
 
 No se introducen descriptores de archivo: los descriptores de consola B6 conservan sus
 reglas. La ausencia de handles es parte del perfil, no una validación simulada de ellos.
 
 ## Exclusión y coordinación B7
 
-Las APIs de VFS/RAMFS requieren exclusión externa y no suspenden. Las pruebas host son
-monohilo. En la variante actual hay una CPU y las llamadas entran con IF=0; cada operación
-está acotada y completa antes de devolver al usuario. Core inicializa/desmonta fuera de
-la ejecución de tareas. No hay callback que espere dentro de una operación de fs.
+Las APIs de VFS/RAMFS requieren exclusión externa y no suspenden. Las pruebas host de
+`ramfs` son monohilo y validan el módulo sin acoplarlo a `sync` ni `scheduler`.
 
-Esto demuestra el recorrido serializado con el perfil B6, pero no implementa ni acepta
-B7. Antes del merge final de A6, acordar cómo se integra la primitiva B7 corregida, sus
-restricciones IRQ, orden de bloqueos y suspensión. No llamar al mutex actual mientras
-devuelva éxito sin adquirir ni introducir espera activa. Un volumen no puede desmontarse
-mientras otro contexto retenga una operación; no se admite SMP ni reentrada de callbacks.
+En el kernel, `syscall::initialize` crea un `sync::MutexId` mediante la API pública de B7
+(ADR-017) y cada servicio de archivos (`FileCreate`, `FileRead`, `FileWrite`, `FileList`)
+adquiere ese mutex con `sync::try_lock_mutex` y lo libera con `sync::unlock_mutex` antes
+de retornar. Los handlers B6 corren en una CPU con IF=0 y sin suspender: la validación y
+copia de buffers de usuario se hace fuera del mutex y, si otro contexto retuviera el
+mutex (`WouldBlock`), el servicio retorna `user::Error::Again` sin bloquear ni hacer espera
+activa (conforme a `B7_RUNBOOK.md`).
+
+Core inicializa y desmonta el volumen fuera de `run_tasks()`. No hay callbacks que esperen
+dentro de una operación de `fs`, ni se admite desmontar con operaciones activas, SMP o
+reentrada de callbacks.
 
 ## Comprobaciones y evidencia
 
@@ -113,18 +118,19 @@ make lint
 prek run --all-files
 ```
 
-make check construye trece suites host, incluida ramfs. Esta última verifica rutas,
+make check construye quince suites host, incluida ramfs. Esta última verifica rutas,
 duplicados, datos vacíos/binarios, lectura parcial, reemplazo corto, límites de nombres,
 256 bytes, tabla llena, fallo de asignación, reversión, canarios y liberación/reinicio.
 La suite dispatcher valida la ABI, reservas, buffers/permisos, límites, fallos sin mutación,
-listado, errores y wrappers compilables sin ejecutar int 0x80 en host.
+listado, errores, adquisiciones del mutex B7 sin suspender (`block_current` nunca invocado)
+y wrappers compilables sin ejecutar int 0x80 en host.
 
-make test conserva quince variantes QEMU. El recorrido shell se amplía con comandos de
+make test ejecuta diecisiete variantes QEMU. El recorrido shell se amplía con comandos de
 archivos y valida salidas de operaciones, no solo el eco de entrada. Comienza con ls vacío,
 crea/escribe/lee/lista, prueba errores, reemplazo corto/vacío y tabla llena. Se exige el
-marcador final MINIOS_SHELL_OK con cero fallos y baseline físico recuperado después de
-unmount. El log original está en build/smoke/shell/serial.log. Los números de rendimiento
-no son parte de esta prueba de corrección.
+marcador final MINIOS_SHELL_OK con cero fallos, métricas de sincronización sin waiters
+bloqueados y baseline físico recuperado después de unmount. El log original está en
+build/smoke/shell/serial.log. Los números de rendimiento no son parte de esta prueba.
 
 La primera compilación local de la shell ocupa 3480 bytes de text/rodata, entrada 0x400000,
 con GCC 16.2.1. El linker aplica de nuevo el límite con cada compilador; CI es la evidencia

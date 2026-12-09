@@ -7,6 +7,7 @@
 #include <minios/memory/physical.hpp>
 #include <minios/process/thread.hpp>
 #include <minios/scheduler/runtime.hpp>
+#include <minios/sync/metrics.hpp>
 #include <minios/syscall/dispatch.hpp>
 #include <minios/syscall/metrics.hpp>
 #include <string>
@@ -93,6 +94,9 @@ std::int64_t code(user::Error error) { return static_cast<std::int64_t>(error); 
 } // namespace
 namespace minios::scheduler {
 process::ThreadId current_task() { return current; }
+// Los handlers B6/A6 usan try_lock_mutex con IF=0 y nunca deben suspender la tarea.
+void block_current() { assert(false); }
+process::ProcessError wake_task(process::ThreadId id) { return process::make_runnable(id); }
 } // namespace minios::scheduler
 namespace minios::drivers::timer {
 Snapshot snapshot() {
@@ -214,6 +218,7 @@ int main() {
            info.syscall_calls == before + 1);
     constexpr auto path_address = data + 512;
     constexpr auto file_output = data + 640;
+    const auto sync_before = sync::get_metrics();
     const char path[] = "/demo";
     assert(process::copy_to_user(first.id, path_address, path, sizeof(path) - 1));
     auto create_file = request(Service::FileCreate, path_address, sizeof(path) - 1);
@@ -281,6 +286,9 @@ int main() {
     assert(invoke(directory) == code(Error::InvalidArgument));
     fs::unmount();
     assert(!file_used);
+    const auto sync_after = sync::get_metrics();
+    assert(sync_after.acquisitions >= sync_before.acquisitions + 10 &&
+           sync_after.blocked_count == 0 && sync_after.contentions == 0 && flags == 2);
     assert(process::block_thread(one.id) == process::ProcessError::None);
     assert(process::make_runnable(two.id) == process::ProcessError::None &&
            process::start_running(two.id) == process::ProcessError::None);

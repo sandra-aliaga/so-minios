@@ -170,15 +170,16 @@ destroy rechaza mutex poseído. Leer ADR-017 y B7_RUNBOOK antes de integrar B8/A
 Regresión ampliada: trece suites host y dieciséis variantes QEMU. La aceptación de B7
 y sus dependencias se registra en PR/Project; J3 sigue pendiente de reproducción humana.
 
-## Continuar A6 (2026-11-28)
+## Continuar A6 (2026-12-09)
 
-Rama feature/vfs-ramfs, base 42315ec8, issue #17 In progress. El usuario aprobó el perfil
-mínimo ADR-016: ocho archivos de 256 bytes en raíz, sin persistencia/directorios/handles.
-VFS y RAMFS están separados; syscall adapta números 6..9 conservando B6. FileList entrega
-DirectoryEntry de 40 bytes (nombre[32] y tamaño uint64_t), retorna 1/0/error. Los buffers
-se validan/copían antes de mutar archivos; write reemplaza todo el contenido.
+Rama `feature/vfs-ramfs` (PR #49) actualizada sobre `main` (con D2/D3, B7 y B8 integrados).
+Implementa el perfil mínimo ADR-016: ocho archivos de 256 bytes en raíz, sin persistencia,
+directorios anidados ni handles. VFS y RAMFS están separados; `syscall` adapta números 6..9
+conservando B6 y protege cada operación VFS mediante el mutex público de B7 (`try_lock_mutex`
+/ `unlock_mutex`, IF=0 no bloqueante, retornando `Again` ante contención). `FileList` entrega
+`DirectoryEntry` de 40 bytes (nombre[32] y tamaño uint64_t), retorna 1/0/error. Los buffers
+se validan/copían antes de adquirir el mutex o mutar archivos; `write` reemplaza el contenido.
 
 Core conecta asignaciones de una página por archivo y libera el volumen al terminar la
-variante shell. Las operaciones requieren exclusión externa y no suspenden. No copiar el
-mutex B7 actual ni aceptar B7 por el IF=0 de esta demo; mantener A6 en borrador hasta
-resolver su dependencia. Leer A6_RUNBOOK para validación, límites y próximos pasos.
+variante `shell`, verificando baseline físico y métricas de sincronización. Regresión: quince
+suites host y diecisiete recorridos QEMU. Leer `A6_RUNBOOK.md` para límites y validación.
