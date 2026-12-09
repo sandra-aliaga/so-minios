@@ -90,6 +90,14 @@ Command parse_line(char* text, std::size_t length) {
         command.kind = CommandKind::Memory;
     } else if (equal(name, "sched")) {
         command.kind = CommandKind::Scheduler;
+    } else if (equal(name, "touch")) {
+        command.kind = CommandKind::Touch;
+    } else if (equal(name, "write")) {
+        command.kind = CommandKind::WriteFile;
+    } else if (equal(name, "cat")) {
+        command.kind = CommandKind::Cat;
+    } else if (equal(name, "ls")) {
+        command.kind = CommandKind::List;
     } else if (equal(name, "exit")) {
         command.kind = CommandKind::Exit;
     } else {
@@ -97,6 +105,13 @@ Command parse_line(char* text, std::size_t length) {
         return command;
     }
     if (command.kind == CommandKind::Echo) {
+        return command;
+    }
+    if (command.kind == CommandKind::Touch || command.kind == CommandKind::Cat ||
+        command.kind == CommandKind::WriteFile) {
+        if (command.count < 2 || (command.kind != CommandKind::WriteFile && command.count != 2)) {
+            command.error = ParseError::InvalidArguments;
+        }
         return command;
     }
     if (command.kind != CommandKind::Exit) {

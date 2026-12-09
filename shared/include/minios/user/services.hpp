@@ -10,10 +10,18 @@ enum class Service : std::uint64_t {
     Exit = MINIOS_SYS_EXIT,
     ProcessId = MINIOS_SYS_PROCESS_ID,
     ThreadId = MINIOS_SYS_THREAD_ID,
-    SystemInfo = MINIOS_SYS_SYSTEM_INFO
+    SystemInfo = MINIOS_SYS_SYSTEM_INFO,
+    FileCreate = MINIOS_SYS_FILE_CREATE,
+    FileRead = MINIOS_SYS_FILE_READ,
+    FileWrite = MINIOS_SYS_FILE_WRITE,
+    FileList = MINIOS_SYS_FILE_LIST
 };
 enum class Error : std::int64_t {
+    NotFound = -2,
     NoContext = -3,
+    NoMemory = -12,
+    AlreadyExists = -17,
+    NoSpace = -28,
     Io = -5,
     BadDescriptor = -9,
     Again = -11,

@@ -4,8 +4,10 @@
 #include <minios/core/memory_boot.hpp>
 #include <minios/core/panic.hpp>
 #include <minios/drivers/serial.hpp>
+#include <minios/fs/vfs.hpp>
 #include <minios/memory/physical.hpp>
 #include <minios/scheduler/runtime.hpp>
+#include <minios/sync/metrics.hpp>
 #include <minios/syscall/dispatch.hpp>
 #include <minios/syscall/metrics.hpp>
 namespace minios::core {
@@ -26,6 +28,14 @@ void release(void*, std::uint64_t page) {
 void* access(void* context, std::uint64_t page) {
     return reinterpret_cast<void*>(reinterpret_cast<std::uint64_t>(context) + page);
 }
+void* allocate_file(void* context) {
+    const auto page = allocate(nullptr);
+    return page == 0 ? nullptr : access(context, page);
+}
+void release_file(void* context, void* buffer) {
+    release(nullptr,
+            reinterpret_cast<std::uint64_t>(buffer) - reinterpret_cast<std::uint64_t>(context));
+}
 std::uint64_t active_root(void*) { return arch::x86_64::current_page_root(); }
 drivers::serial::Transfer read_console(void*, std::uint8_t* buffer, std::size_t bytes) {
     return drivers::serial::read_bytes(buffer, bytes);
@@ -45,6 +55,7 @@ drivers::serial::Transfer write_console(void*, const std::uint8_t* buffer, std::
     const auto created = process::create_user_process(
         provider, {user_shell_start, static_cast<std::size_t>(size), 1});
     require(created.error == process::ProcessError::None);
+    require(fs::initialize({provider.pages.context, allocate_file, release_file}));
     require(syscall::initialize({nullptr, read_console, write_console}));
     require(scheduler::initialize_runtime(true, 2));
     const auto thread = scheduler::create_user_task(created.id, 0, syscall::dispatch);
@@ -55,7 +66,14 @@ drivers::serial::Transfer write_console(void*, const std::uint8_t* buffer, std::
     require(runtime.exits == 1 && runtime.user_faults == 0 && calls.total_calls > 0);
     require(syscall::get_service_metrics(user::Service::Exit).calls == 1 &&
             syscall::get_service_metrics(user::Service::Exit).errors == 0);
+    const auto file_calls = syscall::get_service_metrics(user::Service::FileCreate).calls +
+                            syscall::get_service_metrics(user::Service::FileRead).calls +
+                            syscall::get_service_metrics(user::Service::FileWrite).calls +
+                            syscall::get_service_metrics(user::Service::FileList).calls;
+    const auto sync_metrics = sync::get_metrics();
+    require(sync_metrics.blocked_count == 0 && (file_calls == 0 || sync_metrics.acquisitions > 0));
     require(process::terminate_process(created.id) == process::ProcessError::None);
+    fs::unmount();
     const auto final = memory::physical_allocator().metrics();
     require(final.free_pages == baseline.free_pages &&
             final.allocated_pages == baseline.allocated_pages);

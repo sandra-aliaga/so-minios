@@ -169,3 +169,17 @@ real en el coordinador. Nuevos errores de identidad/contexto y try_lock no bloqu
 destroy rechaza mutex poseído. Leer ADR-017 y B7_RUNBOOK antes de integrar B8/A6.
 Regresión ampliada: trece suites host y dieciséis variantes QEMU. La aceptación de B7
 y sus dependencias se registra en PR/Project; J3 sigue pendiente de reproducción humana.
+
+## Continuar A6 (2026-12-09)
+
+Rama `feature/vfs-ramfs` (PR #49) actualizada sobre `main` (con D2/D3, B7 y B8 integrados).
+Implementa el perfil mínimo ADR-016: ocho archivos de 256 bytes en raíz, sin persistencia,
+directorios anidados ni handles. VFS y RAMFS están separados; `syscall` adapta números 6..9
+conservando B6 y protege cada operación VFS mediante el mutex público de B7 (`try_lock_mutex`
+/ `unlock_mutex`, IF=0 no bloqueante, retornando `Again` ante contención). `FileList` entrega
+`DirectoryEntry` de 40 bytes (nombre[32] y tamaño uint64_t), retorna 1/0/error. Los buffers
+se validan/copían antes de adquirir el mutex o mutar archivos; `write` reemplaza el contenido.
+
+Core conecta asignaciones de una página por archivo y libera el volumen al terminar la
+variante `shell`, verificando baseline físico y métricas de sincronización. Regresión: quince
+suites host y diecisiete recorridos QEMU. Leer `A6_RUNBOOK.md` para límites y validación.

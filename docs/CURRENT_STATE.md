@@ -9,7 +9,7 @@ consultar [A4_RUNBOOK.md](kernel/A4_RUNBOOK.md).
 
 ## Qué compila
 
-`make check` compila todas las cabeceras públicas y ejecuta catorce suites host (validador, asignador físico, paginación, procesos, Round Robin, preparación de contextos, recursos de tareas, ABI de usuario, monitor, recursos de procesos/threads, dispatcher de servicios, entrada/parser de shell, mutex y detección de interbloqueos); `make kernel` produce ELF64 ET_EXEC original desde 0xffffffff80000000 y verifica su layout. GCC 16.2.1, C++17 freestanding, sin libc/libstdc++ enlazadas, excepciones, RTTI, red zone, PIE ni SIMD. Reproducido también en Ubuntu 26.04 (WSL2) con g++-16 y g++-15. Las declaraciones `extern "C"` de símbolos de `linker.ld` o del Assembly deben quedar fuera de namespaces anónimos: dentro, GCC las mangla y el ELF no enlaza; el resultado depende de la versión del compilador (GCC PR c++/70476). clang-tidy analiza C/C++ y sus variantes; Assembly se verifica al ensamblar y ejecutar.
+`make check` compila todas las cabeceras públicas y ejecuta quince suites host (validador, asignador físico, paginación, procesos, Round Robin, preparación de contextos, recursos de tareas, ABI de usuario, monitor, recursos de procesos/threads, dispatcher de servicios, entrada/parser de shell, mutex, detección de interbloqueos y RAMFS); `make kernel` produce ELF64 ET_EXEC original desde 0xffffffff80000000 y verifica su layout. GCC 16.2.1, C++17 freestanding, sin libc/libstdc++ enlazadas, excepciones, RTTI, red zone, PIE ni SIMD. Reproducido también en Ubuntu 26.04 (WSL2) con g++-16 y g++-15. Las declaraciones `extern "C"` de símbolos de `linker.ld` o del Assembly deben quedar fuera de namespaces anónimos: dentro, GCC las mangla y el ELF no enlaza; el resultado depende de la versión del compilador (GCC PR c++/70476). clang-tidy analiza C/C++ y sus variantes; Assembly se verifica al ensamblar y ejecutar.
 
 Los targets del kernel fijan `-march=x86-64 -mtune=generic` para no heredar instrucciones
 como BMI2 del compilador host que `qemu64` no soporta. El límite SIMD por sí solo no fija
@@ -307,3 +307,28 @@ evaluación de documentar `LDTR` en el contrato de arranque y la validación de 
 lo imprime y se detiene sin recuperar; el reinicio controlado es una VM nueva. Suites host:
 `deadlock_detect` (arcos reales y grafos sintéticos). Ver
 [B8_DEADLOCK.md](experiments/B8_DEADLOCK.md). Integrado en `main` tras B7 (PR #38).
+
+## A6: VFS/RAMFS e integración con B7 para revisión (2026-12-09)
+
+Sobre `main` con D2/D3, B7 (PR #38) y B8 (PR #39) integrados, `feature/vfs-ramfs` (PR #49)
+implementa el perfil ADR-016: raíz RAMFS de ocho archivos de hasta 256 bytes, nombres ASCII
+de hasta 31 caracteres y operaciones VFS separadas del backend. La memoria se recibe por
+callbacks conectados a páginas públicas por core; no hay heap propio ni acceso a hardware
+desde `fs`.
+
+Los servicios FileCreate/Read/Write/List usan números 6..9 sin cambiar los seis de B6.
+Validan longitudes, reservas y rangos/permisos completos, copian datos fuera del bloqueo y
+protegen cada operación VFS mediante el mutex público de B7 (`sync::try_lock_mutex` y
+`sync::unlock_mutex`, IF=0 no bloqueante, retornando `Again` ante contención según ADR-017
+y `B7_RUNBOOK.md`). `DirectoryEntry` es un contrato compartido de 40 bytes sin direcciones
+privadas. `touch/write/cat/ls` ejecutan operaciones reales desde la shell CPL 3; `write`
+reemplaza el archivo completo y RAMFS no persiste al reiniciar. Consultar
+[A6_RUNBOOK.md](kernel/A6_RUNBOOK.md). J3 sigue pendiente de reproducción humana.
+
+Validación local A6: `make format-check`, `make check` (quince suites host, incluidas
+`ramfs` y `syscall_dispatch` con verificación de adquisiciones del mutex sin suspender),
+ELF normal y los diecisiete recorridos QEMU (incluida la conversación de archivos en
+`shell` con verificación de métricas `sync` y retorno al baseline físico tras `unmount`).
+La imagen `user-shell.bin` ocupa 3480 bytes con GCC 16.2.1 (límite 4096 bytes). La prueba
+de agotamiento de memoria es inyección host; no se afirma agotamiento real de RAM en QEMU.
+Análisis estático, hooks y checks GCC 13/14 se registran en PR #49.

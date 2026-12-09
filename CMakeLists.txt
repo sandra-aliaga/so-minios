@@ -25,6 +25,7 @@ set(public_include_roots
     kernel/sync/include
     kernel/syscall/include
     kernel/ipc/include
+    kernel/fs/include
     kernel/deadlock/include
     kernel/monitor/include
     kernel/drivers/timer/include
@@ -356,3 +357,13 @@ add_executable(shell_input_tests tests/integration/shell_input.cpp user/shell/in
 target_compile_options(shell_input_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
 add_test(NAME shell_input COMMAND shell_input_tests)
 add_dependencies(host_checks shell_input_tests)
+
+set(fs_sources kernel/fs/vfs/vfs.cpp kernel/fs/ramfs/volume.cpp)
+foreach(fs_target IN ITEMS kernel_syscalls kernel_shell syscall_dispatch_tests)
+    target_sources(${fs_target} PRIVATE ${fs_sources} kernel/sync/src/mutex.cpp)
+endforeach()
+add_executable(ramfs_tests tests/fs/ramfs.cpp ${fs_sources})
+target_link_libraries(ramfs_tests PRIVATE minios_contracts)
+target_compile_options(ramfs_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+add_test(NAME ramfs COMMAND ramfs_tests)
+add_dependencies(host_checks ramfs_tests)

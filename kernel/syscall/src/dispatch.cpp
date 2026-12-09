@@ -1,14 +1,18 @@
 #include <minios/arch/x86_64/interrupts.hpp>
 #include <minios/drivers/timer.hpp>
+#include <minios/fs/vfs.hpp>
 #include <minios/memory/physical.hpp>
 #include <minios/process/thread.hpp>
 #include <minios/scheduler/runtime.hpp>
+#include <minios/sync/mutex.hpp>
 #include <minios/syscall/dispatch.hpp>
 #include <minios/syscall/metrics.hpp>
 namespace minios::syscall {
+static_assert(fs::kMaxFileBytes <= user::kMaxTransfer);
 namespace {
 Console console{};
 bool ready;
+sync::MutexId fs_mutex = sync::kInvalidMutexId;
 SyscallMetrics totals{};
 ServiceMetrics services[user::kServiceCount]{};
 using Result = arch::x86_64::UserCallResult;
@@ -88,6 +92,121 @@ Result system_info(const user::CallRequest& request, process::ProcessId owner) {
     }
     return {0, false};
 }
+Result file_error(fs::Error value) {
+    switch (value) {
+    case fs::Error::NotReady:
+        return error(user::Error::NoDevice);
+    case fs::Error::NotFound:
+        return error(user::Error::NotFound);
+    case fs::Error::AlreadyExists:
+        return error(user::Error::AlreadyExists);
+    case fs::Error::NoSpace:
+        return error(user::Error::NoSpace);
+    case fs::Error::NoMemory:
+        return error(user::Error::NoMemory);
+    case fs::Error::TooBig:
+        return error(user::Error::TooBig);
+    default:
+        return error(user::Error::InvalidArgument);
+    }
+}
+Result mutex_error(sync::MutexError value) {
+    return error(value == sync::MutexError::WouldBlock ? user::Error::Again
+                                                       : user::Error::NoContext);
+}
+// Adquiere el mutex VFS sin suspender (IF=0, contrato B7/ADR-017) y lo libera al salir.
+struct FsMutexGuard {
+    process::ThreadId caller;
+    bool locked = false;
+    explicit FsMutexGuard(process::ThreadId thread) : caller(thread) {}
+    ~FsMutexGuard() {
+        if (locked) {
+            (void)sync::unlock_mutex(caller, fs_mutex);
+        }
+    }
+    sync::MutexError try_acquire() {
+        const auto result = sync::try_lock_mutex(caller, fs_mutex);
+        locked = result == sync::MutexError::None;
+        return result;
+    }
+};
+Result files(const user::CallRequest& request, process::ProcessId owner, process::ThreadId caller,
+             user::Service service) {
+    if (service == user::Service::FileList) {
+        if (request.arguments[2] != sizeof(fs::DirectoryEntry) ||
+            request.arguments[0] > fs::kMaxFiles) {
+            return error(user::Error::InvalidArgument);
+        }
+        const auto address = request.arguments[1];
+        if (!process::validate_user_buffer(owner, address, sizeof(fs::DirectoryEntry), true)) {
+            return error(user::Error::Fault);
+        }
+        fs::DirectoryEntry entry{};
+        fs::Transfer result{};
+        {
+            FsMutexGuard guard(caller);
+            const auto lock = guard.try_acquire();
+            if (lock != sync::MutexError::None) {
+                return mutex_error(lock);
+            }
+            result = fs::list(request.arguments[0], entry);
+        }
+        if (result.error != fs::Error::None) {
+            return file_error(result.error);
+        }
+        if (!process::copy_to_user(owner, address, &entry, sizeof(entry))) {
+            return error(user::Error::Fault);
+        }
+        return {result.bytes, false};
+    }
+    const auto length = request.arguments[1];
+    if (length < 2 || length > fs::kMaxPathLength) {
+        return error(user::Error::InvalidArgument);
+    }
+    char path[fs::kMaxPathLength]{};
+    if (!process::copy_from_user(owner, path, request.arguments[0], length)) {
+        return error(user::Error::Fault);
+    }
+    if (service == user::Service::FileCreate) {
+        FsMutexGuard guard(caller);
+        const auto lock = guard.try_acquire();
+        if (lock != sync::MutexError::None) {
+            return mutex_error(lock);
+        }
+        const auto result = fs::create(path, length);
+        return result == fs::Error::None ? Result{0, false} : file_error(result);
+    }
+    const auto address = request.arguments[2];
+    const auto bytes = request.arguments[3];
+    if (bytes > fs::kMaxFileBytes) {
+        return error(user::Error::TooBig);
+    }
+    const bool reading = service == user::Service::FileRead;
+    if (!process::validate_user_buffer(owner, address, bytes, reading)) {
+        return error(user::Error::Fault);
+    }
+    std::uint8_t buffer[fs::kMaxFileBytes]{};
+    if (!reading && !process::copy_from_user(owner, buffer, address, bytes)) {
+        return error(user::Error::Fault);
+    }
+    fs::Transfer result{};
+    {
+        FsMutexGuard guard(caller);
+        const auto lock = guard.try_acquire();
+        if (lock != sync::MutexError::None) {
+            return mutex_error(lock);
+        }
+        result = reading ? fs::read(path, length, buffer, bytes)
+                         : fs::write(path, length, buffer, bytes);
+    }
+    if (result.error != fs::Error::None) {
+        return file_error(result.error);
+    }
+    if (reading && !process::copy_to_user(owner, address, buffer, result.bytes)) {
+        return error(user::Error::Fault);
+    }
+    return {result.bytes, false};
+}
 Result handle(const user::CallRequest& request) {
     if (request.number >= user::kServiceCount) {
         return error(user::Error::Unsupported);
@@ -114,6 +233,13 @@ Result handle(const user::CallRequest& request) {
     } else if (service == user::Service::SystemInfo) {
         used = 2;
     }
+    if (service == user::Service::FileCreate) {
+        used = 2;
+    } else if (service == user::Service::FileList) {
+        used = 3;
+    } else if (service == user::Service::FileRead || service == user::Service::FileWrite) {
+        used = 4;
+    }
     if (!unused_zero(request, used)) {
         return error(user::Error::InvalidArgument);
     }
@@ -132,6 +258,11 @@ Result handle(const user::CallRequest& request) {
     }
     case user::Service::SystemInfo:
         return system_info(request, owner);
+    case user::Service::FileCreate:
+    case user::Service::FileRead:
+    case user::Service::FileWrite:
+    case user::Service::FileList:
+        return files(request, owner, thread.snapshot.id, service);
     }
     return error(user::Error::Unsupported);
 }
@@ -140,6 +271,11 @@ bool initialize(Console backend) {
     if (ready || backend.read == nullptr || backend.write == nullptr) {
         return false;
     }
+    const auto made = sync::create_mutex();
+    if (made.error != sync::MutexError::None) {
+        return false;
+    }
+    fs_mutex = made.id;
     console = backend;
     totals = {};
     for (auto& service : services) {

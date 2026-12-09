@@ -18,6 +18,16 @@ int main() {
     assert(parse("info", buffer).kind == CommandKind::Info);
     assert(parse("mem", buffer).kind == CommandKind::Memory);
     assert(parse("sched", buffer).kind == CommandKind::Scheduler);
+    assert(parse("touch /a", buffer).kind == CommandKind::Touch);
+    assert(parse("cat /a", buffer).kind == CommandKind::Cat);
+    assert(parse("ls", buffer).kind == CommandKind::List);
+    assert(parse("write /a hola mundo", buffer).kind == CommandKind::WriteFile);
+    assert(parse("write /a", buffer).error == ParseError::None);
+    assert(parse("touch", buffer).error == ParseError::InvalidArguments);
+    assert(parse("touch /a /b", buffer).error == ParseError::InvalidArguments);
+    assert(parse("cat", buffer).error == ParseError::InvalidArguments);
+    assert(parse("ls /a", buffer).error == ParseError::InvalidArguments);
+    assert(parse("write", buffer).error == ParseError::InvalidArguments);
     auto command = parse("echo  uno\tdos tres cuatro", buffer);
     assert(command.error == ParseError::None && command.count == 5);
     assert(std::strcmp(command.tokens[1], "uno") == 0 &&
