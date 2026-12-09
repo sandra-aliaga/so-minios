@@ -1,8 +1,8 @@
 # Bootloader UEFI propio
 
-D0: existe el esqueleto compilable. `build.sh` produce una aplicación PE/COFF que el firmware ejecuta y que escribe por COM1; la carga del ELF y la transferencia siguen como stubs explícitos. Paquetes: [D0](https://github.com/sandra-aliaga/so-minios/issues/41), [D1](https://github.com/sandra-aliaga/so-minios/issues/42), [D2](https://github.com/sandra-aliaga/so-minios/issues/43) y [D3](https://github.com/sandra-aliaga/so-minios/issues/44).
+El loader arranca MiniOS sin Limine: carga el ELF del kernel, construye sus tablas de páginas y el HHDM, entrega `BootInfo` v1 y salta a `_start`. Está probado en QEMU con OVMF. Paquetes: [D0](https://github.com/sandra-aliaga/so-minios/issues/41), [D1](https://github.com/sandra-aliaga/so-minios/issues/42), [D2](https://github.com/sandra-aliaga/so-minios/issues/43) y [D3](https://github.com/sandra-aliaga/so-minios/issues/44).
 
-Evidencia por paquete: [D1_RUNBOOK.md](../../docs/boot/D1_RUNBOOK.md).
+Evidencia: [D1_RUNBOOK.md](../../docs/boot/D1_RUNBOOK.md) para la carga del ELF y [D3_RUNBOOK.md](../../docs/boot/D3_RUNBOOK.md) para la integración y la comparación con Limine.
 
 ## Propósito
 
@@ -61,14 +61,21 @@ Ninguna. Identificación y datos de plataforma describen el arranque, no medidas
 
 Informar fallos de carga o preparación antes de entrar al kernel. No entregar datos obligatorios parcialmente válidos. El diagnóstico va por COM1 y no por `ConOut`, porque la consola del firmware desaparece tras `ExitBootServices`.
 
-## Compilar
+## Compilar y ejecutar
 
 ```sh
 sudo apt install clang lld
-sh boot/custom/build.sh
+make run-custom
 ```
 
-Genera `build/custom/BOOTX64.EFI`, que no se versiona. Si la distribución usa nombres versionados, indicarlos: `CC=clang-21 LLD=ld.lld-21 sh boot/custom/build.sh`. Para probarlo, copiar ese archivo sobre `EFI/BOOT/BOOTX64.EFI` de una carpeta ESP junto a `boot/kernel.elf` y arrancar QEMU con OVMF; D3 documentará la forma reproducible acordada con OS-A.
+`make run-custom` compila el kernel y el loader, prepara `build/esp-custom` y arranca QEMU. Para llegar a la shell por esta ruta:
+
+```sh
+make shell bootloader-custom
+python3 boot/custom/run.py --mode shell
+```
+
+Se sale con `Ctrl+C`. `sh boot/custom/build.sh` compila solo el loader en `build/custom/BOOTX64.EFI`, que no se versiona; con nombres versionados: `CC=clang-21 LLD=ld.lld-21 sh boot/custom/build.sh`.
 
 ## Cómo ampliar el módulo
 
@@ -76,4 +83,4 @@ Headers locales en `include` e implementación en `src`. Coordinar cambios del c
 
 ## Trabajo futuro
 
-D1 implementa la carga del ELF y D2 las tablas, el mapa y la transferencia. D3 integra ambas, añade pruebas negativas propias y compara las dos rutas sobre el mismo ELF. Después: publicar el framebuffer obtenido del firmware para habilitar una consola de pantalla, y el RSDP de ACPI.
+Publicar el framebuffer del firmware para habilitar una consola de pantalla y el RSDP de ACPI. Probar en hardware real. Incorporar al CI la compilación y el arranque de esta ruta. Decidir si el contrato de arranque exige la LDT nula, según los límites de [D3_RUNBOOK.md](../../docs/boot/D3_RUNBOOK.md).

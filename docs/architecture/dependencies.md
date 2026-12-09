@@ -70,6 +70,13 @@ propio y no incluye headers del kernel. Core solo carga la imagen embebida y con
 no analiza comandos ni presenta su estado. Parser y edición tienen pruebas host sin ejecutar
 int 0x80. La ejecución C++ y sus wrappers se comprueban en CPL 3 mediante QEMU.
 
+## Espera B7
+
+Sync llama al coordinador público para current_task/block_current/wake_task y a APIs
+públicas de process para validar/copiar estado. Arquitectura conserva IF en secciones
+acotadas; el coordinador suspende y cambia estado sobre su propia pila. Scheduler no
+importa sync ni process importa scheduler. ADR-017 documenta propiedad, cola y vida útil.
+
 ## VFS/RAMFS A6
 
 VFS valida rutas y delega el almacenamiento en RAMFS, usando tipos compartidos de fs.

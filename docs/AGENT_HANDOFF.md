@@ -162,6 +162,14 @@ PR #37/issue #15. B7/B8/B9 y D2/D3 siguen pendientes de revisión; no aceptarlas
 pruebas host ni cerrar J3 por CI. J3 figura Ready en el tablero y no tiene reproducción
 humana registrada. A6 depende también de B7.
 
+## Corrección B7 (2026-12-02)
+
+B7 incorpora main/A5 y sustituye el bloqueo de estado sin suspensión por una espera
+real en el coordinador. Nuevos errores de identidad/contexto y try_lock no bloqueante;
+destroy rechaza mutex poseído. Leer ADR-017 y B7_RUNBOOK antes de integrar B8/A6.
+Regresión ampliada: trece suites host y dieciséis variantes QEMU. La aceptación de B7
+y sus dependencias se registra en PR/Project; J3 sigue pendiente de reproducción humana.
+
 ## Continuar A6 (2026-11-28)
 
 Rama feature/vfs-ramfs, base 42315ec8, issue #17 In progress. El usuario aprobó el perfil
