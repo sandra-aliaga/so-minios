@@ -177,7 +177,7 @@ WaitSnapshot get_wait_edges(WaitEdge* buffer, std::size_t capacity) {
         }
         for (std::size_t i = 0; i < entry.count; ++i) {
             ++result.total;
-            if (result.written < capacity) {
+            if (buffer != nullptr && result.written < capacity) {
                 buffer[result.written++] = {entry.waiters[(entry.head + i) % kMaxWaiters],
                                             entry.owner, entry.id};
             }

@@ -33,7 +33,8 @@ std::size_t add_node(process::ThreadId* nodes, std::size_t& count, process::Thre
 DeadlockResult analyze_wait_graph(const sync::WaitEdge* edges, std::size_t count,
                                   std::size_t total) {
     DeadlockResult result{};
-    result.incomplete = total > count;
+    const std::size_t effective_count = edges == nullptr ? 0 : count;
+    result.incomplete = total > effective_count || (edges == nullptr && count > 0);
 
     // Paso 1: compactar nodos y traducir cada arco a índices (from espera a to).
     process::ThreadId nodes[kMaxNodes]{};
@@ -42,7 +43,7 @@ DeadlockResult analyze_wait_graph(const sync::WaitEdge* edges, std::size_t count
     std::size_t to[kMaxWaitEdges]{};
     std::size_t source[kMaxWaitEdges]{}; // índice del arco original, para leer su mutex
     std::size_t edge_count = 0;
-    for (std::size_t i = 0; i < count; ++i) {
+    for (std::size_t i = 0; i < effective_count; ++i) {
         const auto& edge = edges[i];
         if (edge.waiter == process::kInvalidThreadId || edge.holder == process::kInvalidThreadId) {
             continue;

@@ -315,9 +315,11 @@ void test_truncated_snapshot() {
 
     // Estado: 2 arcos reales (t1 espera m2 de t2; t2 espera m1 de t1).
 
-    // Capacidad 0 (buffer nulo): no escribe nada, pero informa los 2 arcos reales.
+    // Capacidad 0 o buffer nulo: no escribe nada, pero informa los 2 arcos reales.
     const auto none = sync::get_wait_edges(nullptr, 0);
     assert(none.written == 0 && none.total == 2);
+    const auto null_buf = sync::get_wait_edges(nullptr, 4);
+    assert(null_buf.written == 0 && null_buf.total == 2);
 
     // Capacidad 1: instantánea truncada — 1 arco coherente y total que delata la falta.
     sync::WaitEdge buf1[1]{};
@@ -421,6 +423,15 @@ void test_pure_ignores_invalid_ids() {
     assert(!r.detected && !r.incomplete);
 }
 
+void test_pure_null_edges_is_incomplete() {
+    const auto empty = deadlock::analyze_wait_graph(nullptr, 0, 0);
+    assert(!empty.detected && !empty.incomplete);
+    const auto missing = deadlock::analyze_wait_graph(nullptr, 0, 2);
+    assert(!missing.detected && missing.incomplete);
+    const auto invalid = deadlock::analyze_wait_graph(nullptr, 2, 2);
+    assert(!invalid.detected && invalid.incomplete);
+}
+
 } // namespace
 
 int main() {
@@ -430,6 +441,7 @@ int main() {
     test_pure_incomplete_with_cycle();
     test_pure_node_overflow_is_incomplete();
     test_pure_ignores_invalid_ids();
+    test_pure_null_edges_is_incomplete();
     g_owner = process::create_process().id;
     test_no_deadlock_empty();
     test_no_deadlock_single_lock();

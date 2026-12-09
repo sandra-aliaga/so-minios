@@ -78,9 +78,9 @@ esperando M1. Cualquier otra cosa llama a `panic` y no llega al marcador. task_a
 también llaman a `panic` si `lock_mutex` retornara sin que el otro libere su mutex, lo
 que demostraría que la espera no era real.
 
-Tras el marcador, la demo llama a `halt_forever()`: la VM se detiene en un HLT
-interrumpible pero no vuelve a ejecutar código de usuario. El runner termina el
-proceso QEMU tras detectar el marcador.
+Tras el marcador, la demo llama a `halt_forever()`: desactiva interrupciones (`cli`)
+antes del bucle `hlt`, de modo que la VM queda detenida sin volver a ejecutar código.
+El runner termina el proceso QEMU tras detectar el marcador.
 
 ## Grafo público, no colas privadas
 
