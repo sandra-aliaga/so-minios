@@ -89,7 +89,7 @@ set(kernel_sources
     kernel/debug/src/log.cpp
     kernel/drivers/terminal/src/serial.cpp
 )
-foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fault context cooperative preemptive user_mode observe threads syscalls shell)
+foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fault context cooperative preemptive user_mode observe threads syscalls shell sync)
     set(test_mode 0)
     if(mode STREQUAL "bad_magic")
         set(test_mode 1)
@@ -119,6 +119,8 @@ foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fau
         set(test_mode 13)
     elseif(mode STREQUAL "shell")
         set(test_mode 14)
+    elseif(mode STREQUAL "sync")
+        set(test_mode 15)
     endif()
     add_executable(kernel_${mode} ${kernel_sources})
     if(mode STREQUAL "context")
@@ -158,6 +160,12 @@ foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fau
             "${CMAKE_CURRENT_BINARY_DIR}/user-shell-image.S" kernel/syscall/src/dispatch.cpp
             kernel/process/src/process.cpp kernel/scheduler/src/scheduler.cpp
             kernel/scheduler/src/runtime.cpp kernel/scheduler/src/policies/round_robin.cpp)
+    endif()
+    if(mode STREQUAL "sync")
+        target_sources(kernel_${mode} PRIVATE benchmarks/synchronization/contention_demo.cpp
+            kernel/sync/src/mutex.cpp kernel/process/src/process.cpp kernel/scheduler/src/scheduler.cpp
+            kernel/scheduler/src/runtime.cpp kernel/scheduler/src/policies/round_robin.cpp)
+        target_include_directories(kernel_${mode} PRIVATE benchmarks/synchronization)
     endif()
     if(mode STREQUAL "user_mode")
         target_sources(kernel_${mode} PRIVATE kernel/core/src/user_demo.cpp
@@ -251,7 +259,7 @@ target_compile_options(monitor_snapshot_tests PRIVATE -Wall -Wextra -Wpedantic -
 add_test(NAME monitor_snapshot COMMAND monitor_snapshot_tests)
 add_dependencies(host_checks monitor_snapshot_tests)
 
-foreach(process_target IN ITEMS kernel_cooperative kernel_preemptive kernel_observe kernel_threads kernel_syscalls kernel_shell
+foreach(process_target IN ITEMS kernel_cooperative kernel_preemptive kernel_observe kernel_threads kernel_syscalls kernel_shell kernel_sync
     process_lifecycle_tests scheduler_rr_tests kernel_task_tests monitor_snapshot_tests)
     target_sources(${process_target} PRIVATE kernel/process/src/pcb.cpp kernel/memory/user_space.cpp)
     get_target_property(process_sources ${process_target} SOURCES)
@@ -284,6 +292,20 @@ target_link_libraries(syscall_dispatch_tests PRIVATE minios_contracts)
 target_compile_options(syscall_dispatch_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
 add_test(NAME syscall_dispatch COMMAND syscall_dispatch_tests)
 add_dependencies(host_checks syscall_dispatch_tests)
+
+add_executable(sync_mutex_tests
+    tests/sync/mutex_basic.cpp
+    kernel/sync/src/mutex.cpp
+    kernel/process/src/process.cpp
+    kernel/process/src/pcb.cpp
+    kernel/memory/user_space.cpp
+    kernel/arch/x86_64/src/paging/paging.cpp
+    kernel/arch/x86_64/src/cpu/context.cpp
+    kernel/arch/x86_64/src/cpu/context.S)
+target_link_libraries(sync_mutex_tests PRIVATE minios_contracts)
+target_compile_options(sync_mutex_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+add_test(NAME sync_mutex COMMAND sync_mutex_tests)
+add_dependencies(host_checks sync_mutex_tests)
 
 # Shell de usuario nativa freestanding, con layout fijo del perfil B5; no usa libc.
 add_executable(user_shell user/shell/start.S user/shell/main.cpp user/shell/input.cpp

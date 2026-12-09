@@ -11,6 +11,9 @@ from qemu import ROOT, qemu_command, qemu_environment
 from shell_session import STEPS, advance
 
 CASES = {
+    "sync": (
+        "MINIOS_SYNC_OK tasks=3 counter=12 fifo=ok block=real wake=ok ownership=ok reclaimed=ok",
+    ),
     "shell": ("MINIOS_BOOT_OK", "MINIOS_SHELL_OK cpl=3 exited=1 faults=0 reclaimed=ok"),
     "syscalls": (
         "MINIOS_SYSCALL_USER_OK",
