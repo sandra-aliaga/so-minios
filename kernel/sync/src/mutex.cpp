@@ -3,6 +3,7 @@
 #include <minios/scheduler/runtime.hpp>
 #include <minios/sync/metrics.hpp>
 #include <minios/sync/mutex.hpp>
+#include <minios/sync/wait_snapshot.hpp>
 namespace minios::sync {
 namespace {
 struct InterruptGuard {
@@ -164,5 +165,24 @@ SyncMetrics get_metrics() {
         blocked += entry.count;
     }
     return {acquisitions, contentions, blocked};
+}
+// Un thread permanece en la cola solo mientras espera de verdad: acquire no retorna hasta
+// que unlock le entrega la propiedad y lo saca de la cola. Por eso cada entrada es un arco real.
+WaitSnapshot get_wait_edges(WaitEdge* buffer, std::size_t capacity) {
+    InterruptGuard guard;
+    WaitSnapshot result{0, 0};
+    for (const auto& entry : table) {
+        if (entry.id == kInvalidMutexId || entry.owner == process::kInvalidThreadId) {
+            continue;
+        }
+        for (std::size_t i = 0; i < entry.count; ++i) {
+            ++result.total;
+            if (result.written < capacity) {
+                buffer[result.written++] = {entry.waiters[(entry.head + i) % kMaxWaiters],
+                                            entry.owner, entry.id};
+            }
+        }
+    }
+    return result;
 }
 } // namespace minios::sync

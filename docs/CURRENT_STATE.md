@@ -297,3 +297,13 @@ conectado mediante `bootloader-custom`, `image-custom` y `run-custom` en `Makefi
 arrancadas por la ruta propia en Ubuntu 26.04 (clang/lld 21.1.8 y QEMU 10.2.1); quedan
 pendientes el log de referencia de Limine para completar la comparativa lado a lado, la
 evaluación de documentar `LDTR` en el contrato de arranque y la validación de CI.
+
+## B8: detección de interbloqueos (rehecho sobre B7)
+
+`kernel/deadlock` detecta ciclos sobre el grafo de espera real que publica
+`sync::get_wait_edges` (arcos `{waiter, holder, resource}` y conteo `{written, total}`).
+`DeadlockResult.incomplete` evita afirmar "sin ciclo" con datos parciales. La variante QEMU
+`deadlock` crea dos tareas que adquieren M1/M2 en orden inverso, comprueba el ciclo exacto,
+lo imprime y se detiene sin recuperar; el reinicio controlado es una VM nueva. Suites host:
+`deadlock_detect` (arcos reales y grafos sintéticos). Ver
+[B8_DEADLOCK.md](experiments/B8_DEADLOCK.md). Depende de B7 (PR #38) sin integrar.

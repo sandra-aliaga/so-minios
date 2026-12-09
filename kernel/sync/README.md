@@ -14,3 +14,8 @@ La variante QEMU sync comprueba tres tareas reales, exclusión con cesión, FIFO
 incrementos, bloqueos, despertar y recuperación. Host comprueba protocolo y errores.
 Ver [ADR-017](../../docs/decisions/ADR-017-blocking-mutex.md) y
 [B7_RUNBOOK.md](../../docs/kernel/B7_RUNBOOK.md). Semáforos/RW locks siguen fuera de alcance.
+
+B8 añade `include/minios/sync/wait_snapshot.hpp`: `get_wait_edges` copia con IF=0 los
+arcos `{waiter, holder, resource}` de las colas reales y devuelve `{written, total}` para
+que el consumidor detecte instantáneas incompletas. No expone las colas internas; la usa
+`kernel/deadlock`.

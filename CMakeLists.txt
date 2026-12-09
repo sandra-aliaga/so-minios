@@ -89,7 +89,7 @@ set(kernel_sources
     kernel/debug/src/log.cpp
     kernel/drivers/terminal/src/serial.cpp
 )
-foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fault context cooperative preemptive user_mode observe threads syscalls shell sync)
+foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fault context cooperative preemptive user_mode observe threads syscalls shell sync deadlock)
     set(test_mode 0)
     if(mode STREQUAL "bad_magic")
         set(test_mode 1)
@@ -121,6 +121,8 @@ foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fau
         set(test_mode 14)
     elseif(mode STREQUAL "sync")
         set(test_mode 15)
+    elseif(mode STREQUAL "deadlock")
+        set(test_mode 16)
     endif()
     add_executable(kernel_${mode} ${kernel_sources})
     if(mode STREQUAL "context")
@@ -164,6 +166,13 @@ foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fau
     if(mode STREQUAL "sync")
         target_sources(kernel_${mode} PRIVATE benchmarks/synchronization/contention_demo.cpp
             kernel/sync/src/mutex.cpp kernel/process/src/process.cpp kernel/scheduler/src/scheduler.cpp
+            kernel/scheduler/src/runtime.cpp kernel/scheduler/src/policies/round_robin.cpp)
+        target_include_directories(kernel_${mode} PRIVATE benchmarks/synchronization)
+    endif()
+    if(mode STREQUAL "deadlock")
+        target_sources(kernel_${mode} PRIVATE benchmarks/synchronization/deadlock_demo.cpp
+            kernel/deadlock/src/detector.cpp kernel/sync/src/mutex.cpp
+            kernel/process/src/process.cpp kernel/scheduler/src/scheduler.cpp
             kernel/scheduler/src/runtime.cpp kernel/scheduler/src/policies/round_robin.cpp)
         target_include_directories(kernel_${mode} PRIVATE benchmarks/synchronization)
     endif()
@@ -259,7 +268,7 @@ target_compile_options(monitor_snapshot_tests PRIVATE -Wall -Wextra -Wpedantic -
 add_test(NAME monitor_snapshot COMMAND monitor_snapshot_tests)
 add_dependencies(host_checks monitor_snapshot_tests)
 
-foreach(process_target IN ITEMS kernel_cooperative kernel_preemptive kernel_observe kernel_threads kernel_syscalls kernel_shell kernel_sync
+foreach(process_target IN ITEMS kernel_cooperative kernel_preemptive kernel_observe kernel_threads kernel_syscalls kernel_shell kernel_sync kernel_deadlock
     process_lifecycle_tests scheduler_rr_tests kernel_task_tests monitor_snapshot_tests)
     target_sources(${process_target} PRIVATE kernel/process/src/pcb.cpp kernel/memory/user_space.cpp)
     get_target_property(process_sources ${process_target} SOURCES)
@@ -306,6 +315,21 @@ target_link_libraries(sync_mutex_tests PRIVATE minios_contracts)
 target_compile_options(sync_mutex_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
 add_test(NAME sync_mutex COMMAND sync_mutex_tests)
 add_dependencies(host_checks sync_mutex_tests)
+
+add_executable(deadlock_detect_tests
+    tests/sync/deadlock_detect.cpp
+    kernel/deadlock/src/detector.cpp
+    kernel/sync/src/mutex.cpp
+    kernel/process/src/process.cpp
+    kernel/process/src/pcb.cpp
+    kernel/memory/user_space.cpp
+    kernel/arch/x86_64/src/paging/paging.cpp
+    kernel/arch/x86_64/src/cpu/context.cpp
+    kernel/arch/x86_64/src/cpu/context.S)
+target_link_libraries(deadlock_detect_tests PRIVATE minios_contracts)
+target_compile_options(deadlock_detect_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+add_test(NAME deadlock_detect COMMAND deadlock_detect_tests)
+add_dependencies(host_checks deadlock_detect_tests)
 
 # Shell de usuario nativa freestanding, con layout fijo del perfil B5; no usa libc.
 add_executable(user_shell user/shell/start.S user/shell/main.cpp user/shell/input.cpp
