@@ -299,7 +299,7 @@ add_dependencies(host_checks monitor_snapshot_tests)
 
 foreach(process_target IN ITEMS kernel_cooperative kernel_preemptive kernel_observe kernel_threads kernel_syscalls kernel_shell kernel_sync kernel_deadlock kernel_compare
     process_lifecycle_tests scheduler_rr_tests fcfs_policy_tests kernel_task_tests monitor_snapshot_tests)
-    target_sources(${process_target} PRIVATE kernel/process/src/pcb.cpp kernel/memory/user_space.cpp)
+    target_sources(${process_target} PRIVATE kernel/process/src/pcb.cpp kernel/memory/virtual/user_space.cpp)
     get_target_property(process_sources ${process_target} SOURCES)
     if(NOT "kernel/arch/x86_64/src/paging/paging.cpp" IN_LIST process_sources)
         target_sources(${process_target} PRIVATE kernel/arch/x86_64/src/paging/paging.cpp)
@@ -307,7 +307,7 @@ foreach(process_target IN ITEMS kernel_cooperative kernel_preemptive kernel_obse
 endforeach()
 
 add_executable(process_resources_tests tests/process/resources.cpp
-    kernel/process/src/process.cpp kernel/process/src/pcb.cpp kernel/memory/user_space.cpp
+    kernel/process/src/process.cpp kernel/process/src/pcb.cpp kernel/memory/virtual/user_space.cpp
     kernel/arch/x86_64/src/paging/paging.cpp kernel/arch/x86_64/src/cpu/context.cpp
     kernel/arch/x86_64/src/cpu/context.S)
 target_link_libraries(process_resources_tests PRIVATE minios_contracts)
@@ -323,7 +323,7 @@ add_dependencies(host_checks user_api_checks)
 
 add_executable(syscall_dispatch_tests tests/syscall/dispatch.cpp kernel/syscall/src/dispatch.cpp
     kernel/memory/physical/physical.cpp
-    kernel/process/src/process.cpp kernel/process/src/pcb.cpp kernel/memory/user_space.cpp
+    kernel/process/src/process.cpp kernel/process/src/pcb.cpp kernel/memory/virtual/user_space.cpp
     kernel/arch/x86_64/src/paging/paging.cpp kernel/arch/x86_64/src/cpu/context.cpp
     kernel/arch/x86_64/src/cpu/context.S)
 target_link_libraries(syscall_dispatch_tests PRIVATE minios_contracts)
@@ -336,7 +336,7 @@ add_executable(sync_mutex_tests
     kernel/sync/src/mutex.cpp
     kernel/process/src/process.cpp
     kernel/process/src/pcb.cpp
-    kernel/memory/user_space.cpp
+    kernel/memory/virtual/user_space.cpp
     kernel/arch/x86_64/src/paging/paging.cpp
     kernel/arch/x86_64/src/cpu/context.cpp
     kernel/arch/x86_64/src/cpu/context.S)
@@ -351,7 +351,7 @@ add_executable(deadlock_detect_tests
     kernel/sync/src/mutex.cpp
     kernel/process/src/process.cpp
     kernel/process/src/pcb.cpp
-    kernel/memory/user_space.cpp
+    kernel/memory/virtual/user_space.cpp
     kernel/arch/x86_64/src/paging/paging.cpp
     kernel/arch/x86_64/src/cpu/context.cpp
     kernel/arch/x86_64/src/cpu/context.S)
