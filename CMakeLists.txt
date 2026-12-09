@@ -25,6 +25,7 @@ set(public_include_roots
     kernel/sync/include
     kernel/syscall/include
     kernel/ipc/include
+    kernel/fs/include
     kernel/deadlock/include
     kernel/monitor/include
     kernel/drivers/timer/include
@@ -89,7 +90,7 @@ set(kernel_sources
     kernel/debug/src/log.cpp
     kernel/drivers/terminal/src/serial.cpp
 )
-foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fault context cooperative preemptive user_mode observe threads syscalls)
+foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fault context cooperative preemptive user_mode observe threads syscalls shell sync deadlock)
     set(test_mode 0)
     if(mode STREQUAL "bad_magic")
         set(test_mode 1)
@@ -117,6 +118,12 @@ foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fau
         set(test_mode 12)
     elseif(mode STREQUAL "syscalls")
         set(test_mode 13)
+    elseif(mode STREQUAL "shell")
+        set(test_mode 14)
+    elseif(mode STREQUAL "sync")
+        set(test_mode 15)
+    elseif(mode STREQUAL "deadlock")
+        set(test_mode 16)
     endif()
     add_executable(kernel_${mode} ${kernel_sources})
     if(mode STREQUAL "context")
@@ -147,6 +154,31 @@ foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fau
             user/programs/demos/syscalls.S kernel/syscall/src/dispatch.cpp
             kernel/process/src/process.cpp kernel/scheduler/src/scheduler.cpp
             kernel/scheduler/src/runtime.cpp kernel/scheduler/src/policies/round_robin.cpp kernel/scheduler/src/policies/fcfs.cpp kernel/scheduler/src/policies/lottery.cpp)
+    endif()
+    if(mode STREQUAL "shell")
+        configure_file(user/shell/image.S.in "${CMAKE_CURRENT_BINARY_DIR}/user-shell-image.S" @ONLY)
+        set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/user-shell-image.S" PROPERTIES
+            OBJECT_DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/user-shell.bin")
+        target_sources(kernel_${mode} PRIVATE kernel/core/src/shell_demo.cpp
+            "${CMAKE_CURRENT_BINARY_DIR}/user-shell-image.S" kernel/syscall/src/dispatch.cpp
+            kernel/process/src/process.cpp kernel/scheduler/src/scheduler.cpp
+            kernel/scheduler/src/runtime.cpp kernel/scheduler/src/policies/round_robin.cpp
+            kernel/scheduler/src/policies/fcfs.cpp kernel/scheduler/src/policies/lottery.cpp)
+    endif()
+    if(mode STREQUAL "sync")
+        target_sources(kernel_${mode} PRIVATE benchmarks/synchronization/contention_demo.cpp
+            kernel/sync/src/mutex.cpp kernel/process/src/process.cpp kernel/scheduler/src/scheduler.cpp
+            kernel/scheduler/src/runtime.cpp kernel/scheduler/src/policies/round_robin.cpp
+            kernel/scheduler/src/policies/fcfs.cpp kernel/scheduler/src/policies/lottery.cpp)
+        target_include_directories(kernel_${mode} PRIVATE benchmarks/synchronization)
+    endif()
+    if(mode STREQUAL "deadlock")
+        target_sources(kernel_${mode} PRIVATE benchmarks/synchronization/deadlock_demo.cpp
+            kernel/deadlock/src/detector.cpp kernel/sync/src/mutex.cpp
+            kernel/process/src/process.cpp kernel/scheduler/src/scheduler.cpp
+            kernel/scheduler/src/runtime.cpp kernel/scheduler/src/policies/round_robin.cpp
+            kernel/scheduler/src/policies/fcfs.cpp kernel/scheduler/src/policies/lottery.cpp)
+        target_include_directories(kernel_${mode} PRIVATE benchmarks/synchronization)
     endif()
     if(mode STREQUAL "user_mode")
         target_sources(kernel_${mode} PRIVATE kernel/core/src/user_demo.cpp
@@ -256,7 +288,7 @@ target_compile_options(monitor_snapshot_tests PRIVATE -Wall -Wextra -Wpedantic -
 add_test(NAME monitor_snapshot COMMAND monitor_snapshot_tests)
 add_dependencies(host_checks monitor_snapshot_tests)
 
-foreach(process_target IN ITEMS kernel_cooperative kernel_preemptive kernel_observe kernel_threads kernel_syscalls
+foreach(process_target IN ITEMS kernel_cooperative kernel_preemptive kernel_observe kernel_threads kernel_syscalls kernel_shell kernel_sync kernel_deadlock
     process_lifecycle_tests scheduler_rr_tests fcfs_policy_tests kernel_task_tests monitor_snapshot_tests)
     target_sources(${process_target} PRIVATE kernel/process/src/pcb.cpp kernel/memory/user_space.cpp)
     get_target_property(process_sources ${process_target} SOURCES)
@@ -289,3 +321,68 @@ target_link_libraries(syscall_dispatch_tests PRIVATE minios_contracts)
 target_compile_options(syscall_dispatch_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
 add_test(NAME syscall_dispatch COMMAND syscall_dispatch_tests)
 add_dependencies(host_checks syscall_dispatch_tests)
+
+add_executable(sync_mutex_tests
+    tests/sync/mutex_basic.cpp
+    kernel/sync/src/mutex.cpp
+    kernel/process/src/process.cpp
+    kernel/process/src/pcb.cpp
+    kernel/memory/user_space.cpp
+    kernel/arch/x86_64/src/paging/paging.cpp
+    kernel/arch/x86_64/src/cpu/context.cpp
+    kernel/arch/x86_64/src/cpu/context.S)
+target_link_libraries(sync_mutex_tests PRIVATE minios_contracts)
+target_compile_options(sync_mutex_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+add_test(NAME sync_mutex COMMAND sync_mutex_tests)
+add_dependencies(host_checks sync_mutex_tests)
+
+add_executable(deadlock_detect_tests
+    tests/sync/deadlock_detect.cpp
+    kernel/deadlock/src/detector.cpp
+    kernel/sync/src/mutex.cpp
+    kernel/process/src/process.cpp
+    kernel/process/src/pcb.cpp
+    kernel/memory/user_space.cpp
+    kernel/arch/x86_64/src/paging/paging.cpp
+    kernel/arch/x86_64/src/cpu/context.cpp
+    kernel/arch/x86_64/src/cpu/context.S)
+target_link_libraries(deadlock_detect_tests PRIVATE minios_contracts)
+target_compile_options(deadlock_detect_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+add_test(NAME deadlock_detect COMMAND deadlock_detect_tests)
+add_dependencies(host_checks deadlock_detect_tests)
+
+# Shell de usuario nativa freestanding, con layout fijo del perfil B5; no usa libc.
+add_executable(user_shell user/shell/start.S user/shell/main.cpp user/shell/input.cpp
+    user/runtime/memory.cpp)
+target_include_directories(user_shell PRIVATE shared/include user/include)
+target_compile_options(user_shell PRIVATE -Wall -Wextra -Wpedantic -ffreestanding
+    -fno-exceptions -fno-rtti -fno-stack-protector -fno-pie -fno-builtin
+    -march=x86-64 -mtune=generic -mno-red-zone -mgeneral-regs-only -mcmodel=small
+    -fno-unwind-tables -fno-asynchronous-unwind-tables -Os -g)
+target_link_options(user_shell PRIVATE -nostdlib -static -no-pie
+    "-Wl,-T,${CMAKE_CURRENT_SOURCE_DIR}/user/shell/linker.ld"
+    -Wl,-z,max-page-size=0x1000 -Wl,--build-id=none)
+set_target_properties(user_shell PROPERTIES OUTPUT_NAME "user-shell" SUFFIX ".elf"
+    LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/user/shell/linker.ld")
+add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/user-shell.bin"
+    COMMAND ${CMAKE_OBJCOPY} -O binary --only-section=.text --only-section=.rodata
+        $<TARGET_FILE:user_shell> "${CMAKE_CURRENT_BINARY_DIR}/user-shell.bin"
+    DEPENDS user_shell VERBATIM)
+add_custom_target(user_shell_image DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/user-shell.bin")
+
+add_dependencies(kernel_shell user_shell_image)
+add_dependencies(host_checks user_shell_image)
+add_executable(shell_input_tests tests/integration/shell_input.cpp user/shell/input.cpp)
+target_compile_options(shell_input_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+add_test(NAME shell_input COMMAND shell_input_tests)
+add_dependencies(host_checks shell_input_tests)
+
+set(fs_sources kernel/fs/vfs/vfs.cpp kernel/fs/ramfs/volume.cpp)
+foreach(fs_target IN ITEMS kernel_syscalls kernel_shell syscall_dispatch_tests)
+    target_sources(${fs_target} PRIVATE ${fs_sources} kernel/sync/src/mutex.cpp)
+endforeach()
+add_executable(ramfs_tests tests/fs/ramfs.cpp ${fs_sources})
+target_link_libraries(ramfs_tests PRIVATE minios_contracts)
+target_compile_options(ramfs_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+add_test(NAME ramfs COMMAND ramfs_tests)
+add_dependencies(host_checks ramfs_tests)

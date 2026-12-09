@@ -62,3 +62,26 @@ Console a los accesos públicos COM1; el backend recibe buffers kernel, sin refe
 retenidas. El usuario solo incluye contratos compartidos y wrappers int 0x80. Exit retorna
 al coordinador por Stop; no introduce dependencia de process hacia syscall ni callbacks
 que bloqueen. ADR-013 mantiene una CPU/IF=0 y consola no bloqueante.
+
+## Shell A5
+
+User/shell incluye contratos compartidos y wrappers de usuario. El ejecutable tiene enlace
+propio y no incluye headers del kernel. Core solo carga la imagen embebida y conecta B6;
+no analiza comandos ni presenta su estado. Parser y edición tienen pruebas host sin ejecutar
+int 0x80. La ejecución C++ y sus wrappers se comprueban en CPL 3 mediante QEMU.
+
+## Espera B7
+
+Sync llama al coordinador público para current_task/block_current/wake_task y a APIs
+públicas de process para validar/copiar estado. Arquitectura conserva IF en secciones
+acotadas; el coordinador suspende y cambia estado sobre su propia pila. Scheduler no
+importa sync ni process importa scheduler. ADR-017 documenta propiedad, cola y vida útil.
+
+## VFS/RAMFS A6
+
+VFS valida rutas y delega el almacenamiento en RAMFS, usando tipos compartidos de fs.
+RAMFS recibe callbacks de memoria; core los conecta al asignador físico público. Fs no
+lee puertos ni registros y no depende de process, sync, syscall o shell. Syscall valida y
+copia rutas/datos mediante process y protege el acceso a VFS mediante `sync::try_lock_mutex`
+y `sync::unlock_mutex` (ADR-017, IF=0 no bloqueante). El usuario solo ve wrappers y
+DirectoryEntry compartida, sin referencias privadas (ADR-016).

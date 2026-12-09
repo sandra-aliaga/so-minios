@@ -9,7 +9,7 @@ limpio y sin caché de compilación: una prueba cuyo ejecutable no se construye 
 | Check | Entorno | Validación |
 |---|---|---|
 | Formato, contratos y análisis | Ubuntu 24.04, GCC 13, Python 3.12 | Formato, headers, suites host, ELF y clang-tidy 18 |
-| Arranque QEMU con GCC 14 | Ubuntu 26.04, GCC 14, QEMU y OVMF | Suites host, ELF y catorce recorridos UEFI con una CPU |
+| Arranque QEMU con GCC 14 | Ubuntu 26.04, GCC 14, QEMU y OVMF | Suites host, ELF y quince recorridos UEFI con una CPU |
 
 clang-format 22.1.8 y Ruff 0.16.4 están fijados para evitar diferencias de formato entre
 máquinas. Las acciones oficiales están fijadas a commits; sus versiones figuran en
@@ -68,3 +68,11 @@ parte de los archivos del repositorio.
 - [Entorno Ubuntu 24.04 de los runners](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md).
 - [Entorno Ubuntu 26.04 de los runners](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2604-Readme.md).
 - [Acción oficial de artefactos](https://github.com/actions/upload-artifact).
+
+La comprobación host construye además el ELF/imagen embebida de la shell A5. El linker
+aplica los límites del perfil B5 con cada compilador. El recorrido shell escribe comandos
+por UART y valida respuestas reales; no sustituye su ejecución por el parser host.
+
+A6 añade la suite `ramfs` (quince suites host en total) y amplía el recorrido `shell`
+dentro de las diecisiete variantes QEMU, integrando la exclusión de VFS con `sync::try_lock_mutex`
+de B7 en los servicios de archivos.

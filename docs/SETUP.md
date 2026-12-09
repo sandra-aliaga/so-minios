@@ -162,11 +162,11 @@ Ese ejemplo solo corresponde a quien tenga instalado ese ejecutable en la versi�
 
 A1 fija GCC, Limine y la ejecución con OVMF en [A1_RUNBOOK.md](boot/A1_RUNBOOK.md). Para el loader propio quedan las siguientes decisiones:
 
-- Método de compilación de la aplicación UEFI propia y producción de PE/COFF. Registrar el toolchain elegido; no adivinar que un ELF del kernel sea una aplicación UEFI.
+- Método de compilación de la aplicación UEFI propia: **decidido**, clang y lld a PE/COFF, según [ADR-015](decisions/ADR-015-custom-loader-toolchain.md). Instalar con `sudo apt install clang lld` y compilar con `sh boot/custom/build.sh`. Solo lo necesita el equipo del bootloader; el kernel sigue con GCC.
 - Herramientas de empaquetado FAT/ISO según la ruta implementada. Añadirlas cuando el script real las use, con un comando de instalación probado.
 - Reproducción en las máquinas del equipo; la conexión interactiva GDB sigue sin verificarse.
 
-No instalar un compilador cruzado, NASM o un SDK UEFI arbitrarios solo por aparecer en otra guía. Primero acordar el método del proyecto y documentarlo aquí. A1 fija GCC/ELF y Limine 12.9.3; el método de compilación del loader propio y el empaquetado final siguen pendientes. Consultar [A1_RUNBOOK.md](boot/A1_RUNBOOK.md).
+No instalar un compilador cruzado, NASM o un SDK UEFI arbitrarios solo por aparecer en otra guía: el método del proyecto está acordado en ADR-015. A1 fija GCC/ELF y Limine 12.9.3; el empaquetado portable sigue pendiente. Consultar [A1_RUNBOOK.md](boot/A1_RUNBOOK.md).
 
 ## 8. Problemas frecuentes
 

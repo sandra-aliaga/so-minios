@@ -1,6 +1,7 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <minios/fs/types.hpp>
 #include <minios/user/services.hpp>
 namespace minios::user {
 // Solo en CPL 3 x86-64; la barrera impide mover accesos a buffers a través de la llamada.
@@ -28,6 +29,22 @@ inline std::int64_t process_id() { return call(Service::ProcessId); }
 inline std::int64_t thread_id() { return call(Service::ThreadId); }
 inline std::int64_t system_info(SystemInfo& info) {
     return call(Service::SystemInfo, reinterpret_cast<std::uint64_t>(&info), sizeof(info));
+}
+inline std::int64_t file_create(const char* path, std::size_t length) {
+    return call(Service::FileCreate, reinterpret_cast<std::uint64_t>(path), length);
+}
+inline std::int64_t file_read(const char* path, std::size_t length, void* buffer,
+                              std::size_t capacity) {
+    return call(Service::FileRead, reinterpret_cast<std::uint64_t>(path), length,
+                reinterpret_cast<std::uint64_t>(buffer), capacity);
+}
+inline std::int64_t file_write(const char* path, std::size_t length, const void* buffer,
+                               std::size_t bytes) {
+    return call(Service::FileWrite, reinterpret_cast<std::uint64_t>(path), length,
+                reinterpret_cast<std::uint64_t>(buffer), bytes);
+}
+inline std::int64_t file_list(std::size_t index, fs::DirectoryEntry& entry) {
+    return call(Service::FileList, index, reinterpret_cast<std::uint64_t>(&entry), sizeof(entry));
 }
 [[noreturn]] inline void exit_thread(std::uint64_t code) {
     (void)call(Service::Exit, code);

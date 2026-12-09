@@ -1,0 +1,6 @@
+.section .rodata.user_shell,"a",@progbits
+.global user_shell_start, user_shell_end
+user_shell_start:
+.incbin "@CMAKE_CURRENT_BINARY_DIR@/user-shell.bin"
+user_shell_end:
+.section .note.GNU-stack,"",@progbits

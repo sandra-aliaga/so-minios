@@ -2,7 +2,7 @@
 
 ## Estado
 
-Implementado para revisión en B6 (#14), sobre A4/B5 integradas en `cbab9e2`.
+Aceptado e integrado en B6 mediante PR #36 (`bd8a678`), sobre A4/B5 integradas en `cbab9e2`.
 No cambia BootInfo ni la entrada de registros/retorno de ADR-010/012.
 
 ## Decisión

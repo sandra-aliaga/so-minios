@@ -1,55 +1,49 @@
 # Experimentos de interbloqueo
 
-Fase 0: solo existe la base del repositorio. No hay implementación ejecutable.
-
-## Propósito
-
-Preparar experimentos de interbloqueo en MiniOS.
-
-## Responsabilidades
-
-Grafos de recursos y espera, detección o prevención, estadísticas y demostraciones reproducibles.
-
-## Fuera de su alcance
-
-Propiedad de primitivas de sincronización, políticas de planificación o recuperación automática arbitraria.
+B8 implementa detección de interbloqueos por ciclos sobre el grafo de espera real de los
+mutex de B7. Solo observa y diagnostica: no mata threads, no libera recursos ni aplica
+políticas de recuperación.
 
 ## API pública
 
-No hay API pública. Las futuras observaciones y solicitudes de control pertenecen a `include/minios/deadlock`.
+`include/minios/deadlock/detector.hpp`:
+
+- `detect_deadlocks()` captura la instantánea pública de sync (`sync::get_wait_edges`) y
+  la analiza. Devuelve `DeadlockResult` con `detected`, `incomplete`, el ciclo
+  (`cycle`) y el mutex que espera cada thread del ciclo (`cycle_resources`).
+- `analyze_wait_graph(edges, count, total)` es la lógica pura (DFS iterativo sin heap) y
+  permite probar grafos sintéticos en host.
 
 ## Dependencias
 
-Futuras APIs públicas de observación de procesos y sincronización. No inspeccionar colas privadas.
-
-## Estado bajo su responsabilidad
-
-Futuras instantáneas del grafo, resultados de detección y metadatos de experimentos.
+Solo APIs públicas: `minios/sync/wait_snapshot.hpp` y los identificadores de process.
+No inspecciona colas privadas de sync ni estados internos del scheduler.
 
 ## Invariantes
 
-Distinguir una instantánea coherente de datos incompletos. Las demostraciones intencionales deben estar identificadas y ser reproducibles.
+- Un ciclo encontrado es real: la instantánea se toma con IF desactivado en una CPU y cada
+  arco corresponde a un thread que espera de verdad en la cola de un mutex.
+- `incomplete` distingue datos incompletos de "sin ciclo": si faltan arcos o nodos,
+  `detected == false` no es concluyente.
+- Límites derivados de `process::kMaxThreads` (32 nodos/arcos/longitud de ciclo).
 
 ## Modelo de concurrencia
 
-Definir sincronización de instantáneas sin crear ciclos de bloqueos; documentar IRQ, obligaciones del llamador y si la detección puede esperar.
+Una CPU. `get_wait_edges` desactiva IF mientras copia; el análisis trabaja sobre la copia
+y no toma mutex, así que no puede crear nuevos ciclos ni esperar. Llamable desde una tarea
+o desde el kernel; no desde IRQ (recorre las tablas de sync).
 
-## Métricas expuestas
+## Alcance y límites
 
-Ninguna todavía. Las futuras instantáneas podrán mostrar ciclos, tareas afectadas y costo de detección.
+Válido para recursos de instancia única (mutex con un solo propietario). Con recursos
+multiinstancia (semáforos contadores, lectores múltiples) un ciclo no basta para afirmar
+interbloqueo. Se informa un ciclo por llamada.
 
-## Comportamiento ante errores
+## Validación
 
-Datos incompletos o recursos no disponibles requieren diagnósticos explícitos. La detección no debe terminar procesos silenciosamente.
+- Host: `deadlock_detect` (arcos reales de mutex y grafos sintéticos, incluidos casos
+  incompletos).
+- QEMU: variante `deadlock` (`MINIOS_DEADLOCK_OK detected=1 incomplete=0 cycle=2 tasks=2`).
 
-## Cómo ampliar el módulo
-
-Empezar con lógica pura de detección de ciclos y pruebas deterministas. Diseñar puntos de observación con los módulos responsables.
-
-## Trabajo futuro
-
-Modelo de grafo, detección de ciclos, demostración de prevención e integración con el monitor.
-
-## Trabajo en paralelo y vista visual
-
-Consultar el [plan del OS](../../docs/OS_WORK_PLAN.md) para responsabilidades y prerrequisitos, y los [diagramas de comportamiento](../../docs/architecture/diagrams.md) para grafo de espera y límites del ejemplo (apartado 9). Son recorridos esperados, no funcionalidad implementada.
+Ver [B8_DEADLOCK.md](../../docs/experiments/B8_DEADLOCK.md) para la demo, la secuencia, la
+comparación con la prevención por orden global y el reinicio controlado.
