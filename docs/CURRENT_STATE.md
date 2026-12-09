@@ -9,7 +9,7 @@ consultar [A4_RUNBOOK.md](kernel/A4_RUNBOOK.md).
 
 ## Qué compila
 
-`make check` compila todas las cabeceras públicas y ejecuta quince suites host (validador, asignador físico, paginación, procesos, Round Robin, preparación de contextos, recursos de tareas, ABI de usuario, monitor, recursos de procesos/threads, dispatcher de servicios, entrada/parser de shell, mutex, detección de interbloqueos y RAMFS); `make kernel` produce ELF64 ET_EXEC original desde 0xffffffff80000000 y verifica su layout. GCC 16.2.1, C++17 freestanding, sin libc/libstdc++ enlazadas, excepciones, RTTI, red zone, PIE ni SIMD. Reproducido también en Ubuntu 26.04 (WSL2) con g++-16 y g++-15. Las declaraciones `extern "C"` de símbolos de `linker.ld` o del Assembly deben quedar fuera de namespaces anónimos: dentro, GCC las mangla y el ELF no enlaza; el resultado depende de la versión del compilador (GCC PR c++/70476). clang-tidy analiza C/C++ y sus variantes; Assembly se verifica al ensamblar y ejecutar.
+`make check` compila todas las cabeceras públicas y ejecuta dieciséis suites host (validador, asignador físico, paginación, procesos, Round Robin, políticas FCFS/Lottery, preparación de contextos, recursos de tareas, ABI de usuario, monitor, recursos de procesos/threads, dispatcher de servicios, entrada/parser de shell, mutex, detección de interbloqueos y RAMFS); `make kernel` produce ELF64 ET_EXEC original desde 0xffffffff80000000 y verifica su layout. GCC 16.2.1, C++17 freestanding, sin libc/libstdc++ enlazadas, excepciones, RTTI, red zone, PIE ni SIMD. Reproducido también en Ubuntu 26.04 (WSL2) con g++-16 y g++-15. Las declaraciones `extern "C"` de símbolos de `linker.ld` o del Assembly deben quedar fuera de namespaces anónimos: dentro, GCC las mangla y el ELF no enlaza; el resultado depende de la versión del compilador (GCC PR c++/70476). clang-tidy analiza C/C++ y sus variantes; Assembly se verifica al ensamblar y ejecutar.
 
 Los targets del kernel fijan `-march=x86-64 -mtune=generic` para no heredar instrucciones
 como BMI2 del compilador host que `qemu64` no soporta. El límite SIMD por sí solo no fija
@@ -17,7 +17,7 @@ la ISA. Consultar ADR-005 y [CI.md](CI.md) para el diagnóstico observado en Ubu
 
 ## Qué se ejecuta
 
-`make run` muestra salida COM1 real en QEMU q35/TCG, una CPU, 256 MiB y OVMF. `make smoke` prueba diecisiete recorridos: detección de interbloqueos, mutex con contención real, shell C++ de usuario, servicios de usuario, threads de usuario, observación B4, modo usuario y llamadas, tareas cooperativas, tareas preemptivas, contextos cooperativos aislados, normal, magic inválido, mapa sin reserva, UD2, protección general, vector NMI por software y fallo de página. El caso normal comprueba memoria propia y diez ticks PIT; no demuestra tareas ni preempción. `make image` prepara carpeta EFI, no ISO. `make debug` configura QEMU pausado para GDB; no se afirma una sesión interactiva GDB probada.
+`make run` muestra salida COM1 real en QEMU q35/TCG, una CPU, 256 MiB y OVMF. `make smoke` prueba dieciocho recorridos: comparativa de planificación (FCFS/RR/Lottery), detección de interbloqueos, mutex con contención real, shell C++ de usuario, servicios de usuario, threads de usuario, observación B4, modo usuario y llamadas, tareas cooperativas, tareas preemptivas, contextos cooperativos aislados, normal, magic inválido, mapa sin reserva, UD2, protección general, vector NMI por software y fallo de página. El caso normal comprueba memoria propia y diez ticks PIT; no demuestra tareas ni preempción. `make image` prepara carpeta EFI, no ISO. `make debug` configura QEMU pausado para GDB; no se afirma una sesión interactiva GDB probada.
 
 ## Subsistemas implementados
 
@@ -332,3 +332,17 @@ ELF normal y los diecisiete recorridos QEMU (incluida la conversación de archiv
 La imagen `user-shell.bin` ocupa 3480 bytes con GCC 16.2.1 (límite 4096 bytes). La prueba
 de agotamiento de memoria es inyección host; no se afirma agotamiento real de RAM en QEMU.
 Análisis estático, hooks y checks GCC 13/14 se registran en PR #49.
+
+## B9: FCFS no preemptivo, Lottery y comparativa reproducible (PR #40)
+
+`kernel/scheduler` incorpora `Fcfs` (`preempts_on_quantum = false`) y `Lottery`
+(`preempts_on_quantum = true`, xorshift64 con semilla configurable), junto con
+`active_policy_preempts()`, `set_random_seed()` y `reset_metrics()`. `runtime.cpp` consulta
+`active_policy_preempts()` al retornar de IRQ para no preemptar FCFS por quantum.
+
+La variante QEMU `compare` (`benchmarks/scheduler/comparison_demo.cpp`) ejecuta la misma carga
+de tres tareas CPU-bound (`{10, 3, 3}` ticks activos, PIT 100 Hz, `quantum = 3`, semilla fija
+`0x5eed1234cafe9001`) bajo FCFS, Round Robin y Lottery, reiniciando contadores entre corridas.
+Comprueba FCFS con `preemptions = 0` y efecto convoy (`order = 0,1,2`), frente a Round Robin
+con preempción real, menor tiempo de respuesta total y finalización anticipada de las tareas
+cortas (`order = 1,2,0`). Ver [B9_SCHEDULER_COMPARISON.md](experiments/B9_SCHEDULER_COMPARISON.md).

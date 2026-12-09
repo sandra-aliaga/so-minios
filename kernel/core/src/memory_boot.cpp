@@ -34,6 +34,9 @@
 #if MINIOS_BOOT_TEST_MODE == 16
 #include "deadlock_demo.hpp"
 #endif
+#if MINIOS_BOOT_TEST_MODE == 17
+#include "comparison_demo.hpp"
+#endif
 namespace minios::core {
 // linker.ld define estos símbolos. Deben quedar fuera del namespace anónimo: dentro,
 // GCC los mangla con el nombre del namespace y el ELF del kernel no enlaza.
@@ -213,6 +216,8 @@ void verify_alias(std::uint64_t physical) {
     run_sync_demo();
 #elif MINIOS_BOOT_TEST_MODE == 16
     run_deadlock_demo();
+#elif MINIOS_BOOT_TEST_MODE == 17
+    benchmarks::run_scheduler_comparison_demo();
 #else
     run_timer_demo();
 #endif

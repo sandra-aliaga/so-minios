@@ -14,7 +14,8 @@ const SchedulerPolicy* g_active;
 SchedulerMetrics g_metrics{PolicyId::RoundRobin, 0, 0};
 
 // Generador xorshift64 para Lottery; semilla distinta de cero requerida.
-std::uint64_t g_rng_state{0xdeadbeefcafe1234ULL};
+inline constexpr std::uint64_t kDefaultLotterySeed = 0xdeadbeefcafe1234ULL;
+std::uint64_t g_rng_state{kDefaultLotterySeed};
 
 std::uint64_t next_random() {
     g_rng_state ^= g_rng_state << 13;
@@ -37,6 +38,10 @@ const SchedulerPolicy* find_policy(PolicyId id) {
     return nullptr;
 }
 
+const SchedulerPolicy& active_policy() {
+    return g_active != nullptr ? *g_active : round_robin_policy();
+}
+
 } // namespace
 
 process::ThreadId schedule() {
@@ -46,8 +51,10 @@ process::ThreadId schedule() {
         g_candidate_buf[i] = {g_entry_buf[i].id, g_entry_buf[i].ready_sequence, 1u};
     }
 
-    const SelectionContext ctx{g_candidate_buf, count, next_random()};
-    const auto& active = g_active != nullptr ? *g_active : round_robin_policy();
+    const auto& active = active_policy();
+    const std::uint64_t random =
+        (active.id == PolicyId::Lottery && count > 0) ? next_random() : 0ULL;
+    const SelectionContext ctx{g_candidate_buf, count, random};
     const process::ThreadId chosen = active.select_next(ctx);
 
     if (chosen == process::kInvalidThreadId)
@@ -68,6 +75,12 @@ PolicyChangeResult set_policy(PolicyId policy) {
     g_metrics.active_policy = policy;
     return PolicyChangeResult::Applied;
 }
+
+bool active_policy_preempts() { return active_policy().preempts_on_quantum; }
+
+void set_random_seed(std::uint64_t seed) { g_rng_state = seed != 0 ? seed : kDefaultLotterySeed; }
+
+void reset_metrics() { g_metrics.context_switches = 0; }
 
 SchedulerMetrics get_metrics() {
     SchedulerMetrics snapshot = g_metrics;

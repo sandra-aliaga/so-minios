@@ -38,6 +38,7 @@ const SchedulerPolicy kLotteryPolicy{
     PolicyId::Lottery,
     "lottery",
     lottery_select,
+    true,
 };
 
 } // namespace

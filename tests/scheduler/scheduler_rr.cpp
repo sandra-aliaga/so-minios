@@ -208,20 +208,24 @@ void test_metrics_follow_process_transitions() {
 }
 
 void test_set_policy() {
-    // RoundRobin está soportado.
+    // RoundRobin está soportado y preempta por quantum.
     assert(scheduler::set_policy(scheduler::PolicyId::RoundRobin) ==
            scheduler::PolicyChangeResult::Applied);
     assert(scheduler::get_metrics().active_policy == scheduler::PolicyId::RoundRobin);
+    assert(scheduler::active_policy_preempts());
 
-    // Fcfs y Lottery están implementados en B9.
+    // Fcfs (no preemptivo) y Lottery (preemptivo) están implementados en B9.
     assert(scheduler::set_policy(scheduler::PolicyId::Fcfs) ==
            scheduler::PolicyChangeResult::Applied);
+    assert(!scheduler::active_policy_preempts());
     assert(scheduler::set_policy(scheduler::PolicyId::Lottery) ==
            scheduler::PolicyChangeResult::Applied);
+    assert(scheduler::active_policy_preempts());
 
     // Restaurar RR para los tests siguientes.
     assert(scheduler::set_policy(scheduler::PolicyId::RoundRobin) ==
            scheduler::PolicyChangeResult::Applied);
+    assert(scheduler::active_policy_preempts());
 }
 
 void test_deterministic_same_input() {

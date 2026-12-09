@@ -25,6 +25,7 @@ const SchedulerPolicy kFcfsPolicy{
     PolicyId::Fcfs,
     "fcfs",
     fcfs_select,
+    false,
 };
 
 } // namespace

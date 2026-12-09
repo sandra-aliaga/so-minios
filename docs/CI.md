@@ -73,6 +73,6 @@ La comprobación host construye además el ELF/imagen embebida de la shell A5. E
 aplica los límites del perfil B5 con cada compilador. El recorrido shell escribe comandos
 por UART y valida respuestas reales; no sustituye su ejecución por el parser host.
 
-A6 añade la suite `ramfs` (quince suites host en total) y amplía el recorrido `shell`
-dentro de las diecisiete variantes QEMU, integrando la exclusión de VFS con `sync::try_lock_mutex`
-de B7 en los servicios de archivos.
+A6 añade la suite `ramfs` y amplía el recorrido `shell` con el mutex público de B7.
+B9 añade la suite `fcfs_policy` (dieciséis suites host en total) y la variante QEMU `compare`
+(dieciocho recorridos QEMU en total) para FCFS, Round Robin y Lottery.

@@ -26,6 +26,9 @@ contexto directamente en la política o permitir acceso del monitor a colas priv
 |---|---|
 | `schedule()` | Selecciona el siguiente Runnable y lo pone en Running; devuelve su `ThreadId` o `kInvalidThreadId` |
 | `set_policy(PolicyId)` | Cambia la política activa; devuelve `Applied`, `Unsupported` o `Busy` |
+| `active_policy_preempts()` | Indica al coordinador si la política activa expira quantum por timer |
+| `set_random_seed(uint64_t)` | Fija la semilla determinista de Lottery (`0` restaura la semilla por defecto) |
+| `reset_metrics()` | Reinicia `context_switches` a 0 conservando la política activa |
 | `get_metrics()` | Instantánea de política activa, selecciones exitosas y ejecutables actuales |
 
 El llamador debe asegurarse de que ningún thread esté en Running antes de llamar a
@@ -38,11 +41,15 @@ El runtime J2 registra los despachos físicos por separado en `RuntimeSnapshot`.
 
 ## Políticas implementadas
 
-| PolicyId | Archivo | Criterio de selección |
-|---|---|---|
-| `RoundRobin` | `src/policies/round_robin.cpp` | Menor `ready_sequence` (más antiguo en cola) |
+| PolicyId | Archivo | Preemptiva | Criterio de selección |
+|---|---|---|---|
+| `RoundRobin` | `src/policies/round_robin.cpp` | Sí | Menor `ready_sequence` (rotación por quantum) |
+| `Fcfs` | `src/policies/fcfs.cpp` | No | Menor `ready_sequence` (sin preempción por quantum) |
+| `Lottery` | `src/policies/lottery.cpp` | Sí | Sorteo ponderado por `tickets` con xorshift64 determinista |
 
-FCFS y Lottery están declarados en `PolicyId` pero devuelven `Unsupported` hasta implementarse (B9).
+`runtime.cpp` consulta `active_policy_preempts()` en `on_irq_return`, manteniendo separada la
+política del mecanismo (ADR-003). Ver [B9_SCHEDULER_COMPARISON.md](../../docs/experiments/B9_SCHEDULER_COMPARISON.md)
+para el benchmark reproducible en QEMU (`kernel_compare`).
 
 ## Separación de responsabilidades
 
@@ -69,16 +76,14 @@ operaciones de tareas, restaura su IF al reanudar y despacha desde una pila prop
 
 ## Validación
 
-`tests/scheduler/scheduler_rr.cpp`: 10 suites de prueba que cubren tabla vacía,
-thread único, orden de selección, rotación, bloqueados excluidos, terminados
-excluidos, métricas tras transiciones, cambio de política y determinismo. `make check`
-construye todas las suites host desde cero. Para repetir solo este caso tras compilar,
-usar `ctest --test-dir build -R scheduler_rr --output-on-failure`.
+- Host: `tests/scheduler/scheduler_rr.cpp` y `tests/scheduler/fcfs_policy.cpp` (`scheduler_rr`
+  y `fcfs_policy` en `make check`), cubriendo tabla vacía, orden de llegada, bloqueo, rotación,
+  cambio de política, `active_policy_preempts()`, semilla determinista de Lottery y `reset_metrics()`.
+- QEMU: variantes `cooperative`, `preemptive` y `compare` (`MINIOS_SCHED_COMPARE_OK`).
 
 ## Trabajo futuro
 
-J2 conecta timer y contextos en `runtime.cpp`; consultar su revisión y evidencia.
-B9: añadir FCFS y comparativa con RR con cargas reproducibles.
+Políticas con tickets configurables por tarea y soporte SMP.
 
 ## Coordinador J2
 

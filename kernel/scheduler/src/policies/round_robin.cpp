@@ -24,6 +24,7 @@ const SchedulerPolicy kRoundRobinPolicy{
     PolicyId::RoundRobin,
     "round_robin",
     rr_select,
+    true,
 };
 
 } // namespace

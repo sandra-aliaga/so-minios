@@ -39,8 +39,8 @@ void on_tick(std::uint64_t tick) {
     }
 }
 void on_irq_return(const arch::x86_64::IrqFrame& frame) {
-    if (preemption_enabled && current != process::kInvalidThreadId && elapsed >= quantum &&
-        (frame.rflags & (1ULL << 9)) != 0) {
+    if (preemption_enabled && active_policy_preempts() && current != process::kInvalidThreadId &&
+        elapsed >= quantum && (frame.rflags & (1ULL << 9)) != 0) {
         auto* context = process::kernel_context(current);
         require(context != nullptr);
         stop_reason = StopReason::Preempt;

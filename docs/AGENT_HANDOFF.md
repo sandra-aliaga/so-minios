@@ -183,3 +183,12 @@ se validan/copían antes de adquirir el mutex o mutar archivos; `write` reemplaz
 Core conecta asignaciones de una página por archivo y libera el volumen al terminar la
 variante `shell`, verificando baseline físico y métricas de sincronización. Regresión: quince
 suites host y diecisiete recorridos QEMU. Leer `A6_RUNBOOK.md` para límites y validación.
+
+## Continuar B9 (2026-12-09)
+
+A6 ya está integrada en `main` (PR #49). `feature/scheduler-comparison` (PR #40) incorpora
+`main`, separa la preempción por política mediante `SchedulerPolicy::preempts_on_quantum` y
+`active_policy_preempts()` (FCFS no preempta en `on_irq_return`), añade `set_random_seed()` y
+`reset_metrics()`, y conecta el benchmark QEMU real `kernel_compare` (FCFS, Round Robin y
+Lottery sobre ráfagas `{10, 3, 3}` ticks). Regresión ampliada: dieciséis suites host y
+dieciocho recorridos QEMU. Ver `docs/experiments/B9_SCHEDULER_COMPARISON.md`.

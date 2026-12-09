@@ -228,6 +228,70 @@ void test_lottery_single_candidate() {
     cleanup(a.id);
 }
 
+void test_policy_preemption_contract() {
+    assert(scheduler::set_policy(scheduler::PolicyId::Fcfs) ==
+           scheduler::PolicyChangeResult::Applied);
+    assert(!scheduler::active_policy_preempts());
+
+    assert(scheduler::set_policy(scheduler::PolicyId::RoundRobin) ==
+           scheduler::PolicyChangeResult::Applied);
+    assert(scheduler::active_policy_preempts());
+
+    assert(scheduler::set_policy(scheduler::PolicyId::Lottery) ==
+           scheduler::PolicyChangeResult::Applied);
+    assert(scheduler::active_policy_preempts());
+
+    scheduler::set_policy(scheduler::PolicyId::RoundRobin);
+}
+
+void test_lottery_deterministic_seed_and_reset() {
+    const auto a = process::create_thread(g_owner);
+    const auto b = process::create_thread(g_owner);
+    const auto c = process::create_thread(g_owner);
+    process::make_runnable(a.id);
+    process::make_runnable(b.id);
+    process::make_runnable(c.id);
+
+    constexpr std::uint64_t kSeed = 0x5eed1234cafe9001ULL;
+    process::ThreadId first_run[12]{};
+    process::ThreadId second_run[12]{};
+
+    assert(scheduler::set_policy(scheduler::PolicyId::Lottery) ==
+           scheduler::PolicyChangeResult::Applied);
+    scheduler::reset_metrics();
+    assert(scheduler::get_metrics().context_switches == 0);
+    assert(scheduler::get_metrics().active_policy == scheduler::PolicyId::Lottery);
+
+    scheduler::set_random_seed(kSeed);
+    for (auto& slot : first_run) {
+        slot = scheduler::schedule();
+        assert(slot == a.id || slot == b.id || slot == c.id);
+        process::yield_thread(slot);
+    }
+    assert(scheduler::get_metrics().context_switches == 12);
+
+    // Reiniciar semilla y contadores reproduce exactamente la misma secuencia.
+    scheduler::reset_metrics();
+    assert(scheduler::get_metrics().context_switches == 0);
+    scheduler::set_random_seed(kSeed);
+    for (std::size_t i = 0; i < 12; ++i) {
+        second_run[i] = scheduler::schedule();
+        assert(second_run[i] == first_run[i]);
+        process::yield_thread(second_run[i]);
+    }
+
+    // Semilla 0 restaura la semilla por defecto y sigue produciendo candidatos válidos.
+    scheduler::set_random_seed(0);
+    const auto fallback = scheduler::schedule();
+    assert(fallback == a.id || fallback == b.id || fallback == c.id);
+    process::yield_thread(fallback);
+
+    scheduler::set_policy(scheduler::PolicyId::RoundRobin);
+    cleanup(a.id);
+    cleanup(b.id);
+    cleanup(c.id);
+}
+
 } // namespace
 
 int main() {
@@ -243,4 +307,7 @@ int main() {
     test_lottery_empty();
     test_lottery_single_candidate();
     test_lottery_selects_valid_candidate();
+    test_policy_preemption_contract();
+    test_lottery_deterministic_seed_and_reset();
+    assert(process::terminate_process(g_owner) == process::ProcessError::None);
 }

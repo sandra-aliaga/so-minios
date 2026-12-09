@@ -29,6 +29,8 @@ struct SchedulerPolicy {
     PolicyId id;
     const char* name;
     SelectNext select_next;
+    // true si la política expira quantum por timer; false en políticas no preemptivas (FCFS).
+    bool preempts_on_quantum;
 };
 
 } // namespace minios::scheduler

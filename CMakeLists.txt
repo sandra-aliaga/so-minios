@@ -90,7 +90,7 @@ set(kernel_sources
     kernel/debug/src/log.cpp
     kernel/drivers/terminal/src/serial.cpp
 )
-foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fault context cooperative preemptive user_mode observe threads syscalls shell sync deadlock)
+foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fault context cooperative preemptive user_mode observe threads syscalls shell sync deadlock compare)
     set(test_mode 0)
     if(mode STREQUAL "bad_magic")
         set(test_mode 1)
@@ -124,6 +124,8 @@ foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fau
         set(test_mode 15)
     elseif(mode STREQUAL "deadlock")
         set(test_mode 16)
+    elseif(mode STREQUAL "compare")
+        set(test_mode 17)
     endif()
     add_executable(kernel_${mode} ${kernel_sources})
     if(mode STREQUAL "context")
@@ -179,6 +181,13 @@ foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fau
             kernel/scheduler/src/runtime.cpp kernel/scheduler/src/policies/round_robin.cpp
             kernel/scheduler/src/policies/fcfs.cpp kernel/scheduler/src/policies/lottery.cpp)
         target_include_directories(kernel_${mode} PRIVATE benchmarks/synchronization)
+    endif()
+    if(mode STREQUAL "compare")
+        target_sources(kernel_${mode} PRIVATE benchmarks/scheduler/comparison_demo.cpp
+            kernel/process/src/process.cpp kernel/scheduler/src/scheduler.cpp
+            kernel/scheduler/src/runtime.cpp kernel/scheduler/src/policies/round_robin.cpp
+            kernel/scheduler/src/policies/fcfs.cpp kernel/scheduler/src/policies/lottery.cpp)
+        target_include_directories(kernel_${mode} PRIVATE benchmarks/scheduler)
     endif()
     if(mode STREQUAL "user_mode")
         target_sources(kernel_${mode} PRIVATE kernel/core/src/user_demo.cpp
@@ -288,7 +297,7 @@ target_compile_options(monitor_snapshot_tests PRIVATE -Wall -Wextra -Wpedantic -
 add_test(NAME monitor_snapshot COMMAND monitor_snapshot_tests)
 add_dependencies(host_checks monitor_snapshot_tests)
 
-foreach(process_target IN ITEMS kernel_cooperative kernel_preemptive kernel_observe kernel_threads kernel_syscalls kernel_shell kernel_sync kernel_deadlock
+foreach(process_target IN ITEMS kernel_cooperative kernel_preemptive kernel_observe kernel_threads kernel_syscalls kernel_shell kernel_sync kernel_deadlock kernel_compare
     process_lifecycle_tests scheduler_rr_tests fcfs_policy_tests kernel_task_tests monitor_snapshot_tests)
     target_sources(${process_target} PRIVATE kernel/process/src/pcb.cpp kernel/memory/user_space.cpp)
     get_target_property(process_sources ${process_target} SOURCES)

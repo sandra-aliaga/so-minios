@@ -11,6 +11,10 @@ from qemu import ROOT, qemu_command, qemu_environment
 from shell_session import STEPS, advance
 
 CASES = {
+    "compare": (
+        "MINIOS_SCHED_COMPARE_OK policies=3 fcfs_preempt=0 rr_preempt=real "
+        "lottery_seed=fixed convoy=observed",
+    ),
     "sync": (
         "MINIOS_SYNC_OK tasks=3 counter=12 fifo=ok block=real wake=ok ownership=ok reclaimed=ok",
     ),
