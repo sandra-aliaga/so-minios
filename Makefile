@@ -4,7 +4,7 @@ CLANG_FORMAT ?= clang-format
 CLANG_TIDY ?= clang-tidy
 RUFF ?= ruff
 
-.PHONY: all configure check test kernel smoke format format-check lint image run debug hooks
+.PHONY: all configure check test kernel smoke smoke-limine format format-check lint image run debug hooks image-limine run-limine shell run-shell run-shell-limine bootloader-custom image-custom run-custom
 all: check kernel
 
 configure:
@@ -18,9 +18,13 @@ kernel: configure
 	$(CMAKE) --build $(BUILD_DIR) --target kernel_normal
 	python3 scripts/check-elf.py $(BUILD_DIR)/kernel-normal.elf
 
-smoke: configure
+smoke: configure bootloader-custom
+	$(CMAKE) --build $(BUILD_DIR) --target kernel_normal kernel_protection kernel_nmi kernel_page_fault kernel_context kernel_cooperative kernel_preemptive kernel_user_mode kernel_observe kernel_threads kernel_syscalls kernel_shell kernel_sync kernel_deadlock kernel_compare
+	python3 scripts/smoke-qemu.py --build-dir $(BUILD_DIR) --loader custom
+
+smoke-limine: configure
 	$(CMAKE) --build $(BUILD_DIR) --target kernel_normal kernel_bad_magic kernel_bad_map kernel_exception kernel_protection kernel_nmi kernel_page_fault kernel_context kernel_cooperative kernel_preemptive kernel_user_mode kernel_observe kernel_threads kernel_syscalls kernel_shell kernel_sync kernel_deadlock kernel_compare
-	python3 scripts/smoke-qemu.py --build-dir $(BUILD_DIR)
+	python3 scripts/smoke-qemu.py --build-dir $(BUILD_DIR) --loader limine
 
 test: check kernel smoke
 
@@ -36,24 +40,29 @@ lint: check
 	$(RUFF) check --config .ruff.toml scripts/*.py boot/custom/*.py
 	python3 scripts/check-lint.py --build-dir $(BUILD_DIR) --linter $(CLANG_TIDY)
 
-image: kernel
+image: image-custom
+
+run: run-custom
+
+debug: image-custom
+	python3 boot/custom/run.py --build-dir $(BUILD_DIR) --debug
+
+image-limine: kernel
 	sh scripts/build-image.sh --build-dir $(BUILD_DIR)
 
-run: kernel
+run-limine: kernel
 	sh scripts/run-qemu.sh --build-dir $(BUILD_DIR)
-
-debug: kernel
-	sh scripts/debug-qemu.sh --build-dir $(BUILD_DIR)
 
 hooks:
 	prek install
 
-.PHONY: shell run-shell bootloader-custom image-custom run-custom
-
 shell: configure
 	$(CMAKE) --build $(BUILD_DIR) --target kernel_shell
 
-run-shell: shell
+run-shell: shell bootloader-custom
+	python3 boot/custom/run.py --build-dir $(BUILD_DIR) --mode shell
+
+run-shell-limine: shell
 	python3 scripts/qemu.py --build-dir $(BUILD_DIR) --mode shell
 
 bootloader-custom:

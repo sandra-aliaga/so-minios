@@ -2,6 +2,7 @@
 """Prueba entrada real y rechazo controlado del contrato en QEMU/UEFI."""
 
 import argparse
+import shutil
 import subprocess
 import time
 from pathlib import Path
@@ -9,6 +10,9 @@ from pathlib import Path
 from prepare_image import prepare_image
 from qemu import ROOT, qemu_command, qemu_environment
 from shell_session import STEPS, advance
+
+# Modos implementados dentro de limine_adapter.cpp (pruebas negativas del adaptador Limine).
+LIMINE_ONLY_MODES = ("bad_magic", "bad_map", "exception")
 
 CASES = {
     "compare": (
@@ -97,11 +101,48 @@ CASES = {
 }
 
 
-def run_case(build_dir: Path, mode: str, timeout: float):
-    case_dir = build_dir / "smoke" / mode
-    esp = prepare_image(build_dir / f"kernel-{mode}.elf", build_dir, case_dir / "esp")
+def prepare_custom_esp(kernel: Path, build_dir: Path, esp: Path) -> Path:
+    """Prepara una carpeta EFI limpia con el bootloader UEFI propio y el ELF del kernel."""
+    efi_binary = build_dir / "custom/BOOTX64.EFI"
+    if not efi_binary.is_file():
+        raise FileNotFoundError(
+            f"Falta el loader propio: {efi_binary}. Ejecutar make bootloader-custom."
+        )
+    if not kernel.is_file():
+        raise FileNotFoundError(f"Falta el ELF del kernel: {kernel}")
+    if esp.exists():
+        shutil.rmtree(esp)
+    efi_dir = esp / "EFI/BOOT"
+    boot_dir = esp / "boot"
+    efi_dir.mkdir(parents=True, exist_ok=True)
+    boot_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(efi_binary, efi_dir / "BOOTX64.EFI")
+    shutil.copy2(kernel, boot_dir / "kernel.elf")
+    return esp
+
+
+def expected_markers(mode: str, loader: str) -> tuple[str, ...]:
+    """Devuelve los marcadores exigidos para cada modo según la ruta de arranque."""
+    markers = CASES[mode]
+    if loader != "custom":
+        return markers
+    adapted = tuple(
+        "MINIOS_LOADER_ELF" if marker == "MINIOS_BSS_ZERO" else marker for marker in markers
+    )
+    return ("MINIOS_LOADER_HANDOFF", *adapted)
+
+
+def run_case(build_dir: Path, mode: str, timeout: float, loader: str = "custom"):
+    case_dir = build_dir / "smoke" / (f"custom/{mode}" if loader == "custom" else mode)
+    kernel = build_dir / f"kernel-{mode}.elf"
+    esp = (
+        prepare_custom_esp(kernel, build_dir, case_dir / "esp")
+        if loader == "custom"
+        else prepare_image(kernel, build_dir, case_dir / "esp")
+    )
     command = qemu_command(build_dir, esp, case_dir / "OVMF_VARS.fd")
     log = case_dir / "serial.log"
+    markers = expected_markers(mode, loader)
     with log.open("wb") as output:
         process = subprocess.Popen(
             command,
@@ -123,7 +164,7 @@ def run_case(build_dir: Path, mode: str, timeout: float):
                     input_sent = True
                 if mode == "shell":
                     shell_step, shell_cursor = advance(process, text, shell_step, shell_cursor)
-                if all(marker in text for marker in CASES[mode]):
+                if all(marker in text for marker in markers):
                     if mode == "shell" and shell_step != len(STEPS) + 1:
                         raise RuntimeError("La shell terminó antes de completar sus comandos")
                     if mode in ("bad_magic", "bad_map", "exception") and "MINIOS_BOOT_OK" in text:
@@ -144,17 +185,22 @@ def run_case(build_dir: Path, mode: str, timeout: float):
             if process.stdin is not None:
                 process.stdin.close()
     if not passed:
-        raise RuntimeError(f"Falló {mode}; consultar {log}\n{log.read_text(errors='replace')}")
-    print(f"QEMU {mode}: correcto; log={log}", flush=True)
+        raise RuntimeError(
+            f"Falló {mode} ({loader}); consultar {log}\n{log.read_text(errors='replace')}"
+        )
+    print(f"QEMU [{loader}] {mode}: correcto; log={log}", flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build-dir", type=Path, default=ROOT / "build")
     parser.add_argument("--timeout", type=float, default=30)
+    parser.add_argument("--loader", choices=("custom", "limine"), default="custom")
     args = parser.parse_args()
     for mode in CASES:
-        run_case(args.build_dir, mode, args.timeout)
+        if args.loader == "custom" and mode in LIMINE_ONLY_MODES:
+            continue
+        run_case(args.build_dir, mode, args.timeout, args.loader)
 
 
 if __name__ == "__main__":

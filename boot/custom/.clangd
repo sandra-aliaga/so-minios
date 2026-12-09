@@ -1,0 +1,11 @@
+CompileFlags:
+  Add:
+    - -target
+    - x86_64-unknown-windows
+    - -ffreestanding
+    - -fno-stack-protector
+    - -fshort-wchar
+    - -mno-red-zone
+    - -mno-stack-arg-probe
+    - -std=c17
+    - -Iinclude
