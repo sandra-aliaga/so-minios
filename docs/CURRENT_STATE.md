@@ -276,3 +276,24 @@ real en el coordinador. Nuevos errores de identidad/contexto y try_lock no bloqu
 destroy rechaza mutex poseído. Leer ADR-017 y B7_RUNBOOK antes de integrar B8/A6.
 Regresión ampliada: trece suites host y dieciséis variantes QEMU. La aceptación de B7
 y sus dependencias se registra en PR/Project; J3 sigue pendiente de reproducción humana.
+
+## D2/D3: transferencia del loader propio e integración en QEMU
+
+`boot/custom/src/transfer.c` implementa la transferencia completa según el contrato v1:
+tablas de páginas de cuatro niveles con páginas de 4 KiB y permisos por segmento de D1,
+reservas previas a `GetMemoryMap`, ordenación/fusión del mapa con separación de la región
+`Kernel`, mapeo HHDM y mapeo en identidad del código de transición y pila, página de
+`BootInfo` a cero, activación de `EFER.NXE`, anulación de `LDTR` (`lldt`) y salto con
+registros fijos.
+
+Para D3, se eliminó la comprobación duplicada de cabecera en `boot/custom/src/elf_image.c`
+y se incorporaron pruebas negativas condicionales de contrato (`LOADER_BAD_MAGIC` y
+`LOADER_BAD_MAP`) en `boot/custom/src/transfer.c`. `boot/custom/run.py` prepara una carpeta
+EFI propia y ejecuta QEMU con el perfil del proyecto (`q35`, TCG, una CPU, 256 MiB y
+OVMF por `pflash`) sin modificar `scripts/prepare_image.py` ni `scripts/qemu.py`,
+conectado mediante `bootloader-custom`, `image-custom` y `run-custom` en `Makefile`.
+
+[D3_RUNBOOK.md](boot/D3_RUNBOOK.md) recoge los logs COM1 de las doce variantes del kernel
+arrancadas por la ruta propia en Ubuntu 26.04 (clang/lld 21.1.8 y QEMU 10.2.1); quedan
+pendientes el log de referencia de Limine para completar la comparativa lado a lado, la
+evaluación de documentar `LDTR` en el contrato de arranque y la validación de CI.
