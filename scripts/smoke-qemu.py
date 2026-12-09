@@ -14,6 +14,7 @@ CASES = {
     "sync": (
         "MINIOS_SYNC_OK tasks=3 counter=12 fifo=ok block=real wake=ok ownership=ok reclaimed=ok",
     ),
+    "deadlock": ("MINIOS_DEADLOCK_OK detected=1 incomplete=0 cycle=2 tasks=2",),
     "shell": ("MINIOS_BOOT_OK", "MINIOS_SHELL_OK cpl=3 exited=1 faults=0 reclaimed=ok"),
     "syscalls": (
         "MINIOS_SYSCALL_USER_OK",

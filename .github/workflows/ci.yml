@@ -71,7 +71,7 @@ jobs:
           g++-14 --version
           qemu-system-x86_64 --version
           dpkg-query -W ovmf
-      - name: Compilar y probar contratos, ELF y dieciséis recorridos QEMU
+      - name: Compilar y probar contratos, ELF y diecisiete recorridos QEMU
         run: make test
       - name: Conservar kernel y registros de ejecución
         if: ${{ !cancelled() }}
