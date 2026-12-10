@@ -3,6 +3,8 @@ CMAKE ?= cmake
 CLANG_FORMAT ?= clang-format
 CLANG_TIDY ?= clang-tidy
 RUFF ?= ruff
+BOOT_CC ?= clang
+BOOT_LLD ?= ld.lld
 
 .PHONY: all configure check test kernel smoke smoke-limine format format-check lint image run debug hooks image-limine run-limine shell run-shell run-shell-limine bootloader-custom image-custom run-custom
 all: check kernel
@@ -66,7 +68,7 @@ run-shell-limine: shell
 	python3 scripts/qemu.py --build-dir $(BUILD_DIR) --mode shell
 
 bootloader-custom:
-	sh boot/custom/build.sh --build-dir $(BUILD_DIR)/custom
+	CC=$(BOOT_CC) LLD=$(BOOT_LLD) sh boot/custom/build.sh --build-dir $(BUILD_DIR)/custom
 
 image-custom: kernel bootloader-custom
 	python3 boot/custom/run.py --build-dir $(BUILD_DIR) --prepare-only
