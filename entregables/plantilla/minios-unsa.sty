@@ -1,0 +1,787 @@
+% ==============================================================================
+% minios-unsa.sty
+% Plantilla estética común en LaTeX para los entregables del proyecto MiniOS.
+% Universidad Nacional de San Agustín de Arequipa (UNSA)
+%
+% Principios de diseño:
+%   - Único color decorativo: Granate Institucional UNSA (y sus tintes suaves)
+%     combinado exclusivamente con neutros (carbón, grises y blanco).
+%   - Alta portabilidad: compila con pdflatex + bibtex (TeX Live, MiKTeX, Overleaf).
+%   - Citas y referencias en formato IEEE (cite + ieeetr).
+% ==============================================================================
+
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{minios-unsa}[2026/12/11 v1.0 Plantilla institucional UNSA para entregables MiniOS]
+
+% ------------------------------------------------------------------------------
+% 1. Codificación, idioma y tipografía editorial (compatible XeLaTeX/LuaLaTeX/pdfLaTeX)
+% ------------------------------------------------------------------------------
+\RequirePackage{iftex}
+\ifPDFTeX
+  \RequirePackage[utf8]{inputenc}
+  \RequirePackage[T1]{fontenc}
+  % Usar Palatino + Helvetica si las métricas Type1 están instaladas;
+  % si se compila con fuentes EC mínimas, desactivar expansión de microtype.
+  \IfFileExists{pplr8t.tfm}{%
+    \RequirePackage{mathpazo}
+    \RequirePackage[scaled=0.90]{helvet}
+    \RequirePackage{microtype}
+  }{%
+    \RequirePackage[expansion=false]{microtype}
+  }
+\else
+  \RequirePackage{fontspec}
+  % Emparejamiento editorial formal con respaldos universales
+  \IfFontExistsTF{Noto Serif}{%
+    \setmainfont{Noto Serif}
+  }{%
+    \IfFontExistsTF{Liberation Serif}{\setmainfont{Liberation Serif}}{\setmainfont{DejaVu Serif}}
+  }
+  \IfFontExistsTF{Noto Sans}{%
+    \setsansfont{Noto Sans}[Scale=MatchLowercase]
+  }{%
+    \IfFontExistsTF{Liberation Sans}{\setsansfont{Liberation Sans}[Scale=MatchLowercase]}{\setsansfont{DejaVu Sans}[Scale=MatchLowercase]}
+  }
+  \IfFontExistsTF{Liberation Mono}{%
+    \setmonofont{Liberation Mono}[Scale=0.86]
+  }{%
+    \setmonofont{DejaVu Sans Mono}[Scale=0.84]
+  }
+  \RequirePackage{microtype}
+\fi
+
+\RequirePackage[spanish, es-tabla, es-nodecimaldot, es-noshorthands]{babel}
+\RequirePackage{setspace}
+\setstretch{1.15}
+
+% Cargar tocloft antes de parskip para evitar conflicto con \@starttoc
+\RequirePackage[titles]{tocloft}
+
+% Párrafos limpios sin sangría forzada (estándar técnico y de manuales)
+\RequirePackage[skip=6pt, indent=0pt]{parskip}
+
+% ------------------------------------------------------------------------------
+% 2. Geometría de página
+% ------------------------------------------------------------------------------
+\RequirePackage[
+  a4paper,
+  left=2.5cm,
+  right=2.5cm,
+  top=2.6cm,
+  bottom=2.5cm,
+  headheight=25pt,
+  headsep=18pt,
+  footskip=24pt
+]{geometry}
+
+% ------------------------------------------------------------------------------
+% 3. Paleta institucional estricta (ÚNICO color decorativo: Granate UNSA)
+% ------------------------------------------------------------------------------
+\RequirePackage[table]{xcolor}
+
+% Granate institucional UNSA (alineado con el escudo oficial)
+\definecolor{unsagranate}{HTML}{7B0E22}
+\definecolor{unsagranateoscuro}{HTML}{540917}
+\definecolor{unsagranatesuave}{HTML}{F9F2F3}
+\definecolor{unsagranateborde}{HTML}{CFA8AF}
+
+% Neutros acromáticos
+\definecolor{texto}{HTML}{1F2328}
+\definecolor{grisoscuro}{HTML}{4A4F55}
+\definecolor{grismedio}{HTML}{7A828C}
+\definecolor{grisclaro}{HTML}{DDE1E6}
+\definecolor{fondogris}{HTML}{F7F7F8}
+
+\AtBeginDocument{\color{texto}}
+
+% ------------------------------------------------------------------------------
+% 4. Paquetes funcionales (gráficos, tablas, código, cajas, citas, enlaces)
+% ------------------------------------------------------------------------------
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{calc}
+\RequirePackage{amsmath, amssymb}
+\RequirePackage{array}
+\RequirePackage{booktabs}
+\RequirePackage{tabularx}
+\RequirePackage{longtable}
+\RequirePackage{multirow}
+\RequirePackage{float}
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage{fancyhdr}
+\RequirePackage{lastpage}
+\RequirePackage{titlesec}
+\RequirePackage{etoolbox}
+% Evitar que parskip desalinee celdas X/p dentro de tablas
+\AtBeginEnvironment{tabularx}{\setlength{\parskip}{0pt}}
+\AtBeginEnvironment{tabular}{\setlength{\parskip}{0pt}}
+\AtBeginEnvironment{longtable}{\setlength{\parskip}{0pt}}
+\RequirePackage{listings}
+\RequirePackage{tcolorbox}
+\tcbuselibrary{skins, breakable, listings}
+\RequirePackage[noadjust]{cite}
+\RequirePackage{xurl}
+\RequirePackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=unsagranate,
+  citecolor=unsagranate,
+  urlcolor=unsagranateoscuro,
+  bookmarksnumbered=true,
+  bookmarksopen=true,
+  pdfborder={0 0 0}
+}
+
+% ------------------------------------------------------------------------------
+% 5. Metadatos configurables del documento
+% ------------------------------------------------------------------------------
+\newcommand{\@miniosuniversidad}{UNIVERSIDAD NACIONAL DE SAN AGUSTÍN DE AREQUIPA}
+\newcommand{\@miniosfacultad}{Facultad de Ingeniería de Producción y Servicios}
+\newcommand{\@miniosescuela}{Escuela Profesional de Ciencia de la Computación}
+\newcommand{\@minioscurso}{Sistemas Operativos}
+\newcommand{\@miniossemestre}{Semestre 2026-B}
+\newcommand{\@miniosproyecto}{MiniOS --- Sistema Operativo Educativo x86-64}
+\newcommand{\@miniostipo}{Informe Técnico}
+\newcommand{\@miniostitulo}{Título del Entregable}
+\newcommand{\@miniossubtitulo}{Subtítulo descriptivo del documento}
+\newcommand{\@minioscodigo}{MINIOS-DOC-00}
+\newcommand{\@miniosversion}{v1.0}
+\newcommand{\@miniosfecha}{Diciembre de 2026}
+\newcommand{\@miniosciudad}{Arequipa, Perú}
+\newcommand{\@miniosdocente}{}
+\newcommand{\@miniosrutalogo}{}
+
+% Comandos públicos para configurar metadatos desde cada entregable
+\newcommand{\miniosuniversidad}[1]{\renewcommand{\@miniosuniversidad}{#1}}
+\newcommand{\miniosfacultad}[1]{\renewcommand{\@miniosfacultad}{#1}}
+\newcommand{\miniosescuela}[1]{\renewcommand{\@miniosescuela}{#1}}
+\newcommand{\minioscurso}[1]{\renewcommand{\@minioscurso}{#1}}
+\newcommand{\miniossemestre}[1]{\renewcommand{\@miniossemestre}{#1}}
+\newcommand{\miniosproyecto}[1]{\renewcommand{\@miniosproyecto}{#1}}
+\newcommand{\miniostipo}[1]{\renewcommand{\@miniostipo}{#1}}
+\newcommand{\miniostitulo}[1]{\renewcommand{\@miniostitulo}{#1}}
+\newcommand{\miniossubtitulo}[1]{\renewcommand{\@miniossubtitulo}{#1}}
+\newcommand{\minioscodigo}[1]{\renewcommand{\@minioscodigo}{#1}}
+\newcommand{\miniosversion}[1]{\renewcommand{\@miniosversion}{#1}}
+\newcommand{\miniosfecha}[1]{\renewcommand{\@miniosfecha}{#1}}
+\newcommand{\miniosciudad}[1]{\renewcommand{\@miniosciudad}{#1}}
+\newcommand{\miniosdocente}[1]{\renewcommand{\@miniosdocente}{#1}}
+\newcommand{\miniosrutalogo}[1]{\renewcommand{\@miniosrutalogo}{#1}}
+
+% Formato de cada fila de integrante en portada
+\newcommand{\integrante}[2]{%
+  {\leavevmode\sffamily\bfseries\color{texto}#1} & {\leavevmode\sffamily\small\color{grisoscuro}#2} \\
+}
+
+% Lista predeterminada de integrantes del proyecto MiniOS
+\newcommand{\@miniosintegrantes}{%
+  \integrante{Sandra Aliaga}{@sandra-aliaga}
+  \integrante{Karla Miluska Bedregal Coaguila}{@KarlaBedregal}
+  \integrante{Jack Franco Llaique Chullunquia}{@ISacck144}
+  \integrante{Jhonatan Benjamin Mamani Céspedes}{@JBenjamin01}
+}
+\newcommand{\miniosintegrantes}[1]{\renewcommand{\@miniosintegrantes}{#1}}
+
+% Resolución automática de la ruta del escudo UNSA
+\newcommand{\@incluirlogounsa}[1]{%
+  \ifdefempty{\@miniosrutalogo}{%
+    \IfFileExists{../plantilla/assets/logo-unsa.jpg}{%
+      \includegraphics[height=#1]{../plantilla/assets/logo-unsa.jpg}%
+    }{%
+      \IfFileExists{plantilla/assets/logo-unsa.jpg}{%
+        \includegraphics[height=#1]{plantilla/assets/logo-unsa.jpg}%
+      }{%
+        \IfFileExists{assets/logo-unsa.jpg}{%
+          \includegraphics[height=#1]{assets/logo-unsa.jpg}%
+        }{%
+          \fbox{\parbox[c][#1][c]{3cm}{\centering\sffamily\footnotesize\color{unsagranate}Escudo UNSA\\no encontrado}}%
+        }%
+      }%
+    }%
+  }{%
+    \includegraphics[height=#1]{\@miniosrutalogo}%
+  }%
+}
+
+% Sincronizar metadatos del PDF automáticamente
+\AtBeginDocument{%
+  \hypersetup{
+    pdftitle={MiniOS - \@miniostipo: \@miniostitulo},
+    pdfsubject={\@miniosproyecto},
+    pdfauthor={Equipo MiniOS - UNSA}
+  }%
+}
+
+% ------------------------------------------------------------------------------
+% 6. Portada formal institucional (\hacerportada)
+% ------------------------------------------------------------------------------
+\newcommand{\hacerportada}{%
+  \hypersetup{pageanchor=false}%
+  \begin{titlepage}
+    \thispagestyle{empty}
+    % Decoración arquitectónica lateral en Granate Institucional UNSA
+    \begin{tikzpicture}[remember picture, overlay]
+      % Banda vertical principal a la izquierda
+      \fill[unsagranate]
+        (current page.north west) rectangle
+        ([xshift=0.72cm]current page.south west);
+      % Filete fino paralelo para elegancia editorial
+      \draw[unsagranate!45, line width=0.8pt]
+        ([xshift=0.92cm]current page.north west) --
+        ([xshift=0.92cm]current page.south west);
+      % Acabado superior discreto
+      \draw[unsagranate!30, line width=0.6pt]
+        ([xshift=2.5cm, yshift=-1.4cm]current page.north west) --
+        ([xshift=-2.5cm, yshift=-1.4cm]current page.north east);
+    \end{tikzpicture}
+
+    \begin{center}
+      \vspace*{-0.9cm}
+
+      % Encabezado institucional UNSA
+      {\sffamily\bfseries\large\color{unsagranateoscuro}%
+        \@miniosuniversidad\par}
+      \vspace{0.18cm}
+      {\sffamily\small\color{grisoscuro}\MakeUppercase{\@miniosfacultad}\par}
+      \vspace{0.06cm}
+      {\sffamily\small\bfseries\color{texto}\MakeUppercase{\@miniosescuela}\par}
+
+      \vspace{0.55cm}
+
+      % Escudo oficial de la UNSA
+      \@incluirlogounsa{3.4cm}
+
+      \vspace{0.6cm}
+
+      % Tipo de entregable en negrita granate institucional
+      {\sffamily\bfseries\small\color{unsagranate}\MakeUppercase{\@miniostipo}\par}
+
+      \vspace{0.3cm}
+
+      % Título principal y subtítulo
+      {\sffamily\bfseries\fontsize{21}{26}\selectfont\color{texto}\@miniostitulo\par}
+      \vspace{0.22cm}
+      {\sffamily\normalsize\color{grisoscuro}\@miniossubtitulo\par}
+
+      \vspace{0.35cm}
+      {\color{unsagranate}\rule{3.8cm}{1.8pt}}
+    \end{center}
+
+    \vspace{0.45cm}
+
+    % Ficha de identificación del proyecto y del entregable
+    \begin{tcolorbox}[
+      enhanced,
+      colback=fondogris,
+      colframe=grisclaro,
+      boxrule=0.5pt,
+      arc=2pt,
+      left=12pt, right=12pt, top=7pt, bottom=7pt
+    ]
+      \setlength{\parskip}{0pt}%
+      \renewcommand{\arraystretch}{1.32}%
+      \begin{tabularx}{\linewidth}{@{} >{\leavevmode\sffamily\bfseries\footnotesize\color{unsagranateoscuro}}p{2.8cm} >{\leavevmode\sffamily\small\color{texto}\raggedright\arraybackslash}X @{}}
+        PROYECTO   & \@miniosproyecto \\
+        ASIGNATURA & \@minioscurso\ \ {\color{grismedio}$\cdot$}\ \ \@miniossemestre \\
+        DOCUMENTO  & \@minioscodigo\ \ {\color{grismedio}$\cdot$}\ \ Versión \@miniosversion \\
+        \ifdefempty{\@miniosdocente}{}{%
+          DOCENTE  & \@miniosdocente \\
+        }%
+      \end{tabularx}
+    \end{tcolorbox}
+
+    \vspace{0.35cm}
+
+    % Bloque formal de integrantes
+    \begin{tcolorbox}[
+      enhanced,
+      colback=white,
+      colframe=grisclaro,
+      borderline west={3pt}{0pt}{unsagranate},
+      boxrule=0.5pt,
+      arc=1.5pt,
+      left=12pt, right=12pt, top=7pt, bottom=7pt
+    ]
+      {\sffamily\bfseries\footnotesize\color{unsagranateoscuro}INTEGRANTES DEL EQUIPO\par}
+      \vspace{0.15cm}
+      {\color{unsagranate!25}\hrule height 0.5pt}
+      \vspace{0.22cm}
+      \setlength{\parskip}{0pt}%
+      \renewcommand{\arraystretch}{1.32}%
+      \begin{tabularx}{\linewidth}{@{} l >{\raggedleft\arraybackslash}X @{}}
+        \@miniosintegrantes
+      \end{tabularx}
+    \end{tcolorbox}
+
+    \vfill
+
+    % Pie de portada
+    \begin{center}
+      {\color{unsagranate!40}\rule{\linewidth}{0.6pt}}\par
+      \vspace{0.2cm}
+      {\sffamily\small\bfseries\color{texto}\@miniosciudad}%
+      \quad{\color{unsagranate}$\cdot$}\quad%
+      {\sffamily\small\color{grisoscuro}\@miniosfecha}
+    \end{center}
+  \end{titlepage}
+  \hypersetup{pageanchor=true}%
+  \setcounter{page}{1}
+}
+
+% ------------------------------------------------------------------------------
+% 7. Encabezados y pies de página (fancyhdr)
+% ------------------------------------------------------------------------------
+\pagestyle{fancy}
+\fancyhf{}
+
+% Captura limpia del nombre de sección en el encabezado derecho
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+
+\fancyhead[L]{%
+  {\sffamily\bfseries\footnotesize\color{unsagranateoscuro}MiniOS}%
+  {\sffamily\footnotesize\color{grismedio}\ \ $\cdot$\ \ \@miniostipo}%
+}
+\fancyhead[R]{%
+  {\sffamily\footnotesize\color{grisoscuro}\nouppercase{\leftmark}}%
+}
+\renewcommand{\headrulewidth}{0.6pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{unsagranate!45}\leaders\hrule height \headrulewidth\hfill}}
+
+\fancyfoot[L]{%
+  {\sffamily\footnotesize\color{grismedio}Universidad Nacional de San Agustín de Arequipa\ $\cdot$\ \@minioscurso}%
+}
+\fancyfoot[R]{%
+  {\sffamily\footnotesize\color{grismedio}Página }%
+  {\sffamily\bfseries\footnotesize\color{unsagranate}\thepage}%
+  {\sffamily\footnotesize\color{grismedio}\ de \pageref{LastPage}}%
+}
+\renewcommand{\footrulewidth}{0.4pt}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{grisclaro}\leaders\hrule height \footrulewidth\hfill}}
+
+% Estilo plain coherente para páginas especiales si se usan
+\fancypagestyle{plain}{%
+  \fancyhf{}
+  \fancyfoot[L]{{\sffamily\footnotesize\color{grismedio}Universidad Nacional de San Agustín de Arequipa\ $\cdot$\ \@minioscurso}}
+  \fancyfoot[R]{%
+    {\sffamily\footnotesize\color{grismedio}Página }%
+    {\sffamily\bfseries\footnotesize\color{unsagranate}\thepage}%
+    {\sffamily\footnotesize\color{grismedio}\ de \pageref{LastPage}}%
+  }
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0.4pt}
+  \renewcommand{\footrule}{\hbox to\headwidth{\color{grisclaro}\leaders\hrule height \footrulewidth\hfill}}
+}
+
+% ------------------------------------------------------------------------------
+% 8. Jerarquía visual de secciones y divisores (titlesec)
+% ------------------------------------------------------------------------------
+% Sección numerada: insignia granate + título sans-serif + línea inferior elegante
+\titleformat{\section}[block]
+  {\sffamily\bfseries\Large\color{texto}}
+  {\colorbox{unsagranate}{\makebox[1.65em][c]{\color{white}\sffamily\bfseries\normalsize\strut\thesection}}}
+  {0.65em}
+  {}
+  [\vspace{3.5pt}{\color{unsagranate!35}\titlerule[0.7pt]}]
+
+% Sección sin numerar (Índice, Referencias, etc.): barra vertical granate
+\titleformat{name=\section,numberless}[block]
+  {\sffamily\bfseries\Large\color{texto}}
+  {\textcolor{unsagranate}{\rule[-0.18em]{3.2pt}{1.1em}}}
+  {0.6em}
+  {}
+  [\vspace{3.5pt}{\color{unsagranate!35}\titlerule[0.7pt]}]
+
+\titlespacing*{\section}{0pt}{22pt plus 4pt minus 2pt}{10pt plus 2pt minus 2pt}
+
+% Subsección: numeración en granate + título oscuro limpio
+\titleformat{\subsection}[block]
+  {\sffamily\bfseries\large\color{texto}}
+  {\textcolor{unsagranate}{\thesubsection}}
+  {0.6em}
+  {}
+\titlespacing*{\subsection}{0pt}{14pt plus 3pt minus 2pt}{5pt plus 2pt minus 1pt}
+
+% Subsubsección: numeración en granate oscuro + título gris oscuro
+\titleformat{\subsubsection}[block]
+  {\sffamily\bfseries\normalsize\color{grisoscuro}}
+  {\textcolor{unsagranateoscuro}{\thesubsubsection}}
+  {0.55em}
+  {}
+\titlespacing*{\subsubsection}{0pt}{10pt plus 2pt minus 1pt}{3pt plus 1pt minus 1pt}
+
+% Separador de parte / bloque mayor para documentos extensos
+\newcommand{\miniosparte}[3]{%
+  \vspace{0.4cm}
+  \begin{tcolorbox}[
+    enhanced,
+    colback=unsagranatesuave,
+    colframe=unsagranateborde,
+    borderline west={4pt}{0pt}{unsagranate},
+    boxrule=0.5pt,
+    arc=1.5pt,
+    left=12pt, right=12pt, top=9pt, bottom=9pt
+  ]
+    {\sffamily\bfseries\scriptsize\color{unsagranateoscuro}\MakeUppercase{#1}\par}
+    \vspace{2pt}
+    {\sffamily\bfseries\large\color{texto}#2\par}
+    \ifstrempty{#3}{}{%
+      \vspace{3pt}
+      {\small\color{grisoscuro}#3\par}
+    }
+  \end{tcolorbox}
+  \vspace{0.2cm}
+}
+
+% ------------------------------------------------------------------------------
+% 9. Índice estilizado (tocloft)
+% ------------------------------------------------------------------------------
+\renewcommand{\cftsecfont}{\sffamily\bfseries\color{texto}}
+\renewcommand{\cftsecpagefont}{\sffamily\bfseries\color{unsagranate}}
+\renewcommand{\cftsubsecfont}{\sffamily\small\color{grisoscuro}}
+\renewcommand{\cftsubsecpagefont}{\sffamily\small\color{grisoscuro}}
+\renewcommand{\cftsubsubsecfont}{\sffamily\footnotesize\color{grismedio}}
+\renewcommand{\cftsubsubsecpagefont}{\sffamily\footnotesize\color{grismedio}}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\setlength{\cftbeforesecskip}{5pt}
+\setlength{\cftbeforesubsecskip}{2pt}
+
+\newcommand{\hacerindice}{%
+  \begingroup
+    \hypersetup{linkcolor=texto}
+    \tableofcontents
+  \endgroup
+  \newpage
+}
+
+\newcommand{\hacerindicetablas}{%
+  \begingroup
+    \hypersetup{linkcolor=texto}
+    \listoftables
+  \endgroup
+}
+
+\newcommand{\hacerindicefiguras}{%
+  \begingroup
+    \hypersetup{linkcolor=texto}
+    \listoffigures
+  \endgroup
+}
+
+% ------------------------------------------------------------------------------
+% 10. Listas, pies de figuras/tablas y microcomponentes inline
+% ------------------------------------------------------------------------------
+\setlist[itemize]{
+  leftmargin=1.6em,
+  itemsep=3pt,
+  topsep=4pt,
+  parsep=1pt
+}
+\setlist[itemize,1]{label=\textcolor{unsagranate}{\scriptsize$\blacksquare$}}
+\setlist[itemize,2]{label=\textcolor{unsagranate!75}{\textbullet}}
+\setlist[itemize,3]{label=\textcolor{grisoscuro}{--}}
+
+\setlist[enumerate]{
+  leftmargin=1.8em,
+  itemsep=3pt,
+  topsep=4pt,
+  parsep=1pt,
+  label=\textcolor{unsagranate}{\sffamily\bfseries\arabic*.}
+}
+
+\captionsetup{
+  font={small, sf},
+  labelfont={bf, color=unsagranate},
+  textfont={color=grisoscuro},
+  labelsep=period,
+  skip=7pt
+}
+
+% Etiquetas inline sobrias (comandos, archivos y estados)
+\newcommand{\comando}[1]{%
+  \tikz[baseline=(X.base)]{%
+    \node[
+      fill=fondogris,
+      draw=grisclaro,
+      line width=0.4pt,
+      rounded corners=1.5pt,
+      inner xsep=3.5pt,
+      inner ysep=1.2pt,
+      text=texto,
+      font=\ttfamily\small
+    ] (X) {#1};%
+  }%
+}
+
+\newcommand{\archivo}[1]{{\ttfamily\small\color{unsagranateoscuro}\nolinkurl{#1}}}
+
+\newcommand{\etiqueta}[1]{{\sffamily\bfseries\small\color{unsagranate}#1}}
+
+% ------------------------------------------------------------------------------
+% 11. Cajas de destacado (tcolorbox: estrictamente granate y neutros)
+% ------------------------------------------------------------------------------
+\newtcolorbox{cajanota}[1][Nota técnica]{
+  enhanced,
+  breakable,
+  colback=fondogris,
+  colframe=grisclaro,
+  borderline west={3pt}{0pt}{unsagranate},
+  boxrule=0.5pt,
+  arc=1.5pt,
+  left=11pt, right=11pt, top=7pt, bottom=7pt,
+  toptitle=3pt, bottomtitle=1pt,
+  colbacktitle=fondogris,
+  coltitle=unsagranateoscuro,
+  fonttitle=\sffamily\bfseries\small,
+  title={#1}
+}
+
+\newtcolorbox{cajaresumen}[1][Hallazgo clave]{
+  enhanced,
+  breakable,
+  colback=unsagranatesuave,
+  colframe=unsagranateborde,
+  borderline west={3.5pt}{0pt}{unsagranate},
+  boxrule=0.5pt,
+  arc=1.5pt,
+  left=11pt, right=11pt, top=7pt, bottom=7pt,
+  toptitle=3pt, bottomtitle=1pt,
+  colbacktitle=unsagranatesuave,
+  coltitle=unsagranateoscuro,
+  fonttitle=\sffamily\bfseries\small,
+  title={#1}
+}
+
+\newtcolorbox{cajaalerta}[1][Consideración importante]{
+  enhanced,
+  breakable,
+  colback=unsagranatesuave,
+  colframe=unsagranate,
+  borderline north={2pt}{0pt}{unsagranate},
+  boxrule=0.7pt,
+  arc=1.5pt,
+  left=11pt, right=11pt, top=7pt, bottom=7pt,
+  toptitle=3pt, bottomtitle=1pt,
+  colbacktitle=unsagranatesuave,
+  coltitle=unsagranate,
+  fonttitle=\sffamily\bfseries\small,
+  title={\MakeUppercase{#1}}
+}
+
+\newtcolorbox{cajapasos}[1][Procedimiento]{
+  enhanced,
+  breakable,
+  colback=white,
+  colframe=grisclaro,
+  colbacktitle=unsagranate,
+  coltitle=white,
+  fonttitle=\sffamily\bfseries\small,
+  boxrule=0.6pt,
+  arc=2pt,
+  left=11pt, right=11pt, top=7pt, bottom=7pt,
+  title={#1}
+}
+
+% ------------------------------------------------------------------------------
+% 12. Tablas institucionales (tablas generales, fichas técnicas y equipo)
+% ------------------------------------------------------------------------------
+\newcommand{\cabeceratabla}{%
+  \rowcolor{unsagranate}%
+}
+\newcommand{\thcelda}[1]{{\leavevmode\sffamily\bfseries\small\color{white}#1}}
+
+% Ajuste limpio de relleno interno para filas coloreadas con booktabs
+\newcommand{\@miniosestilotabla}{%
+  \setlength{\parskip}{0pt}%
+  \setlength{\aboverulesep}{0pt}%
+  \setlength{\belowrulesep}{0pt}%
+  \setlength{\extrarowheight}{3.5pt}%
+  \renewcommand{\arraystretch}{1.28}%
+}
+
+% Tabla formal general: \begin{tablaformal}{l X r} ... \end{tablaformal}
+\newenvironment{tablaformal}[1]{%
+  \begingroup
+  \@miniosestilotabla
+  \arrayrulecolor{unsagranate}%
+  \rowcolors{2}{white}{unsagranate!4}%
+  \tabularx{\linewidth}{#1}%
+}{%
+  \endtabularx
+  \endgroup
+}
+
+% Ficha técnica clave-valor (ideal para entornos, QEMU, parámetros de experimento)
+\newenvironment{fichatecnica}{%
+  \begingroup
+  \@miniosestilotabla
+  \rowcolors{2}{fondogris}{white}%
+  \tabularx{\linewidth}{@{} >{\leavevmode\sffamily\bfseries\small\color{unsagranateoscuro}\raggedright\arraybackslash}p{4.4cm} >{\leavevmode\small\color{texto}\raggedright\arraybackslash}X @{}}%
+  \arrayrulecolor{unsagranate}%
+  \toprule
+  \cabeceratabla \thcelda{Parámetro} & \thcelda{Especificación} \\
+  \arrayrulecolor{unsagranate!40}%
+  \midrule
+}{%
+  \arrayrulecolor{unsagranate}%
+  \bottomrule
+  \endtabularx
+  \endgroup
+}
+
+% Tabla de división de integrantes y aportes dentro de un entregable
+\newenvironment{tablaequipo}{%
+  \begingroup
+  \@miniosestilotabla
+  \rowcolors{2}{white}{unsagranate!4}%
+  \tabularx{\linewidth}{@{} >{\leavevmode\sffamily\bfseries\small\color{texto}\raggedright\arraybackslash}p{4.5cm} >{\leavevmode\sffamily\small\color{unsagranateoscuro}\raggedright\arraybackslash}p{3.4cm} >{\leavevmode\small\color{grisoscuro}\raggedright\arraybackslash}X @{}}%
+  \arrayrulecolor{unsagranate}%
+  \toprule
+  \cabeceratabla \thcelda{Integrante} & \thcelda{Rol / Módulo} & \thcelda{Responsabilidad principal} \\
+  \arrayrulecolor{unsagranate!40}%
+  \midrule
+}{%
+  \arrayrulecolor{unsagranate}%
+  \bottomrule
+  \endtabularx
+  \endgroup
+}
+
+% ------------------------------------------------------------------------------
+% 13. Listados de código y salidas de consola (listings + tcolorbox)
+% ------------------------------------------------------------------------------
+\ifPDFTeX
+  \lstset{inputencoding=utf8, extendedchars=true}
+\fi
+\lstset{
+  literate=
+    {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+    {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+    {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {ü}{{\"u}}1 {Ü}{{\"U}}1
+    {¿}{{?`}}1 {¡}{{!`}}1 {·}{{\textperiodcentered}}1,
+  basicstyle=\ttfamily\footnotesize\color{texto},
+  keywordstyle=\bfseries\color{unsagranateoscuro},
+  commentstyle=\itshape\color{grismedio},
+  stringstyle=\color{grisoscuro},
+  numberstyle=\tiny\sffamily\color{grismedio},
+  numbers=left,
+  numbersep=9pt,
+  stepnumber=1,
+  breaklines=true,
+  breakatwhitespace=true,
+  showstringspaces=false,
+  tabsize=4,
+  columns=flexible,
+  keepspaces=true,
+  aboveskip=0pt,
+  belowskip=0pt
+}
+
+% Bloque de código fuente: \begin{codigominios}[C++]{Título del fragmento}
+\newtcblisting{codigominios}[2][C++]{
+  listing only,
+  enhanced,
+  breakable,
+  colback=fondogris,
+  colframe=grisclaro,
+  borderline west={3pt}{0pt}{unsagranate},
+  colbacktitle=white,
+  coltitle=unsagranateoscuro,
+  fonttitle=\sffamily\bfseries\footnotesize,
+  title={#2 \hfill {\normalfont\sffamily\scriptsize\color{grismedio}#1}},
+  boxrule=0.5pt,
+  arc=1.5pt,
+  left=20pt, right=8pt, top=5pt, bottom=5pt,
+  listing options={language=#1}
+}
+
+% Bloque de salida de terminal / QEMU / COM1: \begin{consolaminios}{Título}
+\newtcblisting{consolaminios}[1]{
+  listing only,
+  enhanced,
+  breakable,
+  colback=fondogris,
+  colframe=grisclaro,
+  colbacktitle=grisoscuro,
+  coltitle=white,
+  fonttitle=\sffamily\bfseries\footnotesize,
+  title={#1},
+  boxrule=0.6pt,
+  arc=1.5pt,
+  left=8pt, right=8pt, top=5pt, bottom=5pt,
+  listing options={
+    numbers=none,
+    language={},
+    basicstyle=\ttfamily\footnotesize\color{texto}
+  }
+}
+
+% ------------------------------------------------------------------------------
+% 14. Figuras y espacios reservados para capturas
+% ------------------------------------------------------------------------------
+% Uso: \figuraminios[0.85\linewidth]{ruta/imagen.png}{Pie de figura}{fig:etiqueta}
+\newcommand{\figuraminios}[4][0.85\linewidth]{%
+  \begin{figure}[H]
+    \centering
+    \begin{tcolorbox}[
+      enhanced,
+      hbox,
+      colback=white,
+      colframe=grisclaro,
+      boxrule=0.6pt,
+      arc=1.5pt,
+      left=5pt, right=5pt, top=5pt, bottom=5pt
+    ]
+      \includegraphics[width=#1]{#2}
+    \end{tcolorbox}
+    \caption{#3}
+    \label{#4}
+  \end{figure}
+}
+
+% Marcador limpio para capturas o diagramas pendientes de insertar
+% Uso: \espaciocaptura[4.2cm]{Título de la captura}{Indicación breve}{fig:etiqueta}
+\newcommand{\espaciocaptura}[4][4.2cm]{%
+  \begin{figure}[H]
+    \centering
+    \begin{tcolorbox}[
+      enhanced,
+      colback=fondogris,
+      colframe=unsagranateborde,
+      borderline={0.8pt}{0pt}{unsagranateborde, dashed},
+      frame hidden,
+      arc=2pt,
+      height=#1,
+      valign=center,
+      halign=center
+    ]
+      {\sffamily\bfseries\small\color{unsagranateoscuro}#2\par}
+      \vspace{4pt}
+      {\sffamily\footnotesize\color{grisoscuro}#3\par}
+    \end{tcolorbox}
+    \caption{#2}
+    \ifstrempty{#4}{}{\label{#4}}
+  \end{figure}
+}
+
+% ------------------------------------------------------------------------------
+% 15. Bibliografía en formato IEEE (ieeetr + cite)
+% ------------------------------------------------------------------------------
+\addto\captionsspanish{%
+  \renewcommand{\refname}{Referencias}%
+  \renewcommand{\contentsname}{Índice general}%
+  \renewcommand{\listfigurename}{Índice de figuras}%
+  \renewcommand{\listtablename}{Índice de tablas}%
+}
+
+\newcommand{\hacerbibliografia}[1]{%
+  \clearpage
+  \phantomsection
+  \addcontentsline{toc}{section}{Referencias}
+  \markboth{Referencias}{Referencias}
+  \bibliographystyle{ieeetr}
+  \bibliography{#1}
+}
+
+\endinput

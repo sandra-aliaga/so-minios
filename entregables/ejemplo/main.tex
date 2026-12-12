@@ -1,0 +1,186 @@
+\documentclass[11pt, a4paper]{article}
+
+% Plantilla estética común de MiniOS (UNSA)
+\usepackage{../plantilla/minios-unsa}
+
+% ==============================================================================
+% Metadatos del entregable (modificar al crear cada documento)
+% ==============================================================================
+\miniostipo{Documento de muestra · Plantilla común}
+\miniostitulo{Guía Visual de Estilo para Entregables}
+\miniossubtitulo{Referencia estética y estructural para los documentos técnicos de MiniOS}
+\minioscodigo{MINIOS-TPL-01}
+\miniosversion{v1.0}
+\miniosfecha{Diciembre de 2026}
+\minioscurso{Sistemas Operativos}
+\miniossemestre{Semestre 2026-B}
+% Si deseas incluir el nombre del docente en la portada, descomenta la siguiente línea:
+% \miniosdocente{Mg. Nombre del Docente}
+
+% Si tu programa académico tiene otro nombre de facultad o escuela, ajústalo aquí:
+% \miniosfacultad{Facultad de Ingeniería de Producción y Servicios}
+% \miniosescuela{Escuela Profesional de Ciencia de la Computación}
+
+% Lista de integrantes (por defecto ya incluye al equipo MiniOS; aquí se muestra con roles):
+\miniosintegrantes{%
+  \integrante{Sandra Aliaga}{Arquitectura / Plataforma · @sandra-aliaga}
+  \integrante{Karla Miluska Bedregal Coaguila}{Memoria y Planificación · @KarlaBedregal}
+  \integrante{Jack Franco Llaique Chullunquia}{Bootloader UEFI · @ISacck144}
+  \integrante{Jhonatan Benjamin Mamani Céspedes}{Bootloader UEFI · @JBenjamin01}
+}
+
+\begin{document}
+
+% Portada formal institucional
+\hacerportada
+
+% Índice general
+\hacerindice
+
+% ==============================================================================
+\miniosparte{Parte I}{Estructura, jerarquía y organización del equipo}{%
+  Demostración de encabezados, división de secciones, asignación de integrantes y estilos tipográficos base.}
+
+\section{Propósito de la plantilla común}
+
+Este documento sirve como referencia visual para todos los entregables del proyecto \textbf{MiniOS} (informe técnico, manual de usuario, y documento de pruebas y experimentos). Todos los estilos están centralizados en el paquete \archivo{entregables/plantilla/minios-unsa.sty}, de modo que cada integrante pueda redactar su documento de forma independiente preservando una presentación uniforme y formal.
+
+La paleta visual emplea exclusivamente el \textbf{granate institucional de la UNSA} y sus tintes neutros para jerarquizar encabezados, tablas, citas y bloques de código, evitando distracciones cromáticas y manteniendo un acabado sobrio de nivel universitario \cite{tanenbaum2023modern, silberschatz2018operating}.
+
+\subsection{Jerarquía de subtítulos y microelementos}
+
+Las secciones numeradas incorporan una insignia granate y una regla horizontal inferior; las subsecciones conservan una lectura ágil y clara para textos técnicos extensos.
+
+\subsubsection{Etiquetas en línea para comandos, rutas y estados}
+
+En el cuerpo del texto se recomienda distinguir los comandos de consola como \comando{make smoke} o \comando{bash scripts/menu-minios.sh}, las rutas de archivos como \archivo{boot/custom/src/transfer.c} y las marcas de estado o contexto en granate como \etiqueta{CPL 3}, \etiqueta{x86-64} o \etiqueta{Verificado}.
+
+\subsection{División de integrantes y responsabilidades}
+
+Cuando un entregable requiera detallar la contribución específica de cada integrante o el reparto de módulos, puede emplearse el entorno \archivo{tablaequipo} (Tabla~\ref{tab:equipo}).
+
+\begin{table}[H]
+  \centering
+  \caption{Ejemplo de distribución de módulos y responsabilidades del equipo MiniOS.}
+  \label{tab:equipo}
+  \begin{tablaequipo}
+    Sandra Aliaga & Plataforma / Núcleo & Entrada del kernel, GDT/IDT, modo usuario, shell CPL~3 y VFS/RAMFS. \\
+    Karla Miluska Bedregal Coaguila & Memoria y Planificador & Asignador físico, paginación, PCB/hilos, mutex, detector de interbloqueos y planificadores. \\
+    Jack Franco Llaique Chullunquia & Bootloader UEFI & Carga de imagen ELF64, validación de segmentos y transferencia de control. \\
+    Jhonatan Benjamin Mamani Céspedes & Bootloader UEFI & Mapa de memoria UEFI, preparación de \archivo{BootInfo} e integración con QEMU. \\
+  \end{tablaequipo}
+\end{table}
+
+% ==============================================================================
+\miniosparte{Parte II}{Componentes para informes, manuales y experimentos}{%
+  Ejemplos de cajas de destacado, fichas técnicas, tablas de resultados, bloques de código, consola y capturas.}
+
+\section{Cajas de destacado y procedimientos}
+
+Para resaltar decisiones de diseño, hallazgos experimentales, limitaciones conocidas o pasos operativos del manual de usuario, la plantilla provee cuatro entornos diferenciados por peso visual dentro de la misma gama institucional.
+
+\begin{cajanota}[Nota técnica]
+  El cargador de arranque propio cumple con la especificación UEFI \cite{uefi2022spec} y entrega la estructura \archivo{BootInfo} de 128~bytes al punto de entrada del kernel en arquitectura x86-64 \cite{intel2024sdm}.
+\end{cajanota}
+
+\begin{cajaresumen}[Hallazgo experimental de ejemplo]
+  En la comparativa de políticas sobre una carga CPU-bound idéntica, Round Robin reduce el tiempo de respuesta frente a FCFS al evitar el efecto convoy, mientras que Lottery ofrece reparto proporcional conforme a su diseño clásico \cite{arpaci2018ostep, waldspurger1994lottery}.
+\end{cajaresumen}
+
+\begin{cajaalerta}[Limitación del perfil actual]
+  El sistema de archivos \archivo{RAMFS} opera exclusivamente en memoria volátil y soporta hasta ocho archivos de 256~bytes; su contenido no persiste tras reiniciar la máquina virtual.
+\end{cajaalerta}
+
+\begin{cajapasos}[Ejemplo de procedimiento para Manual de Usuario]
+  \begin{enumerate}
+    \item Verificar que el entorno cuente con las herramientas de compilación y QEMU \cite{qemu2025docs}.
+    \item Ejecutar \comando{bash scripts/menu-minios.sh} desde la raíz del repositorio.
+    \item Seleccionar la opción de consola interactiva y comprobar el indicador \comando{minios>}.
+    \item Presionar \comando{Ctrl+C} para cerrar la máquina virtual y retornar al menú principal.
+  \end{enumerate}
+\end{cajapasos}
+
+\section{Fichas técnicas y tablas de resultados}
+
+\subsection{Ficha técnica del entorno de pruebas}
+
+El entorno \archivo{fichatecnica} permite documentar de forma homogénea las condiciones de compilación y ejecución reproducibles (Tabla~\ref{tab:entorno}).
+
+\begin{table}[H]
+  \centering
+  \caption{Especificación del entorno estándar de ejecución en QEMU.}
+  \label{tab:entorno}
+  \begin{fichatecnica}
+    Arquitectura objetivo & x86-64 (\comando{-march=x86-64 -mtune=generic}), 1~CPU lógica. \\
+    Hipervisor / Emulador & QEMU \comando{q35} con aceleración TCG y firmware OVMF por \comando{pflash}. \\
+    Memoria asignada      & 256~MiB de RAM física con mapeo directo (HHDM). \\
+    Consola de diagnóstico & Puerto serie COM1 redirigido a salida estándar y registro \archivo{serial.log}. \\
+  \end{fichatecnica}
+\end{table}
+
+\subsection{Tabla formal comparativa}
+
+Para reportar métricas de experimentos o resumir llamadas al sistema se utiliza \archivo{tablaformal} junto con \comando{\textbackslash cabeceratabla} (Tabla~\ref{tab:comparativa}).
+
+\begin{table}[H]
+  \centering
+  \caption{Ejemplo de presentación tabular de políticas de planificación evaluadas.}
+  \label{tab:comparativa}
+  \begin{tablaformal}{@{} >{\sffamily\bfseries\small}l X c c @{}}
+    \toprule
+    \cabeceratabla
+    \thcelda{Política} & \thcelda{Criterio de selección} & \thcelda{Preempción} & \thcelda{Estado} \\
+    \midrule
+    FCFS        & Orden estricto de llegada en cola de listos. & No & \etiqueta{Validada} \\
+    Round Robin & Turnos rotativos acotados por un \textit{quantum} fijo. & Sí & \etiqueta{Validada} \\
+    Lottery     & Selección probabilística mediante boletos y PRNG. & Sí & \etiqueta{Validada} \\
+    \bottomrule
+  \end{tablaformal}
+\end{table}
+
+\section{Código fuente, consola y espacio para capturas}
+
+\subsection{Fragmentos de código y salidas reales}
+
+Los listados de código conservan la paleta sobria (palabras clave en granate oscuro y comentarios en gris) y soportan caracteres en español.
+
+\begin{codigominios}[C++]{Fragmento ilustrativo de despacho de planificación}
+// Selecciona el siguiente hilo ejecutable según la política activa.
+ThreadId select_next_thread(SchedulerState& state) {
+    if (!state.has_runnable()) {
+        return kIdleThreadId;
+    }
+    return state.policy->pick_next(state.ready_queue);
+}
+\end{codigominios}
+
+Para salidas de QEMU, registros \archivo{serial.log} o sesiones interactivas de la shell, se emplea el entorno \archivo{consolaminios}:
+
+\begin{consolaminios}{Salida de consola · COM1 / QEMU (muestra ilustrativa)}
+MINIOS_LOADER_HANDOFF
+MINIOS_BOOT_OK
+minios> help
+Comandos disponibles: help, echo, id, info, mem, sched, ls, touch, write, cat, exit
+minios> touch /nota
+minios> write /nota hola mundo
+minios> cat /nota
+hola mundo
+\end{consolaminios}
+
+\subsection{Inserción de figuras y reserva de capturas}
+
+Para insertar una captura real se usa \comando{\textbackslash figuraminios[0.85\textbackslash linewidth]\{ruta\}\{Pie\}\{fig:id\}}. Mientras el equipo prepara las capturas de pantalla definitivas, puede reservar el espacio con \comando{\textbackslash espaciocaptura}, manteniendo intacta la maquetación (Figura~\ref{fig:ejemplo-captura}).
+
+\espaciocaptura[3.6cm]{Captura reservada: consola interactiva de MiniOS en QEMU}{%
+  Reemplazar este marcador con \texttt{\textbackslash figuraminios} una vez capturada la sesión real.}{fig:ejemplo-captura}
+
+\section{Lineamientos breves de citación IEEE}
+
+Todas las citas bibliográficas de los entregables emplean el formato numérico secuencial del estilo IEEE \cite{tanenbaum2023modern}. Al citar múltiples fuentes relacionadas, el paquete \archivo{cite} agrupa y ordena automáticamente los corchetes \cite{silberschatz2018operating, arpaci2018ostep, coffman1971system}. Las referencias compartidas se mantienen en \archivo{entregables/plantilla/referencias.bib} y se insertan al final del documento mediante el comando \comando{\textbackslash hacerbibliografia}.
+
+% ==============================================================================
+% Bibliografía en formato IEEE
+% ==============================================================================
+\hacerbibliografia{../plantilla/referencias}
+
+\end{document}
