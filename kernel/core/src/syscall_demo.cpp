@@ -70,7 +70,11 @@ drivers::serial::Transfer write_console(void*, const std::uint8_t* buffer, std::
     drivers::serial::write_decimal(calls.total_calls);
     drivers::serial::write(" llamadas desde CPL 3; ");
     drivers::serial::write_decimal(calls.rejected_calls);
-    drivers::serial::write(" rechazadas a propósito por argumentos inválidos\n"
+    // rejected_calls cuenta todo resultado de error: incluye cada "sin datos" de read mientras
+    // se espera la tecla, además de los argumentos inválidos que el programa prueba a propósito.
+    drivers::serial::write(" devolvieron error o \"reintentar\"\n"
+                           "       (read sin datos mientras espera la tecla y argumentos inválidos "
+                           "probados a propósito)\n"
                            "  [OK] read y write usaron el puerto serie real\n"
                            "  [OK] exit terminó el proceso y su memoria se recuperó\n\n");
     drivers::serial::write("MINIOS_SYSCALL_OK services=6 cpl=3 read=real write=real buffers=ok "
