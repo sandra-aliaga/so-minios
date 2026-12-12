@@ -35,6 +35,10 @@ drivers::serial::Transfer write_console(void*, const std::uint8_t* buffer, std::
 }
 } // namespace
 [[noreturn]] void run_syscall_demo() {
+    drivers::serial::write(
+        "\n== Demo: llamadas al sistema ==\n  Un programa CPL 3 usa los servicios "
+        "del kernel (read, write, exit, ids e info)\n  y también prueba "
+        "argumentos inválidos, que deben rechazarse.\n\n");
     const auto baseline = memory::physical_allocator().metrics();
     const memory::UserMemory provider{
         {reinterpret_cast<void*>(boot_snapshot().direct_map_offset), allocate, release, access},
@@ -62,6 +66,13 @@ drivers::serial::Transfer write_console(void*, const std::uint8_t* buffer, std::
     const auto final = memory::physical_allocator().metrics();
     require(final.free_pages == baseline.free_pages &&
             final.allocated_pages == baseline.allocated_pages);
+    drivers::serial::write("\n  [OK] ");
+    drivers::serial::write_decimal(calls.total_calls);
+    drivers::serial::write(" llamadas desde CPL 3; ");
+    drivers::serial::write_decimal(calls.rejected_calls);
+    drivers::serial::write(" rechazadas a propósito por argumentos inválidos\n"
+                           "  [OK] read y write usaron el puerto serie real\n"
+                           "  [OK] exit terminó el proceso y su memoria se recuperó\n\n");
     drivers::serial::write("MINIOS_SYSCALL_OK services=6 cpl=3 read=real write=real buffers=ok "
                            "errors=ok exit=ok reclaimed=ok\n");
     arch::x86_64::halt_forever();
