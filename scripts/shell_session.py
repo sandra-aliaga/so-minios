@@ -5,7 +5,13 @@ import time
 
 PROMPT = "minios> "
 STEPS = (
-    (b"help\r\n", r"Comandos: help .*exit"),
+    (
+        b"help\r\n",
+        r"(?m)^COMANDOS\n  help +\S.*\n  echo \[texto\] +\S.*\n"
+        r"  id +\S.*\n  info +\S.*\n  mem +\S.*\n  sched +\S.*\n  exit \[codigo\] +\S.*\n"
+        r"\nARCHIVOS\n  ls +\S.*\n  touch /nombre +\S.*\n  cat /nombre +\S.*\n"
+        r"  write /nombre \[texto\] +\S.*$",
+    ),
     (b"echo hola mundo\n", r"(?m)^hola mundo$"),
     (b"id\n", r"(?m)^pid=(\d+) tid=(\d+)$"),
     (b"info\n", r"abi=1 procesos=(\d+) threads=(\d+) llamadas=(\d+) reintentos/errores=(\d+)"),
@@ -19,7 +25,7 @@ STEPS = (
     (b"echo holx\x7fa\n", r"(?m)^hola$"),
     (b"echo tab\tok\n", r"(?m)^tab ok$"),
     (b"  \t\n", r"^\s*$"),
-    (b"ls\n", r"(?m)^ls\n\s*$"),
+    (b"ls\n", r"(?m)^No hay archivos creados\.$"),
     (b"touch /demo\n", r"(?m)^OK$"),
     (b"write /demo hola ramfs\n", r"(?m)^OK$"),
     (b"cat /demo\n", r"(?m)^hola ramfs$"),
@@ -31,6 +37,7 @@ STEPS = (
     (b"write /demo x\n", r"(?m)^OK$"),
     (b"cat /demo\n", r"(?m)^x$"),
     (b"write /demo\n", r"(?m)^OK$"),
+    (b"ls\n", r"(?m)^demo bytes=0$"),
     (b"cat /demo\n", r"(?m)^cat /demo\n\s*$"),
     (b"touch /n1\n", r"(?m)^OK$"),
     (b"touch /n2\n", r"(?m)^OK$"),

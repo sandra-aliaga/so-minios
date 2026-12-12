@@ -24,7 +24,9 @@ ls
 ```
 
 Las dos primeras operaciones responden OK; cat devuelve `hola mundo` y ls muestra
-`nota bytes=10`. write reemplaza todo el contenido, no añade al final. `write /nota`
+`nota bytes=10`. Si el volumen está vacío, ls muestra `No hay archivos creados.`.
+`help` muestra la sintaxis y descripción de cada comando, incluidos los argumentos opcionales.
+write reemplaza todo el contenido, no añade al final. `write /nota`
 lo deja vacío. Crear un nombre existente falla; escribir/leer uno inexistente también.
 Los comandos son sensibles a mayúsculas; separan palabras por espacios/tabs y no admiten
 comillas, escapes ni contenido binario desde el editor. El servicio sí maneja bytes binarios.
