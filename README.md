@@ -3,7 +3,7 @@
 **Del bootloader UEFI a la consola de usuario: un sistema operativo educativo para x86-64,
 escrito en C++, C y ensamblador.**
 
-Proyecto final de Sistemas Operativos · Escuela Profesional de Ciencia de la Computación ·
+Proyecto final de Sistemas Operativos · Escuela Profesional de Ingeniería de Sistemas ·
 Universidad Nacional de San Agustín de Arequipa · Semestre 2026-B
 
 Docente: MSc. Norman Patrick Harvey Arce
