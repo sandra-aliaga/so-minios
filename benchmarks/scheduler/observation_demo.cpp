@@ -36,11 +36,59 @@ void second_worker(void*) {
     scheduler::yield_current();
     collect(5, 2);
 }
+const char* state_label(process::ThreadState state) {
+    switch (state) {
+    case process::ThreadState::New:
+        return "nueva";
+    case process::ThreadState::Runnable:
+        return "lista";
+    case process::ThreadState::Running:
+        return "corriendo";
+    case process::ThreadState::Blocked:
+        return "bloqueada";
+    case process::ThreadState::Terminated:
+        return "terminada";
+    }
+    return "?";
+}
+void write_cell(const char* text, std::size_t width) {
+    std::size_t length = 0;
+    while (text[length] != '\0') {
+        ++length;
+    }
+    drivers::serial::write(text);
+    for (; length < width; ++length) {
+        drivers::serial::write(" ");
+    }
+}
+// Resume las ocho instantáneas en una tabla: estado de cada tarea y páginas libres.
+void print_timeline(const char* const* phases) {
+    drivers::serial::write("\n  Resumen de las instantáneas\n  Fase        t");
+    drivers::serial::write_decimal(ids[0].value);
+    drivers::serial::write("           t");
+    drivers::serial::write_decimal(ids[1].value);
+    drivers::serial::write("           Páginas libres\n");
+    for (unsigned i = 0; i < 8; ++i) {
+        const auto& sample = samples[i];
+        drivers::serial::write("  ");
+        write_cell(phases[i], 12);
+        for (std::size_t task = 0; task < 2; ++task) {
+            write_cell(task < sample.task_count ? state_label(sample.tasks[task].state) : "-", 13);
+        }
+        drivers::serial::write_decimal(sample.memory.free_pages);
+        drivers::serial::write("\n");
+    }
+    drivers::serial::write("  (\"-\" = tarea no incluida en esa instantánea o ya terminada)\n\n");
+}
 bool serial_output(void*, const char* text) { return drivers::serial::try_write(text); }
 bool unavailable_output(void*, const char*) { return false; }
 } // namespace
 [[noreturn]] void run_observation_demo() {
     using process::ThreadState;
+    drivers::serial::write(
+        "\n== Demo: monitor de tareas ==\n  Se toman 8 instantáneas mientras dos "
+        "tareas pasan por lista, corriendo,\n  bloqueada y terminada; también se "
+        "reserva y libera una página.\n\n");
     require(scheduler::initialize_runtime(false, 2));
     collect(0, 0);
     const auto page = memory::physical_allocator().allocate();
@@ -89,6 +137,7 @@ bool unavailable_output(void*, const char*) { return false; }
             arch::x86_64::halt_forever();
         }
     }
+    print_timeline(kPhases);
     drivers::serial::write(
         "MINIOS_OBSERVE_OK tasks=2 snapshots=8 dispatches=5 block=ok wake=ok pages=ok errors=ok\n");
     arch::x86_64::halt_forever();

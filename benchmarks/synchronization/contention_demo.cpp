@@ -31,6 +31,11 @@ void worker(void* argument) {
 }
 } // namespace
 [[noreturn]] void run_sync_demo() {
+    drivers::serial::write(
+        "\n== Demo: exclusión mutua con mutex ==\n  Tres tareas incrementan un contador compartido "
+        "4 "
+        "veces cada una. Cada tarea\n  cede la CPU con el mutex tomado, así las otras chocan con "
+        "él y se bloquean.\n\n");
     const auto made = sync::create_mutex();
     require(made.error == sync::MutexError::None);
     mutex = made.id;
@@ -50,6 +55,20 @@ void worker(void* argument) {
     require(metrics.acquisitions == 12 && metrics.contentions >= 2 && metrics.blocked_count == 0);
     require(!sync::get_mutex_snapshot(mutex).snapshot.locked);
     require(sync::destroy_mutex(mutex) == sync::MutexError::None);
+    drivers::serial::write("  Orden de entrada a la sección crítica:\n   ");
+    for (unsigned i = 0; i < 12; ++i) {
+        drivers::serial::write(" T");
+        drivers::serial::write_decimal(order[i]);
+    }
+    drivers::serial::write("\n\n  [OK] Contador final = 12 (3 tareas x 4): ningún incremento se "
+                           "perdió\n  [OK] ");
+    drivers::serial::write_decimal(metrics.acquisitions);
+    drivers::serial::write(" adquisiciones y ");
+    drivers::serial::write_decimal(metrics.contentions);
+    drivers::serial::write(
+        " contenciones: las tareas esperaron bloqueadas\n"
+        "  [OK] El mutex se entregó por orden de llegada (FIFO)\n"
+        "  [OK] Solo el dueño lo liberó; al final quedó libre y se destruyó\n\n");
     drivers::serial::write(
         "MINIOS_SYNC_OK tasks=3 counter=12 fifo=ok block=real wake=ok ownership=ok reclaimed=ok\n");
     arch::x86_64::halt_forever();

@@ -78,6 +78,17 @@ void peer_worker(void*) {
 } // namespace
 
 [[noreturn]] void run_scheduler_demo(bool preemptive) {
+    if (preemptive) {
+        drivers::serial::write(
+            "\n== Demo: preempción por temporizador ==\n  Una tarea hace un bucle sin ceder la "
+            "CPU; "
+            "el temporizador la interrumpe\n  para que la otra tarea pueda avanzar.\n\n");
+    } else {
+        drivers::serial::write(
+            "\n== Demo: planificación cooperativa (Round Robin) ==\n  Dos tareas ceden la CPU "
+            "voluntariamente, se bloquean y despiertan; sin tareas\n  listas, la CPU espera en "
+            "idle.\n\n");
+    }
     require(!scheduler::initialize_runtime(preemptive, 0));
     require(scheduler::initialize_runtime(preemptive, 2));
     // La ausencia inicial de candidatos retorna sin cargar un contexto nulo.
@@ -106,11 +117,24 @@ void peer_worker(void*) {
     require(scheduler::get_metrics().context_switches - selections_before == runtime.dispatches);
     if (preemptive) {
         require(runtime.preemptions >= 2 && registers_preserved && stop_worker == 1);
+        drivers::serial::write("  [OK] La segunda tarea corrió sin que la primera cediera: ");
+        drivers::serial::write_decimal(runtime.preemptions);
+        drivers::serial::write(" preempciones\n  [OK] Los registros de la tarea interrumpida "
+                               "quedaron intactos\n  [OK] Ambas tareas terminaron (");
+        drivers::serial::write_decimal(runtime.dispatches);
+        drivers::serial::write(" despachos)\n\n");
         drivers::serial::write(
             "MINIOS_PREEMPT_OK tasks=2 no_yield=1 registers=ok states=ok exited=2\n");
     } else {
         require(sequence == 8 && runtime.yields == 9 && runtime.blocks == 2 &&
                 runtime.preemptions == 0 && runtime.idle_waits > 0 && woke_from_idle);
+        drivers::serial::write("  [OK] 8 turnos alternados cediendo la CPU (");
+        drivers::serial::write_decimal(runtime.yields);
+        drivers::serial::write(" yields)\n  [OK] ");
+        drivers::serial::write_decimal(runtime.blocks);
+        drivers::serial::write(" bloqueos con su despertar; la CPU esperó en idle ");
+        drivers::serial::write_decimal(runtime.idle_waits);
+        drivers::serial::write(" veces\n  [OK] 0 preempciones: ninguna tarea fue expulsada\n\n");
         drivers::serial::write(
             "MINIOS_SCHED_COOP_OK tasks=2 turns=8 block=ok wake=ok idle=ok exited=2\n");
     }
