@@ -186,7 +186,15 @@ static LoaderStatus place_segments(const void* contents, uint64_t lowest, Kernel
         console_print(" bytes=");
         console_print_dec(view->byte_size);
         console_print(view->writable ? " w=1" : " w=0");
-        console_print(view->executable ? " x=1\n" : " x=0\n");
+        console_print(view->executable ? " x=1" : " x=0");
+        // Anotación legible de los permisos que recibirá el segmento.
+        if (view->executable) {
+            console_print("   (codigo)\n");
+        } else if (view->writable) {
+            console_print("   (datos y .bss)\n");
+        } else {
+            console_print("   (solo lectura)\n");
+        }
     }
     return kLoaderOk;
 }

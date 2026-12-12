@@ -370,7 +370,8 @@ LoaderStatus transfer_to_kernel(EfiSystemTable* table, EfiHandle image_handle,
         console_print_hex(kHhdmOffset + info_page);
         console_print(" entry=");
         console_print_hex(image->entry);
-        console_print("\n");
+        console_print("\n  Tablas de paginas y BootInfo listos: se sale de UEFI y se salta al "
+                      "kernel.\n");
 
         const EfiStatus exit_status = services->ExitBootServices(image_handle, map_key);
         if (exit_status == kEfiSuccess) {

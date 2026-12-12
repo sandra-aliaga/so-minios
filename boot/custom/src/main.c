@@ -34,7 +34,8 @@ const char* loader_status_text(LoaderStatus status) {
 
 EfiStatus efi_main(EfiHandle image_handle, EfiSystemTable* table) {
     console_init();
-    console_print("\nMINIOS_LOADER_START loader UEFI propio de MiniOS\n");
+    console_print("\n== Loader UEFI propio de MiniOS ==\n");
+    console_print("MINIOS_LOADER_START loader UEFI propio de MiniOS\n");
 
     KernelImage image;
     memset(&image, 0, sizeof(image));
@@ -51,7 +52,13 @@ EfiStatus efi_main(EfiHandle image_handle, EfiSystemTable* table) {
     console_print_dec(image.byte_size);
     console_print(" cero=");
     console_print_dec(image.zeroed_bytes);
-    console_print("\n");
+    console_print("\n  Kernel cargado: ");
+    console_print_dec(image.segment_count);
+    console_print(" segmentos, ");
+    console_print_dec(image.byte_size / 1024);
+    console_print(" KiB en memoria (");
+    console_print_dec(image.zeroed_bytes / 1024);
+    console_print(" KiB de .bss puestos en cero)\n");
 
     // Con exito no retorna: el kernel no vuelve al loader.
     status = transfer_to_kernel(table, image_handle, &image);

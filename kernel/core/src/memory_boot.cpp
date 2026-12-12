@@ -117,6 +117,37 @@ void verify_alias(std::uint64_t physical) {
         panic("Alias de imagen con permisos incoherentes");
     }
 }
+// Resumen legible del arranque con los valores ya verificados. Las líneas MINIOS_* anteriores
+// siguen siendo la evidencia que comprueban los scripts.
+void print_boot_summary(std::uint64_t reclaimed) {
+    using drivers::serial::write;
+    using drivers::serial::write_decimal;
+    const auto metrics = memory::physical_allocator().metrics();
+    write("\n  Arranque completado\n  [OK] Contrato BootInfo v1 validado (");
+    write_decimal(saved.count);
+    write(" regiones de memoria)\n  [OK] Interrupciones listas: GDT, IDT, TSS y PIC\n");
+    write("  [OK] Paginación propia activa: CR3=");
+    drivers::serial::write_hex(tables.root());
+    write(", páginas de 4 KiB, pila con página de guarda\n");
+    write("  [OK] Memoria del loader recuperada: ");
+    write_decimal(reclaimed);
+    write(" páginas (");
+    write_decimal(reclaimed * boot::kPageBytes / (1024 * 1024));
+    write(" MiB)\n  [OK] Asignador físico: ");
+    write_decimal(metrics.free_pages);
+    write(" páginas libres (");
+    write_decimal(metrics.free_pages * boot::kPageBytes / (1024 * 1024));
+    write(" MiB)\n\n");
+}
+
+// Encabezado de las pruebas que provocan una excepción del kernel a propósito.
+[[maybe_unused]] void print_fault_test_header(const char* what) {
+    drivers::serial::write("== Prueba: ");
+    drivers::serial::write(what);
+    drivers::serial::write(" ==\n  El kernel debe detectar la excepción, mostrar el diagnóstico y "
+                           "detenerse.\n");
+}
+
 [[noreturn]] void after_memory_switch() {
     using namespace drivers;
     const auto rsp = arch::x86_64::current_stack_pointer();
@@ -190,11 +221,15 @@ void verify_alias(std::uint64_t physical) {
         panic("Asignación física real inválida");
     }
     serial::write("MINIOS_PHYSICAL_ALLOCATOR_OK\n");
+    print_boot_summary(reclaimed);
 #if MINIOS_BOOT_TEST_MODE == 4
+    print_fault_test_header("acceso con selector inválido (#GP)");
     arch::x86_64::trigger_protection_fault();
 #elif MINIOS_BOOT_TEST_MODE == 5
+    print_fault_test_header("interrupción no enmascarable (NMI) por software");
     arch::x86_64::trigger_nmi_vector();
 #elif MINIOS_BOOT_TEST_MODE == 6
+    print_fault_test_header("lectura de la página 0, que no está mapeada (#PF)");
     arch::x86_64::trigger_unmapped_read();
     panic("La página cero no produjo un fallo");
 #endif
