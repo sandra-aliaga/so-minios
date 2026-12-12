@@ -78,6 +78,44 @@ esperando M1. Cualquier otra cosa llama a `panic` y no llega al marcador. task_a
 también llaman a `panic` si `lock_mutex` retornara sin que el otro libere su mutex, lo
 que demostraría que la espera no era real.
 
+### Salida legible para la demostración
+
+Además de los marcadores, la demo narra cada paso y explica el ciclo. Salida real en QEMU con
+el loader propio:
+
+```text
+== Demo: detección de interbloqueo (deadlock) ==
+  Dos tareas toman dos mutex en orden inverso; un monitor busca ciclos
+  en el grafo de espera.
+
+  t1 toma M1
+  t2 toma M2
+  Monitor: todavía no hay esperas, no hay ciclo
+  t1 pide M2 ... queda esperando
+  t2 pide M1 ... queda esperando
+  Monitor: busca ciclos en el grafo de espera
+MINIOS_DEADLOCK_CYCLE t2->M1->t1 t1->M2->t2
+
+  Interbloqueo detectado: ciclo de 2 tareas
+    t2 espera M1, que tiene t1
+    t1 espera M2, que tiene t2
+
+           espera M1
+      t2 ----------> t1
+       ^             |
+       +-------------+
+           espera M2
+
+  Ninguna puede avanzar. No hay recuperación: reiniciar la VM para repetir.
+
+MINIOS_DEADLOCK_OK detected=1 incomplete=0 cycle=2 tasks=2
+```
+
+`lock_mutex` no retorna cuando la tarea se bloquea, así que cada tarea imprime "pide ..."
+antes de llamarlo. El runtime de esta variante es cooperativo: imprimir no cambia el
+intercalado de las tareas. La explicación del ciclo usa los mismos datos de
+`DeadlockResult` que `MINIOS_DEADLOCK_CYCLE`.
+
 Tras el marcador, la demo llama a `halt_forever()`: desactiva interrupciones (`cli`)
 antes del bucle `hlt`, de modo que la VM queda detenida sin volver a ejecutar código.
 El runner termina el proceso QEMU tras detectar el marcador.
