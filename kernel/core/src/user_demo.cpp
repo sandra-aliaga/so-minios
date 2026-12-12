@@ -51,6 +51,13 @@ arch::x86_64::UserCallResult test_handler(const user::CallRequest& request) {
     }
     return {static_cast<std::uint64_t>(user::kUnsupportedCall), false};
 }
+// Fila legible de la tabla de fallos; se imprime solo después de verificar el fallo.
+void report_fault(const char* attempt, const char* exception) {
+    drivers::serial::write("  ");
+    drivers::serial::write(attempt);
+    drivers::serial::write(exception);
+    drivers::serial::write("\n");
+}
 void verify_fault(const char* entry, std::uint64_t vector, std::uint64_t error,
                   std::uint64_t address) {
     const auto result = arch::x86_64::run_user(entry_address(entry), kStackTop, test_handler);
@@ -75,6 +82,10 @@ void prepare_user_demo(arch::x86_64::PageTables& tables, std::uint64_t hhdm) {
 }
 
 [[noreturn]] void run_user_demo(const arch::x86_64::PageTables& tables) {
+    drivers::serial::write(
+        "\n== Demo: modo usuario y protección de memoria ==\n  Un programa en CPL 3 "
+        "llama al kernel con int 0x80 y luego intenta 7 accesos\n  prohibidos; "
+        "cada uno debe fallar sin tumbar al kernel.\n\n");
     const auto code = tables.translate(kCode);
     require(code.present && code.permissions.user && code.permissions.executable &&
             !code.permissions.writable);
@@ -94,16 +105,28 @@ void prepare_user_demo(arch::x86_64::PageTables& tables, std::uint64_t hhdm) {
         arch::x86_64::run_user(entry_address(user_demo_good), kStackTop, test_handler);
     require(returned.reason == arch::x86_64::UserExitReason::Stopped && returned.value == 1 &&
             returned.code_selector == arch::x86_64::kUserCodeSelector && calls == 3);
+    drivers::serial::write("  [OK] Llamadas int 0x80 desde CPL 3: registros y flags conservados, "
+                           "llamada desconocida rechazada\n");
     drivers::serial::write(
         "MINIOS_USER_CALL_OK cpl=3 registers=ok flags=ok unknown=ok returned=1\n");
+    drivers::serial::write("\n  El programa de usuario intenta...         Lo bloquea\n");
     verify_fault(user_probe_null, 14, 4, 0);
+    report_fault("leer la dirección 0 (puntero nulo)        ", "#PF fallo de página");
     verify_fault(user_probe_kernel, 14, 5, 0xffffffff80000000ULL);
+    report_fault("leer memoria del kernel                   ", "#PF página solo de supervisor");
     verify_fault(user_probe_write, 14, 7, kCode);
+    report_fault("escribir en su código (solo lectura)      ", "#PF protección de escritura");
     verify_fault(user_probe_execute, 14, 21, kStackTop - 16);
+    report_fault("ejecutar código en su pila                ", "#PF bit NX (no ejecutable)");
     verify_fault(user_probe_privileged, 13, 0, 0);
+    report_fault("ejecutar una instrucción privilegiada     ", "#GP protección general");
     verify_fault(user_probe_ud2, 6, 0, 0);
+    report_fault("ejecutar ud2 (instrucción inválida)       ", "#UD código de operación inválido");
     verify_fault(user_probe_bad_stack, 13, 0, 0);
+    report_fault("usar una pila inválida                    ", "#GP protección general");
     require(calls == 3);
+    drivers::serial::write("\n  [OK] Los 7 fallos se atraparon en modo usuario y el kernel sigue "
+                           "vivo\n\n");
     drivers::serial::write("MINIOS_USER_FAULT_OK null=ok supervisor=ok readonly=ok nx=ok "
                            "privileged=ok ud2=ok bad_stack=ok kernel_alive=1\n");
     arch::x86_64::halt_forever();
