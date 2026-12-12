@@ -4,6 +4,7 @@ import re
 import time
 
 PROMPT = "minios> "
+_ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*m")
 STEPS = (
     (
         b"help\r\n",
@@ -85,20 +86,21 @@ def advance(process, text, step, cursor):
     """Devuelve etapa/cursor; len(STEPS)+1 significa conversación terminada."""
     if step > len(STEPS):
         return step, cursor
+    clean = _ANSI_ESCAPE.sub("", text)
     if step == len(STEPS):
-        if "MINIOS_SHELL_OK" in text[cursor:]:
-            verify(step - 1, text[cursor:])
-            if PROMPT in text[cursor:]:
+        if "MINIOS_SHELL_OK" in clean[cursor:]:
+            verify(step - 1, clean[cursor:])
+            if PROMPT in clean[cursor:]:
                 raise RuntimeError("La shell volvió a pedir comandos después de exit")
-            return step + 1, len(text)
+            return step + 1, len(clean)
         return step, cursor
-    prompt = text.find(PROMPT, cursor)
+    prompt = clean.find(PROMPT, cursor)
     if prompt < 0:
         return step, cursor
     if step == 0:
-        if "MiniOS shell (CPL 3)" not in text[:prompt]:
+        if "MiniOS shell (CPL 3)" not in clean[:prompt]:
             raise RuntimeError("Falta el saludo de la shell de usuario")
     else:
-        verify(step - 1, text[cursor:prompt])
+        verify(step - 1, clean[cursor:prompt])
     send(process, STEPS[step][0])
     return step + 1, prompt + len(PROMPT)

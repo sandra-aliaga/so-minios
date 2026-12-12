@@ -1,8 +1,10 @@
 #include "shell_demo.hpp"
+#include "fetch_banner.hpp"
 #include <minios/arch/x86_64/cpu.hpp>
 #include <minios/arch/x86_64/paging.hpp>
 #include <minios/core/memory_boot.hpp>
 #include <minios/core/panic.hpp>
+#include <minios/debug/log.hpp>
 #include <minios/drivers/serial.hpp>
 #include <minios/fs/vfs.hpp>
 #include <minios/memory/physical.hpp>
@@ -60,6 +62,7 @@ drivers::serial::Transfer write_console(void*, const std::uint8_t* buffer, std::
     require(scheduler::initialize_runtime(true, 2));
     const auto thread = scheduler::create_user_task(created.id, 0, syscall::dispatch);
     require(thread.error == process::ProcessError::None);
+    print_fetch_banner("Consola interactiva (CPL 3)");
     scheduler::run_tasks();
     const auto runtime = scheduler::runtime_snapshot();
     const auto calls = syscall::get_metrics();
@@ -77,6 +80,7 @@ drivers::serial::Transfer write_console(void*, const std::uint8_t* buffer, std::
     const auto final = memory::physical_allocator().metrics();
     require(final.free_pages == baseline.free_pages &&
             final.allocated_pages == baseline.allocated_pages);
+    debug::write_ok("Sesión de shell CPL 3 cerrada sin fallos; memoria recuperada");
     drivers::serial::write("MINIOS_SHELL_OK cpl=3 exited=1 faults=0 reclaimed=ok\n");
     arch::x86_64::halt_forever();
 }

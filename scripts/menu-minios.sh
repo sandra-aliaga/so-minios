@@ -18,9 +18,9 @@ modes=(
     'context|Cambio de contexto|Dos tareas alternan turnos y conservan sus registros. Busca MINIOS_CONTEXT_OK.|MINIOS_CONTEXT_OK'
     'cooperative|Planificación cooperativa|Las tareas ceden el turno, se bloquean y despiertan. Busca MINIOS_SCHED_COOP_OK.|MINIOS_SCHED_COOP_OK'
     'preemptive|Preempción por temporizador|El temporizador interrumpe una tarea que no cede el turno. Busca MINIOS_PREEMPT_OK.|MINIOS_PREEMPT_OK'
-    'protection|Permisos de memoria|Observa el diagnóstico de un acceso contrario a los permisos de página.|[FATAL] Excepción temprana irrecuperable'
-    'nmi|Interrupción no enmascarable|Observa el diagnóstico de una NMI provocada por la prueba.|[FATAL] Excepción temprana irrecuperable'
-    'page_fault|Fallo de página|Observa el diagnóstico de un fallo de página provocado por la prueba.|[FATAL] Excepción temprana irrecuperable'
+    'protection|Permisos de memoria|Observa el diagnóstico de un acceso contrario a los permisos de página.|FATAL Excepción temprana irrecuperable'
+    'nmi|Interrupción no enmascarable|Observa el diagnóstico de una NMI provocada por la prueba.|FATAL Excepción temprana irrecuperable'
+    'page_fault|Fallo de página|Observa el diagnóstico de un fallo de página provocado por la prueba.|FATAL Excepción temprana irrecuperable'
 )
 
 while true; do
@@ -65,7 +65,9 @@ while true; do
             awk -v marker="$end_marker" '
                 {
                     print
-                    if (!shown && index($0, marker) == 1) {
+                    clean = $0
+                    gsub(/\033\[[0-9;]*m/, "", clean)
+                    if (!shown && index(clean, marker) == 1) {
                         print ""
                         print "Fin de la prueba. Pulsa Ctrl+C para volver al menú."
                         shown = 1

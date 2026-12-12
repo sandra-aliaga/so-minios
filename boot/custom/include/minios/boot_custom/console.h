@@ -8,6 +8,8 @@
 
 void console_init(void);
 void console_print(const char* text);
+// Emite un encabezado de sección con estilo ANSI clásico centralizado en console.c.
+void console_print_section(const char* title);
 void console_print_hex(uint64_t value);
 void console_print_dec(uint64_t value);
 

@@ -34,7 +34,7 @@ const char* loader_status_text(LoaderStatus status) {
 
 EfiStatus efi_main(EfiHandle image_handle, EfiSystemTable* table) {
     console_init();
-    console_print("\n== Loader UEFI propio de MiniOS ==\n");
+    console_print_section("Loader UEFI propio de MiniOS");
     console_print("MINIOS_LOADER_START loader UEFI propio de MiniOS\n");
 
     KernelImage image;

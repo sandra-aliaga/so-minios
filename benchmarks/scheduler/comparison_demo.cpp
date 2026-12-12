@@ -5,6 +5,8 @@
 #include <minios/arch/x86_64/cpu.hpp>
 #include <minios/arch/x86_64/interrupts.hpp>
 #include <minios/core/panic.hpp>
+#include <minios/debug/log.hpp>
+#include <minios/debug/style.hpp>
 #include <minios/drivers/serial.hpp>
 #include <minios/drivers/timer.hpp>
 #include <minios/scheduler/metrics.hpp>
@@ -237,7 +239,11 @@ void write_right(std::uint64_t value, std::size_t width) {
 // Como write_right, seguido de `*` si es el mejor valor de la columna.
 void write_number(std::uint64_t value, std::size_t width, bool best) {
     write_right(value, width);
-    drivers::serial::write(best ? " *" : "  ");
+    if (best) {
+        debug::write_styled(debug::style::kGreen, " *");
+    } else {
+        drivers::serial::write("  ");
+    }
 }
 
 // Celda "respuesta / turnaround" de 14 columnas para el detalle por tarea.
@@ -258,7 +264,7 @@ void print_summary(const PolicyRun* runs, std::size_t count) {
             runs[i].total_turnaround < best_turnaround ? runs[i].total_turnaround : best_turnaround;
     }
 
-    drivers::serial::write("\n  Resultado (en ticks; 1 tick = 10 ms)\n");
+    debug::write_subsection("Resultado (en ticks; 1 tick = 10 ms)");
     drivers::serial::write(
         "  Respuesta: hasta que la tarea corre por primera vez. Turnaround: hasta "
         "que termina.\n\n");
@@ -280,10 +286,12 @@ void print_summary(const PolicyRun* runs, std::size_t count) {
         }
         drivers::serial::write("\n");
     }
-    drivers::serial::write("\n  * = menor valor de la columna (mejor).\n\n");
+    drivers::serial::write("\n  ");
+    debug::write_styled(debug::style::kGreen, "*");
+    drivers::serial::write(" = menor valor de la columna (mejor).\n");
 
     // Detalle por tarea: muestra a quién perjudica cada política.
-    drivers::serial::write("  Por tarea (respuesta / turnaround)\n");
+    debug::write_subsection("Por tarea (respuesta / turnaround)");
     drivers::serial::write("                    T0 (larga)    T1 (corta)    T2 (corta)\n");
     for (std::size_t i = 0; i < count; ++i) {
         const auto& run = runs[i];
@@ -294,20 +302,20 @@ void print_summary(const PolicyRun* runs, std::size_t count) {
         }
         drivers::serial::write("\n");
     }
-    drivers::serial::write("\n  Conclusiones\n");
-    drivers::serial::write(
-        "  - FCFS no expulsa: T1 y T2 esperan a que termine T0 (efecto convoy).\n");
-    drivers::serial::write(
-        "  - Round Robin reparte la CPU por quantum: responde antes y las tareas\n"
-        "    cortas terminan antes que la larga.\n\n");
+    debug::write_subsection("Conclusiones");
+    debug::write_ok("FCFS no expulsa: T1 y T2 esperan a que termine T0 (efecto convoy)");
+    debug::write_ok("Round Robin reparte la CPU por quantum: responde antes y las tareas cortas "
+                    "terminan antes que la larga");
+    debug::write_ok("Lottery aplica preempción por quantum con semilla fija reproducible");
+    drivers::serial::write("\n");
 }
 
 } // namespace
 
 [[noreturn]] void run_scheduler_comparison_demo() {
     // El encabezado sale antes de medir; cada corrida reinicia el temporizador.
-    drivers::serial::write("\n== Demo: comparación de planificadores (FCFS, Round Robin, Lottery) "
-                           "==\n  Las tres políticas ejecutan la misma carga: T0 = ");
+    debug::write_section("Demo: comparación de planificadores (FCFS, Round Robin, Lottery)");
+    drivers::serial::write("  Las tres políticas ejecutan la misma carga: T0 = ");
     drivers::serial::write_decimal(kBurstTicks[0]);
     drivers::serial::write(" ticks de CPU, T1 = ");
     drivers::serial::write_decimal(kBurstTicks[1]);

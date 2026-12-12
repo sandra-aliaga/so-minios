@@ -60,7 +60,7 @@ void initialize_boot_diagnostics() {
 extern "C" [[noreturn]] void kernel_entry(const minios::boot::BootInfo* info) {
     using namespace minios;
     core::initialize_boot_diagnostics();
-    drivers::serial::write("\n== Kernel MiniOS ==\n");
+    debug::write_section("Kernel MiniOS");
     if (const auto* error = arch::x86_64::validate_entry_cpu()) {
         reject_boot(error);
     }
@@ -114,9 +114,9 @@ extern "C" [[noreturn]] void kernel_entry(const minios::boot::BootInfo* info) {
 namespace minios::core {
 [[noreturn]] void run_timer_demo() {
     using namespace minios;
+    debug::write_section("Demo: temporizador PIT");
     drivers::serial::write(
-        "== Demo: temporizador PIT ==\n  El PIT interrumpe 100 veces por segundo; "
-        "se cuentan 10 ticks y se detiene.\n\n");
+        "  El PIT interrumpe 100 veces por segundo; se cuentan 10 ticks y se detiene.\n\n");
     if (!drivers::timer::initialize(100, observe_tick)) {
         core::panic("No se pudo inicializar el temporizador");
     }
@@ -136,8 +136,8 @@ namespace minios::core {
     if (stopped.running || stopped.ticks != state.ticks) {
         core::panic("El temporizador no se detuvo correctamente");
     }
-    drivers::serial::write("  [OK] Registros y flags intactos tras cada interrupción\n");
-    drivers::serial::write("  [OK] ");
+    debug::write_ok("Registros y flags intactos tras cada interrupción");
+    debug::write_ok_prefix();
     drivers::serial::write_decimal(state.ticks);
     drivers::serial::write(" ticks a 100 Hz (");
     drivers::serial::write_decimal(state.ticks * 10);

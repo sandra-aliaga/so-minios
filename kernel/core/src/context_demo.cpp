@@ -2,6 +2,7 @@
 #include <minios/arch/x86_64/cpu.hpp>
 #include <minios/arch/x86_64/paging.hpp>
 #include <minios/core/panic.hpp>
+#include <minios/debug/log.hpp>
 #include <minios/drivers/serial.hpp>
 
 #include "context_demo.hpp"
@@ -90,8 +91,9 @@ void verify_canaries() {
 } // namespace
 
 [[noreturn]] void run_context_demo() {
-    drivers::serial::write("\n== Demo: cambio de contexto ==\n  Dos tareas, cada una con su pila, "
-                           "alternan turnos guardando y restaurando sus registros.\n\n");
+    debug::write_section("Demo: cambio de contexto");
+    drivers::serial::write("  Dos tareas, cada una con su pila, alternan turnos guardando y "
+                           "restaurando sus registros.\n\n");
     for (unsigned i = 0; i < 2; ++i) {
         stacks[i].lower[0] = stacks[i].lower[1] = kCanary;
         stacks[i].upper[0] = stacks[i].upper[1] = kCanary;
@@ -120,9 +122,10 @@ void verify_canaries() {
     if (dispatches != 18 || turn_sequence != 16) {
         panic("Conteos de contextos incoherentes");
     }
-    drivers::serial::write("  [OK] 2 tareas alternaron 16 turnos con 18 cambios de contexto\n"
-                           "  [OK] Registros y flags (IF=0, DF=0) intactos en cada regreso\n"
-                           "  [OK] Canarios de pila intactos y ambas tareas terminaron\n\n");
+    debug::write_ok("2 tareas alternaron 16 turnos con 18 cambios de contexto");
+    debug::write_ok("Registros y flags (IF=0, DF=0) intactos en cada regreso");
+    debug::write_ok("Canarios de pila intactos y ambas tareas terminaron");
+    drivers::serial::write("\n");
     drivers::serial::write("MINIOS_CONTEXT_OK tasks=2 turns=16 dispatches=18 registers=ok "
                            "if=0 df=0 stack=ok returned=2\n");
     arch::x86_64::halt_forever();
