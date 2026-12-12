@@ -2,6 +2,9 @@
 #include <minios/user/calls.hpp>
 namespace {
 using namespace minios;
+// Saludo y prompt en color ANSI clásico; la entrada del usuario mantiene el color por defecto.
+constexpr const char* kGreeting = "\x1b[1;36mMiniOS shell (CPL 3)\x1b[0m\r\n";
+constexpr const char* kPrompt = "\x1b[32mminios>\x1b[0m ";
 void write_bytes(const char* text, std::size_t bytes) {
     while (bytes != 0) {
         const auto count = bytes > user::kMaxTransfer ? user::kMaxTransfer : bytes;
@@ -206,9 +209,9 @@ void execute(const shell::Command& command) {
 }
 } // namespace
 extern "C" void shell_main() {
-    put("MiniOS shell (CPL 3)\r\n");
+    put(kGreeting);
     minios::shell::LineEditor editor{};
-    put("minios> ");
+    put(kPrompt);
     for (;;) {
         std::uint8_t character = 0;
         const auto read = minios::user::read(&character, 1);
@@ -233,7 +236,7 @@ extern "C" void shell_main() {
                 execute(minios::shell::parse_line(editor.text, editor.length));
             }
             editor.reset_line();
-            put("minios> ");
+            put(kPrompt);
         }
     }
 }

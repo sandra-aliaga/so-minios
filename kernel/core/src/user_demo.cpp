@@ -1,6 +1,7 @@
 #include <minios/arch/x86_64/cpu.hpp>
 #include <minios/arch/x86_64/user_mode.hpp>
 #include <minios/core/panic.hpp>
+#include <minios/debug/log.hpp>
 #include <minios/drivers/serial.hpp>
 #include <minios/memory/physical.hpp>
 
@@ -82,10 +83,10 @@ void prepare_user_demo(arch::x86_64::PageTables& tables, std::uint64_t hhdm) {
 }
 
 [[noreturn]] void run_user_demo(const arch::x86_64::PageTables& tables) {
-    drivers::serial::write(
-        "\n== Demo: modo usuario y protección de memoria ==\n  Un programa en CPL 3 "
-        "llama al kernel con int 0x80 y luego intenta 7 accesos\n  prohibidos; "
-        "cada uno debe fallar sin tumbar al kernel.\n\n");
+    debug::write_section("Demo: modo usuario y protección de memoria");
+    drivers::serial::write("  Un programa en CPL 3 llama al kernel con int 0x80 y luego intenta "
+                           "7 accesos\n  prohibidos; cada uno debe fallar sin tumbar al "
+                           "kernel.\n\n");
     const auto code = tables.translate(kCode);
     require(code.present && code.permissions.user && code.permissions.executable &&
             !code.permissions.writable);
@@ -105,11 +106,11 @@ void prepare_user_demo(arch::x86_64::PageTables& tables, std::uint64_t hhdm) {
         arch::x86_64::run_user(entry_address(user_demo_good), kStackTop, test_handler);
     require(returned.reason == arch::x86_64::UserExitReason::Stopped && returned.value == 1 &&
             returned.code_selector == arch::x86_64::kUserCodeSelector && calls == 3);
-    drivers::serial::write("  [OK] Llamadas int 0x80 desde CPL 3: registros y flags conservados, "
-                           "llamada desconocida rechazada\n");
+    debug::write_ok("Llamadas int 0x80 desde CPL 3: registros y flags conservados, llamada "
+                    "desconocida rechazada");
     drivers::serial::write(
         "MINIOS_USER_CALL_OK cpl=3 registers=ok flags=ok unknown=ok returned=1\n");
-    drivers::serial::write("\n  El programa de usuario intenta...         Lo bloquea\n");
+    debug::write_subsection("El programa de usuario intenta...         Lo bloquea");
     verify_fault(user_probe_null, 14, 4, 0);
     report_fault("leer la dirección 0 (puntero nulo)        ", "#PF fallo de página");
     verify_fault(user_probe_kernel, 14, 5, 0xffffffff80000000ULL);
@@ -125,8 +126,9 @@ void prepare_user_demo(arch::x86_64::PageTables& tables, std::uint64_t hhdm) {
     verify_fault(user_probe_bad_stack, 13, 0, 0);
     report_fault("usar una pila inválida                    ", "#GP protección general");
     require(calls == 3);
-    drivers::serial::write("\n  [OK] Los 7 fallos se atraparon en modo usuario y el kernel sigue "
-                           "vivo\n\n");
+    drivers::serial::write("\n");
+    debug::write_ok("Los 7 fallos se atraparon en modo usuario y el kernel sigue vivo");
+    drivers::serial::write("\n");
     drivers::serial::write("MINIOS_USER_FAULT_OK null=ok supervisor=ok readonly=ok nx=ok "
                            "privileged=ok ud2=ok bad_stack=ok kernel_alive=1\n");
     arch::x86_64::halt_forever();

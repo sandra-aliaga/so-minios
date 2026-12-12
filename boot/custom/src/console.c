@@ -37,6 +37,15 @@ void console_print(const char* text) {
     }
 }
 
+void console_print_section(const char* title) {
+    if (title == 0) {
+        return;
+    }
+    console_print("\n\x1b[1;36m");
+    console_print(title);
+    console_print("\x1b[0m\n");
+}
+
 void console_print_hex(uint64_t value) {
     char digits[17];
     digits[16] = '\0';

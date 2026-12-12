@@ -1,5 +1,6 @@
 #include <minios/arch/x86_64/cpu.hpp>
 #include <minios/core/panic.hpp>
+#include <minios/debug/log.hpp>
 #include <minios/drivers/serial.hpp>
 #include <minios/monitor/snapshot.hpp>
 
@@ -63,7 +64,8 @@ void write_cell(const char* text, std::size_t width) {
 }
 // Resume las ocho instantáneas en una tabla: estado de cada tarea y páginas libres.
 void print_timeline(const char* const* phases) {
-    drivers::serial::write("\n  Resumen de las instantáneas\n  Fase        t");
+    debug::write_subsection("Resumen de las instantáneas");
+    drivers::serial::write("  Fase        t");
     drivers::serial::write_decimal(ids[0].value);
     drivers::serial::write("           t");
     drivers::serial::write_decimal(ids[1].value);
@@ -79,16 +81,20 @@ void print_timeline(const char* const* phases) {
         drivers::serial::write("\n");
     }
     drivers::serial::write("  (\"-\" = tarea no incluida en esa instantánea o ya terminada)\n\n");
+    debug::write_ok("8 instantáneas capturadas a lo largo del ciclo de vida de dos tareas");
+    debug::write_ok("Bloqueo, despertar, espera temporizada y contabilidad de páginas verificados");
+    debug::write_ok("Consultas inválidas y fallos de salida manejados sin pánico");
+    drivers::serial::write("\n");
 }
 bool serial_output(void*, const char* text) { return drivers::serial::try_write(text); }
 bool unavailable_output(void*, const char*) { return false; }
 } // namespace
 [[noreturn]] void run_observation_demo() {
     using process::ThreadState;
-    drivers::serial::write(
-        "\n== Demo: monitor de tareas ==\n  Se toman 8 instantáneas mientras dos "
-        "tareas pasan por lista, corriendo,\n  bloqueada y terminada; también se "
-        "reserva y libera una página.\n\n");
+    debug::write_section("Demo: monitor de tareas");
+    drivers::serial::write("  Se toman 8 instantáneas mientras dos tareas pasan por lista, "
+                           "corriendo,\n  bloqueada y terminada; también se reserva y libera una "
+                           "página.\n\n");
     require(scheduler::initialize_runtime(false, 2));
     collect(0, 0);
     const auto page = memory::physical_allocator().allocate();

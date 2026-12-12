@@ -8,7 +8,7 @@ Proporcionar el soporte de registro y depuración de MiniOS.
 
 ## Responsabilidades
 
-Una interfaz pequeña de registro con niveles de severidad y destinos de salida reemplazables.
+Una interfaz pequeña de registro con niveles de severidad, destinos de salida reemplazables y helpers de formato ANSI clásico para la salida diagnóstica del kernel.
 
 ## Fuera de su alcance
 
@@ -16,7 +16,14 @@ Consultas del monitor educativo, control del planificador, implementación de te
 
 ## API pública
 
-`include/minios/debug/log.hpp` declara niveles e interfaz de registro. set_sink instala una función de salida; core conecta COM1 durante el arranque.
+- `include/minios/debug/style.hpp` centraliza en `minios::debug::style` los códigos ANSI clásicos de terminal (`kReset`, `kBold`, `kDim`, `kRed`, `kGreen`, `kYellow`, `kBlue`, `kCyan`, `kBoldRed`, `kBoldGreen`, `kBoldYellow`, `kBoldBlue`, `kBoldCyan`) para evitar literales de escape dispersos en otros módulos del kernel.
+- `include/minios/debug/log.hpp` declara `LogLevel`, `LogSink`, `set_sink` y `log`, además de los helpers modulares sobre el destino activo:
+  - `write_styled(ansi_code, text)`: emite texto con un código de `style.hpp` y restablece el color con `kReset`.
+  - `write_section(title)` y `write_subsection(title)`: emiten encabezados principales en cian negrita y subsecciones en negrita.
+  - `write_ok_prefix()` y `write_ok(message)`: emiten la etiqueta `OK` en verde clásico sin corchetes.
+  - `log(level, message)`: antepone el nivel de severidad coloreado sin corchetes (`INFO`, `WARN`, `ERROR`, `FATAL`, etc.).
+
+`core` conecta COM1 mediante `set_sink` durante el arranque. Los marcadores de prueba `MINIOS_*` y las líneas de contrato se emiten sin estilo ANSI para mantener coincidencia exacta en los scripts de verificación.
 
 ## Dependencias
 

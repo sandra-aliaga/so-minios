@@ -3,6 +3,8 @@
 #include <minios/arch/x86_64/cpu.hpp>
 #include <minios/core/panic.hpp>
 #include <minios/deadlock/detector.hpp>
+#include <minios/debug/log.hpp>
+#include <minios/debug/style.hpp>
 #include <minios/drivers/serial.hpp>
 #include <minios/scheduler/runtime.hpp>
 #include <minios/sync/mutex.hpp>
@@ -89,7 +91,9 @@ void print_cycle(const deadlock::DeadlockResult& result) {
 
 // Explica cada arco del ciclo en lenguaje natural, con los mismos datos que print_cycle.
 void explain_cycle(const deadlock::DeadlockResult& result) {
-    drivers::serial::write("\n  Interbloqueo detectado: ciclo de ");
+    drivers::serial::write("\n  ");
+    debug::write_styled(debug::style::kBoldYellow, "Interbloqueo detectado");
+    drivers::serial::write(": ciclo de ");
     drivers::serial::write_decimal(result.cycle_length);
     drivers::serial::write(" tareas\n");
     for (std::size_t i = 0; i < result.cycle_length; ++i) {
@@ -153,8 +157,8 @@ void monitor(void*) {
     require(r.error == sync::MutexError::None);
     g_m2 = r.id;
 
+    debug::write_section("Demo: detección de interbloqueo (deadlock)");
     drivers::serial::write(
-        "\n== Demo: detección de interbloqueo (deadlock) ==\n"
         "  Dos tareas toman dos mutex en orden inverso; un monitor busca ciclos\n"
         "  en el grafo de espera.\n\n");
 

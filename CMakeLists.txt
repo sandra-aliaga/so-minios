@@ -63,6 +63,18 @@ add_custom_target(bootloader-foundation
 add_custom_target(user-foundation
     COMMAND ${CMAKE_COMMAND} -E echo "ABI de usuario y programas sin implementar")
 
+# Genera el encabezado de artefactos de fetch desde fetch/*.txt antes de compilar el kernel.
+set(fetch_assets_dir "${CMAKE_CURRENT_BINARY_DIR}/generated")
+set(fetch_assets_header "${fetch_assets_dir}/minios_fetch_assets.hpp")
+file(GLOB fetch_asset_files CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/fetch/*.txt")
+add_custom_command(OUTPUT "${fetch_assets_header}"
+    COMMAND python3 "${CMAKE_CURRENT_SOURCE_DIR}/scripts/generate-fetch.py"
+        --fetch-dir "${CMAKE_CURRENT_SOURCE_DIR}/fetch"
+        --output "${fetch_assets_header}"
+    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/scripts/generate-fetch.py" ${fetch_asset_files}
+    VERBATIM)
+add_custom_target(fetch_assets_header DEPENDS "${fetch_assets_header}")
+
 # El compilador nativo x86-64 emite el ELF freestanding; no enlaza libc/libstdc++.
 set(kernel_sources
     kernel/arch/x86_64/src/boot/entry.S
@@ -128,6 +140,11 @@ foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fau
         set(test_mode 17)
     endif()
     add_executable(kernel_${mode} ${kernel_sources})
+    if(mode STREQUAL "normal")
+        target_sources(kernel_${mode} PRIVATE kernel/core/src/fetch_banner.cpp)
+        target_include_directories(kernel_${mode} PRIVATE "${fetch_assets_dir}")
+        add_dependencies(kernel_${mode} fetch_assets_header)
+    endif()
     if(mode STREQUAL "context")
         target_sources(kernel_${mode} PRIVATE kernel/core/src/context_demo.cpp
             kernel/arch/x86_64/src/cpu/verify_context.S)
@@ -162,10 +179,13 @@ foreach(mode IN ITEMS normal bad_magic bad_map exception protection nmi page_fau
         set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/user-shell-image.S" PROPERTIES
             OBJECT_DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/user-shell.bin")
         target_sources(kernel_${mode} PRIVATE kernel/core/src/shell_demo.cpp
+            kernel/core/src/fetch_banner.cpp
             "${CMAKE_CURRENT_BINARY_DIR}/user-shell-image.S" kernel/syscall/src/dispatch.cpp
             kernel/process/src/process.cpp kernel/scheduler/src/scheduler.cpp
             kernel/scheduler/src/runtime.cpp kernel/scheduler/src/policies/round_robin.cpp
             kernel/scheduler/src/policies/fcfs.cpp kernel/scheduler/src/policies/lottery.cpp)
+        target_include_directories(kernel_${mode} PRIVATE "${fetch_assets_dir}")
+        add_dependencies(kernel_${mode} fetch_assets_header)
     endif()
     if(mode STREQUAL "sync")
         target_sources(kernel_${mode} PRIVATE benchmarks/synchronization/contention_demo.cpp
@@ -228,7 +248,13 @@ add_test(NAME page_tables COMMAND paging_tests)
 
 # Cada suite host nueva debe añadirse a este objetivo antes de ejecutar CTest.
 add_custom_target(host_checks DEPENDS
-    contract_checks boot_validation_tests physical_tests paging_tests)
+    contract_checks fetch_assets_header boot_validation_tests physical_tests paging_tests)
+
+add_executable(debug_log_style_tests tests/debug/log_style.cpp kernel/debug/src/log.cpp)
+target_link_libraries(debug_log_style_tests PRIVATE minios_contracts)
+target_compile_options(debug_log_style_tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
+add_test(NAME debug_log_style COMMAND debug_log_style_tests)
+add_dependencies(host_checks debug_log_style_tests)
 
 add_executable(process_lifecycle_tests
     tests/scheduler/process_lifecycle.cpp

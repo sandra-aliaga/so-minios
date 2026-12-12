@@ -3,6 +3,7 @@
 #include <minios/arch/x86_64/paging.hpp>
 #include <minios/core/memory_boot.hpp>
 #include <minios/core/panic.hpp>
+#include <minios/debug/log.hpp>
 #include <minios/drivers/serial.hpp>
 #include <minios/memory/physical.hpp>
 #include <minios/scheduler/runtime.hpp>
@@ -52,10 +53,10 @@ arch::x86_64::UserCallResult handler(const user::CallRequest& request) {
 }
 } // namespace
 [[noreturn]] void run_thread_demo() {
-    drivers::serial::write(
-        "\n== Demo: procesos e hilos de usuario ==\n  Un proceso con dos hilos CPL 3 "
-        "comparte memoria; otro proceso queda aislado.\n  El primer hilo falla a "
-        "propósito para mostrar que el fallo es local.\n\n");
+    debug::write_section("Demo: procesos e hilos de usuario");
+    drivers::serial::write("  Un proceso con dos hilos CPL 3 comparte memoria; otro proceso "
+                           "queda aislado.\n  El primer hilo falla a propósito para mostrar que "
+                           "el fallo es local.\n\n");
     const auto baseline = memory::physical_allocator().metrics();
     const auto kernel_root = arch::x86_64::current_page_root();
     const memory::UserMemory provider{
@@ -108,14 +109,15 @@ arch::x86_64::UserCallResult handler(const user::CallRequest& request) {
     require(final.free_pages == baseline.free_pages &&
             final.allocated_pages == baseline.allocated_pages &&
             process::get_process_metrics().process_count == 0);
-    drivers::serial::write(
-        "  [OK] 2 hilos del mismo proceso compartieron datos, cada uno con su pila\n"
-        "  [OK] El otro proceso tiene sus propias tablas y páginas: no vio esos "
-        "datos\n  [OK] El temporizador alternó los hilos: ");
+    debug::write_ok("2 hilos del mismo proceso compartieron datos, cada uno con su pila");
+    debug::write_ok("El otro proceso tiene sus propias tablas y páginas: no vio esos datos");
+    debug::write_ok_prefix();
+    drivers::serial::write("El temporizador alternó los hilos: ");
     drivers::serial::write_decimal(execution.preemptions);
-    drivers::serial::write(" preempciones\n  [OK] El primer hilo falló y el segundo terminó igual "
-                           "(fallo local)\n  [OK] Al terminar, todas las páginas volvieron al "
-                           "asignador\n\n");
+    drivers::serial::write(" preempciones\n");
+    debug::write_ok("El primer hilo falló y el segundo terminó igual (fallo local)");
+    debug::write_ok("Al terminar, todas las páginas volvieron al asignador");
+    drivers::serial::write("\n");
     drivers::serial::write(
         "MINIOS_USER_THREADS_OK processes=2 threads=2 cpl=3 shared=ok isolated=ok stacks=ok "
         "preempt=ok fault=local lifetime=ok reclaimed=ok\n");

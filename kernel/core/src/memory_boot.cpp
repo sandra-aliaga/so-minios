@@ -4,9 +4,14 @@
 #include <minios/core/boot.hpp>
 #include <minios/core/memory_boot.hpp>
 #include <minios/core/panic.hpp>
+#include <minios/debug/log.hpp>
+#include <minios/debug/style.hpp>
 #include <minios/drivers/serial.hpp>
 #include <minios/memory/physical.hpp>
 
+#if MINIOS_BOOT_TEST_MODE == 0
+#include "fetch_banner.hpp"
+#endif
 #if MINIOS_BOOT_TEST_MODE == 7
 #include "context_demo.hpp"
 #endif
@@ -123,17 +128,24 @@ void print_boot_summary(std::uint64_t reclaimed) {
     using drivers::serial::write;
     using drivers::serial::write_decimal;
     const auto metrics = memory::physical_allocator().metrics();
-    write("\n  Arranque completado\n  [OK] Contrato BootInfo v1 validado (");
+    debug::write_subsection("Arranque completado");
+    debug::write_ok_prefix();
+    write("Contrato BootInfo v1 validado (");
     write_decimal(saved.count);
-    write(" regiones de memoria)\n  [OK] Interrupciones listas: GDT, IDT, TSS y PIC\n");
-    write("  [OK] Paginación propia activa: CR3=");
+    write(" regiones de memoria)\n");
+    debug::write_ok("Interrupciones listas: GDT, IDT, TSS y PIC");
+    debug::write_ok_prefix();
+    write("Paginación propia activa: CR3=");
     drivers::serial::write_hex(tables.root());
     write(", páginas de 4 KiB, pila con página de guarda\n");
-    write("  [OK] Memoria del loader recuperada: ");
+    debug::write_ok_prefix();
+    write("Memoria del loader recuperada: ");
     write_decimal(reclaimed);
     write(" páginas (");
     write_decimal(reclaimed * boot::kPageBytes / (1024 * 1024));
-    write(" MiB)\n  [OK] Asignador físico: ");
+    write(" MiB)\n");
+    debug::write_ok_prefix();
+    write("Asignador físico: ");
     write_decimal(metrics.free_pages);
     write(" páginas libres (");
     write_decimal(metrics.free_pages * boot::kPageBytes / (1024 * 1024));
@@ -142,10 +154,11 @@ void print_boot_summary(std::uint64_t reclaimed) {
 
 // Encabezado de las pruebas que provocan una excepción del kernel a propósito.
 [[maybe_unused]] void print_fault_test_header(const char* what) {
-    drivers::serial::write("== Prueba: ");
-    drivers::serial::write(what);
-    drivers::serial::write(" ==\n  El kernel debe detectar la excepción, mostrar el diagnóstico y "
-                           "detenerse.\n");
+    drivers::serial::write("\n");
+    debug::write_styled(debug::style::kBoldYellow, "Prueba: ");
+    debug::write_styled(debug::style::kBoldYellow, what);
+    drivers::serial::write(
+        "\n  El kernel debe detectar la excepción, mostrar el diagnóstico y detenerse.\n");
 }
 
 [[noreturn]] void after_memory_switch() {
@@ -233,6 +246,9 @@ void print_boot_summary(std::uint64_t reclaimed) {
     arch::x86_64::trigger_unmapped_read();
     panic("La página cero no produjo un fallo");
 #endif
+#if MINIOS_BOOT_TEST_MODE == 0
+#include "fetch_banner.hpp"
+#endif
 #if MINIOS_BOOT_TEST_MODE == 7
     run_context_demo();
 #elif MINIOS_BOOT_TEST_MODE == 8 || MINIOS_BOOT_TEST_MODE == 9
@@ -254,6 +270,9 @@ void print_boot_summary(std::uint64_t reclaimed) {
 #elif MINIOS_BOOT_TEST_MODE == 17
     benchmarks::run_scheduler_comparison_demo();
 #else
+#if MINIOS_BOOT_TEST_MODE == 0
+    print_fetch_banner("Arranque estándar");
+#endif
     run_timer_demo();
 #endif
 }
