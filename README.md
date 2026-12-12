@@ -6,7 +6,7 @@ Su filosofía educativa sigue a xv6: subsistemas pequeños, fronteras explícita
 
 ## Estado actual
 
-**Base actual: arranque, memoria propia y tareas de kernel con Round Robin.** A1/A2 y B1/J1 aportan ELF/Limine, BootInfo, COM1, GDT/IDT/TSS, PIT y memoria propia. B2/B3 y A3 están integrados; J2 conecta estados, contextos y selección RR en dos variantes de prueba: cooperación con bloqueo/despertar e idle, y preempción de una tarea sin `yield`. Son tareas de kernel en una CPU, con pilas estáticas y espacio de direcciones compartido. A4 añade una demo CPL 3 con llamadas `int 0x80` y fallos de usuario recuperados; B5 añade PCB y threads CPL 3 con memoria compartida y pilas propias en una variante nueva. B6 integra seis servicios mínimos por int 0x80; A5 integra una shell C++ CPL 3 en PR #37. A6 implementa un perfil VFS/RAMFS para revisión, con aceptación B7 pendiente; consultar [A6_RUNBOOK.md](docs/kernel/A6_RUNBOOK.md). D0/D1 aportan el loader propio y la carga del ELF; D2/D3 deben completar y validar la transferencia al kernel. Consultar [A5_RUNBOOK.md](docs/kernel/A5_RUNBOOK.md). Consultar [B6_RUNBOOK.md](docs/kernel/B6_RUNBOOK.md). Consultar [B5_RUNBOOK.md](docs/kernel/B5_RUNBOOK.md). Consultar [A4_RUNBOOK.md](docs/kernel/A4_RUNBOOK.md), [J2_RUNBOOK.md](docs/boot/J2_RUNBOOK.md), [A3_RUNBOOK.md](docs/boot/A3_RUNBOOK.md), [J1_RUNBOOK.md](docs/boot/J1_RUNBOOK.md) y [CURRENT_STATE.md](docs/CURRENT_STATE.md).
+**Base actual: arranque, memoria propia y tareas de kernel con Round Robin.** A1/A2 y B1/J1 aportan ELF/Limine, BootInfo, COM1, GDT/IDT/TSS, PIT y memoria propia. B2/B3 y A3 están integrados; J2 conecta estados, contextos y selección RR en dos variantes de prueba: cooperación con bloqueo/despertar e idle, y preempción de una tarea sin `yield`. Son tareas de kernel en una CPU, con pilas estáticas y espacio de direcciones compartido. A4 añade una demo CPL 3 con llamadas `int 0x80` y fallos de usuario recuperados; B5 añade PCB y threads CPL 3 con memoria compartida y pilas propias en una variante nueva. B6 integra seis servicios mínimos por int 0x80; A5 integra una shell C++ CPL 3 en PR #37. A6 implementa un perfil VFS/RAMFS para revisión, con aceptación B7 pendiente; consultar [A6_RUNBOOK.md](docs/kernel/A6_RUNBOOK.md). D0–D3 integran el bootloader UEFI propio, que carga el ELF y transfiere el control al kernel. Consultar [A5_RUNBOOK.md](docs/kernel/A5_RUNBOOK.md). Consultar [B6_RUNBOOK.md](docs/kernel/B6_RUNBOOK.md). Consultar [B5_RUNBOOK.md](docs/kernel/B5_RUNBOOK.md). Consultar [A4_RUNBOOK.md](docs/kernel/A4_RUNBOOK.md), [J2_RUNBOOK.md](docs/boot/J2_RUNBOOK.md), [A3_RUNBOOK.md](docs/boot/A3_RUNBOOK.md), [J1_RUNBOOK.md](docs/boot/J1_RUNBOOK.md) y [CURRENT_STATE.md](docs/CURRENT_STATE.md).
 
 ## Arquitectura
 
@@ -63,29 +63,41 @@ El [árbol completo del repositorio](docs/REPOSITORY_TREE.md) incluye los archiv
 
 Cada integrante prepara sus herramientas siguiendo [docs/SETUP.md](docs/SETUP.md): Ubuntu, Arch Linux o Windows mediante WSL2, instalación de herramientas, activación de hooks y primera comprobación del clon. La guía distingue las comprobaciones actuales de las dependencias de arranque pendientes.
 
-## Comprobaciones locales y futura ejecución
+## Probar MiniOS con el wizard
 
-La validación inicial usa CMake, Make y un compilador C++17 local para compilar cada header público por separado en modo freestanding y comprobar propiedades del ABI de arranque. `make check` comprueba contratos y lógica host; el kernel se enlaza por separado con `make kernel` y sus flags freestanding. Requiere un equipo x86-64 con GCC o Clang. El formato y el análisis también requieren `clang-format`, `clang-tidy` y `ruff` para los dos scripts de Python; estos necesitan Python 3.
-
-```sh
-make check
-make format
-make format-check
-make lint
-make kernel
-make test
-```
-
-`make format` modifica el formato de los archivos fuente. `make format-check` comprueba sin modificarlos. `make check` incluye aserciones de layout y trece suites host de validación, memoria, procesos, Round Robin, recursos/contextos de tareas, ABI de usuario y monitor. `make kernel` genera y valida el ELF; `make test` añade los quince recorridos reales de QEMU. `make lint` analiza los scripts y las unidades de la base de compilación.
+Con el [entorno instalado](docs/SETUP.md), ejecuta esto desde la raíz del repositorio:
 
 ```sh
-make image
-make run
-make debug
-make run-shell
+bash scripts/menu-minios.sh
 ```
 
-Estos comandos preparan la carpeta EFI, ejecutan QEMU o lo dejan pausado para GDB. Limine 12.9.3 y su protocolo están fijados; consultar el runbook para firmware, logs y límites. El arranque del loader UEFI propio sigue pendiente. ADR-010 concreta la ABI de prueba; B5/B6 aportan procesos y servicios mínimos de usuario. Consulta la [planificación](docs/planning.md).
+El wizard es el punto de entrada para recorrer los **15 modos de MiniOS**. Al elegir uno,
+explica qué prueba realiza y qué salida o entrada debes esperar. Prepara el bootloader UEFI
+propio, compila la variante seleccionada en **`build/`** y la arranca en QEMU. La primera
+compilación de un modo puede tardar más. Si falla, el menú muestra el detalle y deja el
+registro en `build/menu-build.log`.
+
+1. Elige **1 · Arranque básico** para comprobar la carga del kernel y el temporizador.
+2. Pulsa **Ctrl+C** para cerrar QEMU y volver al wizard. Elige **2 · Consola interactiva** y
+   escribe `help` en `minios>` para explorar los comandos del sistema.
+3. Vuelve al menú y elige el escenario que quieras probar. Cada selección inicia una VM
+   independiente. Elige **0** para salir del wizard.
+
+## Pruebas automáticas
+
+El wizard permite probar los modos manualmente. Para ejecutar las comprobaciones de forma
+automática desde la terminal del equipo:
+
+```sh
+make smoke   # Ejecuta los 15 casos en QEMU con el bootloader propio
+make test    # Añade las pruebas del anfitrión y la validación del ELF
+```
+
+Los logs de consola de `make smoke` y `make test` quedan en
+`build/smoke/custom/<modo>/serial.log`. Para desarrollo, `make check` ejecuta las pruebas
+del anfitrión, `make format-check` comprueba el formato, `make format` aplica el formato
+y `make lint` ejecuta el análisis estático. La ruta alternativa de Limine se conserva para
+las comprobaciones descritas en la [guía de integración del arranque](docs/boot/D3_RUNBOOK.md).
 
 ## Organización del trabajo
 

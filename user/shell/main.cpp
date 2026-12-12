@@ -72,6 +72,9 @@ void file_command(const shell::Command& command) {
             fs::DirectoryEntry entry{};
             const auto result = user::file_list(i, entry);
             if (result == 0) {
+                if (i == 0) {
+                    put("No hay archivos creados.\r\n");
+                }
                 return;
             }
             if (result != 1) {
@@ -132,8 +135,21 @@ void execute(const shell::Command& command) {
     case shell::CommandKind::Empty:
         return;
     case shell::CommandKind::Help:
-        put("Comandos: help | echo [texto...] | id | info | mem | sched | exit [0..255]\r\n");
-        put("Archivos: touch /nombre | write /nombre [texto] | cat /nombre | ls\r\n");
+        put("MINIOS(1)\r\n\r\nCOMANDOS\r\n"
+            "  help - Muestra esta ayuda.\r\n"
+            "  echo [texto] - Imprime hasta 4 palabras.\r\n"
+            "  id - Muestra el PID y TID.\r\n"
+            "  info - Resume el sistema.\r\n"
+            "  mem - Muestra el uso de memoria.\r\n"
+            "  sched - Muestra hilos y ticks.\r\n"
+            "  exit [codigo] - Sale con 0 a 255 (por defecto 0).\r\n"
+            "\r\nARCHIVOS\r\n"
+            "  ls - Lista archivos y tamanos.\r\n"
+            "  touch /nombre - Crea un archivo.\r\n"
+            "  cat /nombre - Lee el contenido.\r\n"
+            "  write /nombre [texto] - Reemplaza con hasta 3 palabras.\r\n"
+            "    Sin texto, vacia el archivo.\r\n"
+            "\r\n[ ] indica un argumento opcional.\r\n");
         return;
     case shell::CommandKind::Echo:
         for (unsigned i = 1; i < command.count; ++i) {
