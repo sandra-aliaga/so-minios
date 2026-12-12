@@ -69,11 +69,42 @@ cat build/smoke/compare/serial.log
 Salida capturada de `build/smoke/compare/serial.log` (GCC 16.2.1, QEMU x86_64/TCG, OVMF):
 
 ```text
+== Demo: comparación de planificadores (FCFS, Round Robin, Lottery) ==
+  Las tres políticas ejecutan la misma carga: T0 = 10 ticks de CPU, T1 = 3, T2 = 3, quantum = 3 ticks.
+
 MINIOS_BENCH_RUN policy=fcfs quantum=3 tasks=3 dispatches=3 preemptions=0 switches=3 order=0,1,2 resp=1,11,14 turn=11,14,17 total_resp=26 total_turn=42
 MINIOS_BENCH_RUN policy=round_robin quantum=3 tasks=3 dispatches=9 preemptions=6 switches=9 order=1,2,0 resp=0,3,6 turn=22,13,14 total_resp=9 total_turn=49
 MINIOS_BENCH_RUN policy=lottery seed=0x5eed1234cafe9001 quantum=3 tasks=3 dispatches=9 preemptions=6 switches=9 order=1,2,0 resp=0,9,16 turn=22,16,20 total_resp=25 total_turn=58
+
+  Resultado (en ticks; 1 tick = 10 ms)
+  Respuesta: hasta que la tarea corre por primera vez. Turnaround: hasta que termina.
+
+  Política      Preempciones   Respuesta total   Turnaround total   Orden de fin
+  -----------   ------------   ---------------   ----------------   ------------
+  FCFS                   0                26                 42 *   T0 T1 T2
+  Round Robin            6                 9 *               49     T1 T2 T0
+  Lottery                6                25                 58     T1 T2 T0
+
+  * = menor valor de la columna (mejor).
+
+  Por tarea (respuesta / turnaround)
+                    T0 (larga)    T1 (corta)    T2 (corta)
+  FCFS             1 / 11       11 / 14       14 / 17
+  Round Robin      0 / 22        3 / 13        6 / 14
+  Lottery          0 / 22        9 / 16       16 / 20
+
+  Conclusiones
+  - FCFS no expulsa: T1 y T2 esperan a que termine T0 (efecto convoy).
+  - Round Robin reparte la CPU por quantum: responde antes y las tareas
+    cortas terminan antes que la larga.
+
 MINIOS_SCHED_COMPARE_OK policies=3 fcfs_preempt=0 rr_preempt=real lottery_seed=fixed convoy=observed
 ```
+
+Las líneas `MINIOS_BENCH_RUN` y `MINIOS_SCHED_COMPARE_OK` son la evidencia que comprueba
+`scripts/smoke-qemu.py`. El resumen intermedio solo facilita la lectura en la demostración: sus
+valores salen de las mismas corridas y sus conclusiones se imprimen después de verificar las
+reglas de cada política.
 
 ## Análisis comparativo (corrección, equidad y tiempos)
 
